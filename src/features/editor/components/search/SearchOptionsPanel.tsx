@@ -13,9 +13,9 @@ export const SearchOptionsPanel: React.FC<SearchOptionsPanelProps> = ({
   showInSelection = true,
 }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 mt-3 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] min-h-[104px] items-start">
       {/* Column 1: Checkbox Flags */}
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 min-h-[84px]">
         <label className="flex items-center gap-2 cursor-pointer hover:text-[var(--text-main)] transition-colors">
           <input
             type="checkbox"

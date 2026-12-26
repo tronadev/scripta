@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view";
-import { StateField, StateEffect } from "@codemirror/state";
+import { StateField, StateEffect, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet } from "@codemirror/view";
 
 export type SearchTabType = "find" | "replace" | "workspace" | "mark";
@@ -14,7 +14,8 @@ export interface SearchOptions {
   wrapAround: boolean;
   searchMode: SearchMode;
   inSelection: boolean;
-  tabFilters?: string; // for workspace search, e.g. *.md, *.ts
+  tabFilters?: string; // comma-separated include globs, e.g. *.md, *.ts
+  excludeFilters?: string; // comma-separated exclude globs, e.g. *.min.js, *.log
 }
 
 export interface SearchMatch {
@@ -111,6 +112,52 @@ export function buildSearchRegex(
     console.warn("Invalid search regex:", err);
     return null;
   }
+}
+
+/**
+ * Converts a simple glob pattern (supporting `*` and `?`) to a case-insensitive RegExp.
+ */
+function globToRegExp(glob: string): RegExp {
+  const escaped = glob
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".");
+  return new RegExp(`^${escaped}$`, "i");
+}
+
+/**
+ * Checks whether a tab name matches optional comma-separated include and exclude glob filters.
+ */
+export function matchesFileFilters(
+  fileName: string,
+  includeFilters?: string,
+  excludeFilters?: string,
+): boolean {
+  const parsePatterns = (raw?: string): string[] =>
+    (raw ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+  const includes = parsePatterns(includeFilters).filter(
+    (part) => part !== "*.*" && part !== "*",
+  );
+  if (includes.length > 0) {
+    const matchedInclude = includes.some((pattern) =>
+      globToRegExp(pattern).test(fileName),
+    );
+    if (!matchedInclude) return false;
+  }
+
+  const excludes = parsePatterns(excludeFilters);
+  if (excludes.length > 0) {
+    const matchedExclude = excludes.some((pattern) =>
+      globToRegExp(pattern).test(fileName),
+    );
+    if (matchedExclude) return false;
+  }
+
+  return true;
 }
 
 /**
@@ -354,7 +401,7 @@ export function markAllInEditor(
     return { count: 0, matchedLines: [] };
   }
 
-  const builder: any[] = [];
+  const builder: Range<Decoration>[] = [];
   const matchedLinesSet = new Set<string>();
 
   for (const m of matches) {

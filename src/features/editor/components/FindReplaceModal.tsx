@@ -16,12 +16,15 @@ import type {
   WorkspaceMatchResult,
 } from "../services/searchService";
 import {
-  findInEditor,
-  replaceInEditor,
-  replaceAllInEditor,
-  findAllMatchesInText,
-  markAllInEditor,
+  buildSearchRegex,
   clearAllMarksInEditor,
+  findAllMatchesInText,
+  findInEditor,
+  markAllInEditor,
+  matchesFileFilters,
+  replaceAllInEditor,
+  replaceInEditor,
+  unescapeExtended,
 } from "../services/searchService";
 import { FindTab } from "./search/FindTab";
 import { ReplaceTab } from "./search/ReplaceTab";
@@ -37,6 +40,7 @@ const DEFAULT_OPTIONS: SearchOptions = {
   searchMode: "normal",
   inSelection: false,
   tabFilters: "",
+  excludeFilters: "",
 };
 
 export const FindReplaceModal: React.FC = () => {
@@ -131,6 +135,18 @@ export const FindReplaceModal: React.FC = () => {
     }
   }, [isDragging, handleMouseMove, handleMouseUp]);
 
+  // Close on Escape when modal is open
+  useEffect(() => {
+    if (!isSearching) return;
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        toggleSearch(false);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [isSearching, toggleSearch]);
+
   if (!isSearching) return null;
 
   // ---------------------------------------------------------------------------
@@ -188,12 +204,18 @@ export const FindReplaceModal: React.FC = () => {
     }
   };
 
-  const handleFindAllInOpen = () => {
+  const runMultiTabSearch = (applyFilters: boolean) => {
     if (!options.findText) return;
     const results: WorkspaceMatchResult[] = [];
     let total = 0;
 
     for (const t of tabs) {
+      if (
+        applyFilters &&
+        !matchesFileFilters(t.name, options.tabFilters, options.excludeFilters)
+      ) {
+        continue;
+      }
       const matches = findAllMatchesInText(t.content, options.findText, options);
       if (matches.length > 0) {
         results.push({
@@ -207,7 +229,22 @@ export const FindReplaceModal: React.FC = () => {
 
     setWorkspaceResults(results);
     setActiveTabType("workspace");
-    setStatusMessage(`Found ${total} match(es) across ${results.length} tab(s).`);
+    if (total === 0) {
+      setStatusMessage("No matches found across matching open tabs.");
+    } else {
+      setStatusMessage(
+        `Found ${total} match(es) across ${results.length} tab(s).`,
+      );
+    }
+  };
+
+  const handleFindAllInOpen = () => runMultiTabSearch(false);
+
+  const handleSearchWorkspace = () => runMultiTabSearch(true);
+
+  const handleClearWorkspaceResults = () => {
+    setWorkspaceResults([]);
+    setStatusMessage("Search results cleared.");
   };
 
   const handleReplaceOnce = () => {
@@ -240,20 +277,28 @@ export const FindReplaceModal: React.FC = () => {
 
   const handleReplaceAllInOpenDocs = () => {
     if (!options.findText) return;
+    const regex = buildSearchRegex(options.findText, {
+      ...options,
+      global: true,
+    });
+    if (!regex) {
+      setStatusMessage("Invalid search pattern.");
+      return;
+    }
+
+    const finalReplacement =
+      options.searchMode === "extended"
+        ? unescapeExtended(options.replaceText)
+        : options.replaceText;
+
     let totalReplaced = 0;
     let docsModified = 0;
 
     for (const t of tabs) {
       const matches = findAllMatchesInText(t.content, options.findText, options);
       if (matches.length > 0) {
-        let newContent = t.content;
-        const regex = new RegExp(
-          options.searchMode === "regex"
-            ? options.findText
-            : options.findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-          options.matchCase ? "g" : "gi",
-        );
-        newContent = newContent.replace(regex, options.replaceText);
+        regex.lastIndex = 0;
+        const newContent = t.content.replace(regex, finalReplacement);
         updateTabContent(t.id, newContent);
         totalReplaced += matches.length;
         docsModified++;
@@ -261,7 +306,9 @@ export const FindReplaceModal: React.FC = () => {
     }
 
     setStatusMessage(
-      `Replaced ${totalReplaced} occurrence(s) across ${docsModified} document(s).`,
+      totalReplaced > 0
+        ? `Replaced ${totalReplaced} occurrence(s) across ${docsModified} document(s).`
+        : "No matches found across open tabs.",
     );
   };
 
@@ -333,6 +380,7 @@ export const FindReplaceModal: React.FC = () => {
           onClick={() => toggleSearch(false)}
           className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors p-0.5 rounded cursor-pointer"
           title="Close (Esc)"
+          aria-label="Close"
         >
           <X className="w-4 h-4" />
         </button>
@@ -392,17 +440,17 @@ export const FindReplaceModal: React.FC = () => {
           }}
           className={`px-3 py-1.5 rounded-t-sm text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
             activeTab === "mark"
-              ? "border-cyan-400 text-[var(--text-highlight)] bg-[var(--bg-surface)]"
+              ? "border-[var(--accent-hover)] text-[var(--text-highlight)] bg-[var(--bg-surface)]"
               : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]"
           }`}
         >
-          <Bookmark className="w-3.5 h-3.5 text-cyan-400" />
+          <Bookmark className="w-3.5 h-3.5 text-[var(--accent-hover)]" />
           <span>Mark</span>
         </button>
       </div>
 
       {/* 3. Tab Body Container */}
-      <div className="p-4 space-y-3 bg-[var(--bg-surface-elevated)] max-h-[75vh] overflow-y-auto">
+      <div className="p-4 bg-[var(--bg-surface-elevated)] max-h-[75vh] overflow-y-auto">
         {activeTab === "find" && (
           <FindTab
             options={options}
@@ -412,7 +460,6 @@ export const FindReplaceModal: React.FC = () => {
             onCount={handleCount}
             onFindAllInCurrent={handleFindAllInCurrent}
             onFindAllInOpen={handleFindAllInOpen}
-            onClose={() => toggleSearch(false)}
           />
         )}
 
@@ -421,10 +468,10 @@ export const FindReplaceModal: React.FC = () => {
             options={options}
             onChangeOptions={setOptions}
             onFindNext={handleFindNext}
+            onFindPrev={handleFindPrev}
             onReplaceOnce={handleReplaceOnce}
             onReplaceAll={handleReplaceAll}
             onReplaceAllInOpenDocs={handleReplaceAllInOpenDocs}
-            onClose={() => toggleSearch(false)}
           />
         )}
 
@@ -432,10 +479,15 @@ export const FindReplaceModal: React.FC = () => {
           <WorkspaceSearchTab
             options={options}
             onChangeOptions={setOptions}
-            onSearchWorkspace={handleFindAllInOpen}
+            onSearchWorkspace={handleSearchWorkspace}
+            onClearResults={handleClearWorkspaceResults}
+            onSwitchToReplace={() => {
+              setActiveTabType("replace");
+              setStatusMessage("");
+            }}
             results={workspaceResults}
+            openTabCount={tabs.length}
             onSelectResult={handleSelectWorkspaceResult}
-            onClose={() => toggleSearch(false)}
           />
         )}
 
@@ -446,18 +498,20 @@ export const FindReplaceModal: React.FC = () => {
             onMarkAll={handleMarkAll}
             onClearMarks={handleClearMarks}
             onCopyMarkedText={handleCopyMarkedText}
-            onClose={() => toggleSearch(false)}
             markedCount={markedCount}
           />
         )}
-
-        {/* 4. Status Bar Message */}
-        {statusMessage && (
-          <div className="pt-2 border-t border-[var(--border-subtle)] text-[11px] font-mono text-[var(--accent-yellow)] text-center">
-            {statusMessage}
-          </div>
-        )}
       </div>
+
+      {/* 4. Status Bar Footer (only shown when a status message exists) */}
+      {statusMessage && (
+        <div
+          className="h-7 px-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-center text-[11px] font-mono text-[var(--status-warning-text)] truncate"
+          aria-live="polite"
+        >
+          {statusMessage}
+        </div>
+      )}
     </div>
   );
 };

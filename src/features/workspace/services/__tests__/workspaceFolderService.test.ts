@@ -25,8 +25,10 @@ vi.mock("../../../../shared/dialog/dialogStore", () => ({
   dialog: dialogMocks,
 }));
 
+import { zipSync, strToU8 } from "fflate";
 import {
   workspaceFolderService,
+  buildWorkspaceFromZipBytes,
   SCRIPTA_METADATA_FILENAME,
 } from "../workspaceFolderService";
 import { useWorkspaceStore } from "../../store/workspaceStore";
@@ -257,5 +259,59 @@ describe("workspaceFolderService", () => {
     await workspaceFolderService.unlinkFolder("ws-1");
     expect(idbMocks.deleteFolderHandle).toHaveBeenCalledWith("ws-1");
     expect(useWorkspaceStore.getState().workspaces[0].folderName).toBeUndefined();
+  });
+
+  it("imports workspace ZIP with manifest using a fresh workspace ID", () => {
+    const manifest = {
+      scripta: true,
+      version: 1,
+      id: "old-id-1234",
+      name: "From Zip",
+      description: "Archived notes",
+      createdAt: 500,
+      updatedAt: 600,
+      activeTab: "second.ts",
+      tabs: [
+        { file: "first.md", language: "markdown", encoding: "UTF-8", lineEnding: "LF" },
+        { file: "second.ts", language: "typescript", encoding: "UTF-8", lineEnding: "LF", isPinned: true },
+      ],
+    };
+    const zipBytes = zipSync({
+      [SCRIPTA_METADATA_FILENAME]: strToU8(JSON.stringify(manifest)),
+      "first.md": strToU8("# One"),
+      "second.ts": strToU8("export const x = 1;"),
+    });
+
+    const ws = buildWorkspaceFromZipBytes(zipBytes, "backup.zip");
+    expect(ws.id).not.toBe("old-id-1234");
+    expect(ws.name).toBe("From Zip");
+    expect(ws.description).toBe("Archived notes");
+    expect(ws.tabs).toHaveLength(2);
+    expect(ws.tabs.find((t) => t.id === ws.activeTabId)?.name).toBe("second.ts");
+    expect(ws.tabs.find((t) => t.name === "second.ts")?.isPinned).toBe(true);
+  });
+
+  it("filters zip-slip paths and OS junk when importing raw ZIP", () => {
+    const zipBytes = zipSync({
+      "notes.md": strToU8("# Safe"),
+      "../evil.txt": strToU8("nope"),
+      "__MACOSX/._notes.md": strToU8("junk"),
+      ".DS_Store": strToU8("junk"),
+    });
+
+    const ws = buildWorkspaceFromZipBytes(zipBytes, "My_Notes.zip");
+    expect(ws.name).toBe("My_Notes");
+    expect(ws.tabs.map((t) => t.name)).toEqual(["notes.md"]);
+  });
+
+  it("throws when ZIP archive contains no importable text files", () => {
+    const zipBytes = zipSync({
+      "../unsafe.txt": strToU8("blocked"),
+      ".DS_Store": strToU8("junk"),
+    });
+
+    expect(() => buildWorkspaceFromZipBytes(zipBytes, "empty.zip")).toThrow(
+      /No importable text files/i,
+    );
   });
 });

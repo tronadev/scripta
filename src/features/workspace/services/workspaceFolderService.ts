@@ -1,4 +1,4 @@
-import { zipSync, strToU8 } from "fflate";
+import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import type { FileTab, SupportedLanguage } from "../../../core/types/file.types";
 import {
@@ -15,6 +15,172 @@ import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
 
 /** Filename for the Scripta workspace metadata inside a linked folder */
 export const SCRIPTA_METADATA_FILENAME = ".workspace.scripta";
+
+const MAX_ZIP_FILE_COUNT = 200;
+const MAX_ZIP_ENTRY_BYTES = 5 * 1024 * 1024; // 5 MB per file
+const MAX_ZIP_TOTAL_BYTES = 20 * 1024 * 1024; // 20 MB total extracted
+
+/**
+ * Returns true if a ZIP entry path is safe to read as a workspace file.
+ * Blocks zip-slip traversal (`..`), absolute paths, directories, and OS junk.
+ */
+function isSafeZipEntryPath(rawPath: string): boolean {
+  if (!rawPath || rawPath.endsWith("/")) return false;
+  if (rawPath.startsWith("/") || rawPath.startsWith("\\")) return false;
+  if (/^[a-zA-Z]:/.test(rawPath)) return false;
+
+  const normalized = rawPath.replace(/\\/g, "/");
+  const segments = normalized.split("/");
+  if (segments.some((seg) => seg === ".." || seg === "" || seg === ".")) {
+    return false;
+  }
+
+  const baseName = segments[segments.length - 1];
+  if (
+    normalized.startsWith("__MACOSX/") ||
+    baseName === ".DS_Store" ||
+    baseName === "Thumbs.db"
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Parses a ZIP archive into a new WorkspaceSession (with a fresh workspace ID)
+ * while enforcing path safety and extraction size limits.
+ */
+export function buildWorkspaceFromZipBytes(
+  zipBytes: Uint8Array,
+  zipFileName: string,
+): WorkspaceSession {
+  const extracted = unzipSync(zipBytes, {
+    filter(file) {
+      if (!isSafeZipEntryPath(file.name)) return false;
+      if (file.originalSize > MAX_ZIP_ENTRY_BYTES) {
+        throw new Error(
+          `File "${file.name}" exceeds the ${MAX_ZIP_ENTRY_BYTES / (1024 * 1024)} MB per-file import limit.`,
+        );
+      }
+      return true;
+    },
+  });
+
+  const entryNames = Object.keys(extracted);
+  const manifestKey = entryNames.find(
+    (name) =>
+      name === SCRIPTA_METADATA_FILENAME ||
+      name.endsWith(`/${SCRIPTA_METADATA_FILENAME}`),
+  );
+
+  let manifest: WorkspaceFolderManifest | null = null;
+  if (manifestKey) {
+    try {
+      const parsed = JSON.parse(
+        strFromU8(extracted[manifestKey]),
+      ) as Partial<WorkspaceFolderManifest>;
+      if (parsed.scripta === true && Array.isArray(parsed.tabs)) {
+        manifest = parsed as WorkspaceFolderManifest;
+      }
+    } catch {
+      // Ignore malformed manifest and fall back to scanning archive files.
+    }
+  }
+
+  const freshTabId = () => crypto.randomUUID();
+  const baseFolderName =
+    zipFileName.replace(/\.zip$/i, "").trim() || "Imported Workspace";
+  const manifestPrefix = manifestKey
+    ? manifestKey.slice(0, manifestKey.length - SCRIPTA_METADATA_FILENAME.length)
+    : "";
+
+  const tabs: FileTab[] = [];
+  let activeTabId: string | null = null;
+  let totalBytes = 0;
+
+  const checkLimits = (bytes: Uint8Array) => {
+    if (tabs.length >= MAX_ZIP_FILE_COUNT) {
+      throw new Error(
+        `Archive exceeds the maximum limit of ${MAX_ZIP_FILE_COUNT} files.`,
+      );
+    }
+    totalBytes += bytes.byteLength;
+    if (totalBytes > MAX_ZIP_TOTAL_BYTES) {
+      throw new Error(
+        `Archive exceeds the ${MAX_ZIP_TOTAL_BYTES / (1024 * 1024)} MB total extracted size limit.`,
+      );
+    }
+  };
+
+  if (manifest) {
+    for (const entry of manifest.tabs) {
+      const targetKey = `${manifestPrefix}${entry.file}`;
+      const data = extracted[targetKey] ?? extracted[entry.file];
+      if (!data) continue;
+      checkLimits(data);
+      const content = strFromU8(data);
+      const tabId = freshTabId();
+      tabs.push({
+        id: tabId,
+        name: entry.file,
+        content,
+        savedContent: content,
+        language:
+          entry.language ?? detectLanguageFromFilename(entry.file).language,
+        encoding: (entry.encoding as FileTab["encoding"]) ?? "UTF-8",
+        lineEnding: entry.lineEnding ?? (content.includes("\r\n") ? "CRLF" : "LF"),
+        isModified: false,
+        isPinned: entry.isPinned,
+        isLocked: entry.isLocked,
+        bookmarks: entry.bookmarks,
+      });
+      if (entry.file === manifest.activeTab) {
+        activeTabId = tabId;
+      }
+    }
+  } else {
+    const fileNames = entryNames
+      .filter((name) => {
+        const base = name.split("/").pop() ?? name;
+        return !base.startsWith(".");
+      })
+      .sort((a, b) => a.localeCompare(b));
+
+    for (const name of fileNames) {
+      const data = extracted[name];
+      checkLimits(data);
+      const content = strFromU8(data);
+      const displayName = name.split("/").pop() || name;
+      const tabId = freshTabId();
+      tabs.push({
+        id: tabId,
+        name: displayName,
+        content,
+        savedContent: content,
+        language: detectLanguageFromFilename(displayName).language,
+        encoding: "UTF-8",
+        lineEnding: content.includes("\r\n") ? "CRLF" : "LF",
+        isModified: false,
+      });
+    }
+  }
+
+  if (tabs.length === 0) {
+    throw new Error("No importable text files were found in the ZIP archive.");
+  }
+
+  const now = Date.now();
+  return {
+    id: crypto.randomUUID(),
+    name: manifest?.name || baseFolderName,
+    description: manifest?.description,
+    createdAt: manifest?.createdAt ?? now,
+    updatedAt: now,
+    activeTabId: activeTabId ?? tabs[0].id,
+    tabs,
+  };
+}
 
 /** Metadata written to .workspace.scripta — no tab content, only structural info */
 export interface WorkspaceFolderManifest {
@@ -122,7 +288,7 @@ class WorkspaceFolderService {
   /**
    * Checks if the File System Access API (showDirectoryPicker) is available.
    */
-  private isFSASupported(): boolean {
+  isFSASupported(): boolean {
     return "showDirectoryPicker" in window;
   }
 
@@ -485,6 +651,64 @@ class WorkspaceFolderService {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  /**
+   * Prompt the user to choose a .zip archive and import it as a new workspace.
+   * Works across all browsers without requiring the File System Access API.
+   */
+  async importWorkspaceFromZip(): Promise<WorkspaceSession | null> {
+    const file = await new Promise<File | null>((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".zip,application/zip";
+      input.style.display = "none";
+
+      let settled = false;
+      const finish = (selected: File | null) => {
+        if (settled) return;
+        settled = true;
+        input.remove();
+        resolve(selected);
+      };
+
+      input.addEventListener("change", () => {
+        finish(input.files?.[0] ?? null);
+      });
+      input.addEventListener("cancel", () => finish(null));
+      window.addEventListener("focus", () => {
+        setTimeout(() => {
+          if (!settled && (!input.files || input.files.length === 0)) {
+            finish(null);
+          }
+        }, 500);
+      }, { once: true });
+
+      document.body.appendChild(input);
+      input.click();
+    });
+
+    if (!file) return null;
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const workspace = buildWorkspaceFromZipBytes(
+        new Uint8Array(buffer),
+        file.name,
+      );
+      await workspaceCoordinator.applyWorkspaceSession(workspace, false);
+      return workspace;
+    } catch (err) {
+      await dialog.alert({
+        title: "ZIP Import Failed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not read the selected ZIP archive.",
+        variant: "warning",
+      });
+      return null;
+    }
   }
 
   /**

@@ -77,7 +77,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
   const [isUnlinking, setIsUnlinking] = useState(false);
 
   const isLinked = Boolean(workspace.folderLinkedAt && workspace.folderName);
-  const isFSASupported = "showDirectoryPicker" in window;
+  const isFSASupported = workspaceFolderService.isFSASupported();
 
   const handleSaveName = async () => {
     const trimmed = editedName.trim();

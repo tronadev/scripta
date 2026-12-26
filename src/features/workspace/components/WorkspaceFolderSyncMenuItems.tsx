@@ -1,5 +1,11 @@
 import React from "react";
-import { FolderOpen, FolderDown, HardDrive, Cloud } from "lucide-react";
+import {
+  FolderOpen,
+  FolderDown,
+  HardDrive,
+  Cloud,
+  FolderArchive,
+} from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { workspaceFolderService } from "../services/workspaceFolderService";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
@@ -10,12 +16,11 @@ export interface WorkspaceFolderSyncMenuItemsProps {
   showIcon?: boolean;
 }
 
-const isFSASupported = "showDirectoryPicker" in window;
-
 /**
- * Reusable menu items for folder sync & cloud actions:
- * - Open Folder as Workspace
- * - Save Workspace as Folder
+ * Reusable menu items for folder sync, ZIP import/export, & cloud actions:
+ * - Open Folder as Workspace (disabled when File System Access API is unavailable)
+ * - Import Workspace from ZIP...
+ * - Save Workspace as Folder / Download Workspace as ZIP
  * - Cloud Sync & Backup...
  */
 export const WorkspaceFolderSyncMenuItems: React.FC<
@@ -25,10 +30,11 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isFSASupported = workspaceFolderService.isFSASupported();
 
   return (
     <>
-      {/* Open Folder as Workspace — Alt+0 */}
+      {/* Open Folder as Workspace — Alt+O */}
       <DropdownMenu.Item
         icon={
           showIcon && (
@@ -37,8 +43,28 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
         }
         label="Open Folder as Workspace"
         commandId="workspace.openFolder"
+        disabled={!isFSASupported}
+        title={
+          !isFSASupported
+            ? "Requires a Chromium browser (File System Access API)"
+            : undefined
+        }
         onSelect={() => {
           void workspaceFolderService.openFolderAsWorkspace();
+          onAfterSelect?.();
+        }}
+      />
+
+      {/* Import Workspace from ZIP (works in all browsers) */}
+      <DropdownMenu.Item
+        icon={
+          showIcon && (
+            <FolderArchive className="w-3.5 h-3.5 text-[var(--accent)]" />
+          )
+        }
+        label="Import Workspace from ZIP..."
+        onSelect={() => {
+          void workspaceFolderService.importWorkspaceFromZip();
           onAfterSelect?.();
         }}
       />

@@ -6,9 +6,7 @@ import {
   Check,
   Cloud,
   FolderOpen,
-  FolderDown,
   Save,
-  HardDrive,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
@@ -24,8 +22,6 @@ import { useUiStore } from "../../../app/store/uiStore";
 export interface WorkspaceMenuItemsProps {
   onAfterSelect?: () => void;
 }
-
-const isFSASupported = "showDirectoryPicker" in window;
 
 export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
   onAfterSelect,
@@ -141,27 +137,15 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
             }}
           />
 
-          {/* Save Workspace — Alt+S */}
-          <DropdownMenu.Item
-            icon={
-              isLinked ? (
-                <Save className="w-3.5 h-3.5 text-[var(--accent)]" />
-              ) : isFSASupported ? (
-                <FolderDown className="w-3.5 h-3.5 text-[var(--accent)]" />
-              ) : (
-                <HardDrive className="w-3.5 h-3.5 text-[var(--accent)]" />
-              )
-            }
-            label={
-              isLinked
-                ? `Save to "${activeWorkspace.folderName}"`
-                : isFSASupported
-                  ? "Save Workspace..."
-                  : "Download as ZIP"
-            }
-            commandId="workspace.save"
-            onSelect={() => void handleSaveWorkspace()}
-          />
+          {/* Save Workspace (only shown when linked to a local folder — Alt+S) */}
+          {isLinked && (
+            <DropdownMenu.Item
+              icon={<Save className="w-3.5 h-3.5 text-[var(--accent)]" />}
+              label={`Save to "${activeWorkspace.folderName}"`}
+              commandId="workspace.save"
+              onSelect={() => void handleSaveWorkspace()}
+            />
+          )}
 
           {/* Delete — only if more than 1 workspace */}
           {workspaces.length > 1 && (

@@ -160,7 +160,6 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Preferences"
-      subtitle="Customize themes, workspace layout, preview rendering, and editor configurations."
       icon={<Sliders className="w-5 h-5" />}
       maxWidthClass="max-w-3xl"
       footer={
@@ -168,17 +167,18 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           <button
             type="button"
             onClick={() => void handleReset()}
+            title="Restore all preferences across tabs to defaults (does not clear cached runtimes)"
             className="flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--status-warning-text)] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Settings to Defaults</span>
+            <span className="hidden sm:inline">Reset All Settings</span>
             <span className="sm:hidden">Reset</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-sm bg-accent text-accent-contrast font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
           >
             Close
           </button>

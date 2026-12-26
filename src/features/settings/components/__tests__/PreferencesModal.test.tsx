@@ -101,7 +101,7 @@ describe("PreferencesModal", () => {
     ).toBeGreaterThan(0);
 
     await user.click(
-      screen.getByRole("button", { name: /Reset Settings to Defaults/i }),
+      screen.getByRole("button", { name: /Reset All Settings/i }),
     );
     expect(useSettingsStore.getState().settings.jsonTheme).toBe("default");
     expect(useSettingsStore.getState().settings.uiScale).toBe(100);

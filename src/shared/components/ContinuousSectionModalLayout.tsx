@@ -127,7 +127,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
                   onClick={() => onSelectDesktopId(sec.id)}
                   className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
                     isActive
-                      ? "bg-accent text-accent-contrast shadow-2xs"
+                      ? "bg-[var(--accent)]/12 text-[var(--accent)] border-l-2 border-[var(--accent)] pl-[calc(0.75rem-2px)]"
                       : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
                   }`}
                 >

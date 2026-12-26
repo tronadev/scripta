@@ -142,10 +142,22 @@ export const ResourcesTab: React.FC = () => {
   };
 
   const hasAnyCached = resources.some((r) => r.status === "cached");
-  const usagePct =
+  const trackedCacheBytes = resources.reduce(
+    (sum, r) => sum + r.estimatedBytes,
+    0,
+  );
+  const otherStorageBytes =
+    quota.usage !== null ? Math.max(0, quota.usage - trackedCacheBytes) : null;
+  const rawUsagePct =
     quota.usage !== null && quota.quota !== null && quota.quota > 0
-      ? Math.min(100, Math.round((quota.usage / quota.quota) * 100))
+      ? Math.min(100, (quota.usage / quota.quota) * 100)
       : null;
+  const usagePctLabel =
+    rawUsagePct === null
+      ? null
+      : rawUsagePct > 0 && rawUsagePct < 1
+        ? "< 1%"
+        : `${Math.round(rawUsagePct)}%`;
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -158,8 +170,7 @@ export const ResourcesTab: React.FC = () => {
               <span>Browser Storage &amp; Optional Runtimes</span>
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-1">
-              Inspect and selectively remove cached heavy engines (Python WASM,
-              Mermaid, LaTeX) to free disk space.
+              Manage cached runtimes and language packs.
             </p>
           </div>
 
@@ -184,15 +195,33 @@ export const ResourcesTab: React.FC = () => {
             <span className="font-mono text-[var(--text-main)] font-medium">
               {quota.usage !== null ? formatBytes(quota.usage) : "Unavailable"}
               {quota.quota !== null ? ` / ${formatBytes(quota.quota)}` : ""}
-              {usagePct !== null ? ` (${usagePct}%)` : ""}
+              {usagePctLabel !== null ? ` (${usagePctLabel})` : ""}
             </span>
           </div>
-          {usagePct !== null && (
+          {rawUsagePct !== null && (
             <div className="h-1.5 w-full rounded-full bg-[var(--bg-surface-elevated)] overflow-hidden">
               <div
                 className="h-full bg-[var(--accent)] transition-all duration-300"
-                style={{ width: `${Math.max(usagePct, 1)}%` }}
+                style={{
+                  width: rawUsagePct > 0 ? `${Math.max(rawUsagePct, 1)}%` : "0%",
+                }}
               />
+            </div>
+          )}
+          {quota.usage !== null && otherStorageBytes !== null && (
+            <div className="flex items-center justify-between gap-2 text-[0.625rem] text-[var(--text-muted)]">
+              <span>
+                Tracked caches:{" "}
+                <span className="font-mono text-[var(--text-main)]">
+                  {formatBytes(trackedCacheBytes)}
+                </span>
+              </span>
+              <span>
+                App &amp; IndexedDB:{" "}
+                <span className="font-mono text-[var(--text-main)]">
+                  {formatBytes(otherStorageBytes)}
+                </span>
+              </span>
             </div>
           )}
         </div>
@@ -213,18 +242,25 @@ export const ResourcesTab: React.FC = () => {
           <h4 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Cached Resource Groups
           </h4>
-          {hasAnyCached && (
-            <button
-              type="button"
-              onClick={() => void handleClearAllOptional()}
-              disabled={busyId !== null}
-              style={{ color: "var(--status-danger-text)" }}
-              className="text-[0.6875rem] hover:underline disabled:opacity-50 cursor-pointer flex items-center gap-1"
-            >
-              <Trash2 className="w-3 h-3" />
-              <span>Clear All Optional</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => void handleClearAllOptional()}
+            disabled={!hasAnyCached || busyId !== null}
+            style={
+              hasAnyCached
+                ? { color: "var(--status-danger-text)" }
+                : undefined
+            }
+            className="text-[0.6875rem] text-[var(--text-muted)] hover:underline disabled:opacity-40 disabled:cursor-not-allowed disabled:no-underline cursor-pointer flex items-center gap-1"
+            title={
+              hasAnyCached
+                ? "Clear all cached resource groups below"
+                : "No cached resources to clear"
+            }
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Clear All Cached</span>
+          </button>
         </div>
 
         <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded bg-[var(--bg-app)]/60">
@@ -281,7 +317,22 @@ export const ResourcesTab: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {item.id === "pyodide" && !isCached && (
+                  {isCached ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleClearGroup(item)}
+                      disabled={isBusy}
+                      style={{
+                        borderColor: "var(--status-danger-border)",
+                        color: "var(--status-danger-text)",
+                      }}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded border text-[0.6875rem] hover:bg-[var(--status-danger-bg)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      title={`Remove cached ${item.name}`}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Clear</span>
+                    </button>
+                  ) : item.id === "pyodide" ? (
                     <button
                       type="button"
                       onClick={() => void handlePreloadPyodide()}
@@ -298,30 +349,11 @@ export const ResourcesTab: React.FC = () => {
                         {preloadingPyodide ? "Loading..." : "Preload"}
                       </span>
                     </button>
+                  ) : (
+                    <span className="text-[0.6875rem] text-[var(--text-muted)] italic px-1">
+                      On-demand
+                    </span>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => void handleClearGroup(item)}
-                    disabled={!isCached || isBusy}
-                    style={
-                      isCached
-                        ? {
-                            borderColor: "var(--status-danger-border)",
-                            color: "var(--status-danger-text)",
-                          }
-                        : undefined
-                    }
-                    className="flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--border-subtle)] text-[0.6875rem] text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                    title={
-                      isCached
-                        ? `Remove cached ${item.name}`
-                        : "Nothing cached to clear"
-                    }
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Clear</span>
-                  </button>
                 </div>
               </div>
             );
@@ -333,7 +365,7 @@ export const ResourcesTab: React.FC = () => {
         variant="info"
         compact
         dismissible={false}
-        message="Clearing cached runtimes never deletes your open tabs, workspaces, or scripts stored in IndexedDB. Removed engines re-download automatically when needed online."
+        message="Does not delete tabs, workspaces, or scripts. Removed items re-download online."
       />
     </div>
   );

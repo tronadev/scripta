@@ -36,8 +36,7 @@ const RESOURCE_DEFINITIONS: ResourceDefinition[] = [
   {
     id: "pyodide",
     name: "Python WASM (Pyodide)",
-    description:
-      "In-browser Python runtime & standard library cached from CDN for offline execution.",
+    description: "In-browser Python runtime for offline execution.",
     cacheName: PYODIDE_CACHE_NAME,
     matches: (cacheName, url) =>
       cacheName === PYODIDE_CACHE_NAME ||
@@ -65,8 +64,7 @@ const RESOURCE_DEFINITIONS: ResourceDefinition[] = [
   {
     id: "codemirror-langs",
     name: "CodeMirror Language Packs",
-    description:
-      "On-demand syntax highlighters (Python, LaTeX, JS/TS, HTML, CSS, JSON, Markdown).",
+    description: "On-demand syntax highlighters for code & markup.",
     cacheName: CODEMIRROR_LANGS_CACHE_NAME,
     matches: (cacheName, url) =>
       cacheName === CODEMIRROR_LANGS_CACHE_NAME ||

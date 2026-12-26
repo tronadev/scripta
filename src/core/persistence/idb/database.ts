@@ -87,3 +87,20 @@ export async function getOrCreateDeviceKey(): Promise<CryptoKey | null> {
     return null;
   }
 }
+
+/**
+ * Closes any open database handle and clears module caches.
+ * Intended strictly for isolated test environments (e.g., fake-indexeddb).
+ */
+export async function resetDatabaseCacheForTests(): Promise<void> {
+  if (dbPromise) {
+    try {
+      const db = await dbPromise;
+      db.close();
+    } catch {
+      // Ignore close errors during test teardown
+    }
+  }
+  dbPromise = null;
+  cachedDeviceKey = null;
+}

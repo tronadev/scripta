@@ -79,3 +79,17 @@ All git commits must follow the **Conventional Commits** specification:
 - `style: <description>` (Formatting / CSS tweaks)
 - `refactor: <description>` (Code restructuring without behavior changes)
 - `chore: <description>` (Tooling or dependency updates)
+
+---
+
+## 7. 🔍 Context Retrieval & Code Exploration
+
+Follow the `.agents/skills/context-retrieval/SKILL.md` skill when gathering codebase context:
+
+- **TypeScript Symbols & Types (`lsp-ts` MCP)**: Prefer `lsp-ts` (`definition`, `references`, `hover`, `diagnostics`, `rename_symbol`) over text search for symbol navigation, refactors, and type checks.
+- **Cross-Feature Architecture (`codegraph` MCP)**: Prefer `codegraph_explore` when tracing dependencies or call flows spanning multiple features.
+- **Text & Regex Search (`rg` / ripgrep)**: Always prefer `rg` over `grep` for literal, regex, and string lookups (respects `.gitignore`, skips `node_modules`/`dist`).
+- **Graceful Fallback & Mandatory Reporting**:
+  - If `rg` is missing, fall back to `grep` and **briefly report the missing `rg`** before finishing your reply.
+  - If `lsp-ts` is needed but unavailable, fall back to `rg`/direct file reads and **briefly report it** before finishing.
+  - If `codegraph` is needed but unavailable, fall back to `lsp-ts`/`rg` and **briefly report it** before finishing.

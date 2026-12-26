@@ -41,6 +41,7 @@ import {
   clearBookmarksEffect,
   getBookmarkLineNumbers,
 } from "../services/bookmarkExtension";
+import { markdownHangingIndent } from "../services/markdownHangingIndent";
 
 interface CodeEditorProps {
   tabId: string;
@@ -220,7 +221,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         compartments.language.of(getCachedLanguageCodeMirrorExtension(language)),
         compartments.theme.of(isDarkMode ? oneDark : []),
         compartments.fontSize.of(baseTheme),
-        compartments.wrapping.of(lineWrapping ? EditorView.lineWrapping : []),
+        compartments.wrapping.of(
+          lineWrapping
+            ? language === "markdown"
+              ? [EditorView.lineWrapping, markdownHangingIndent]
+              : EditorView.lineWrapping
+            : [],
+        ),
         compartments.whitespace.of(
           showWhitespace
             ? [highlightWhitespace(), highlightTrailingWhitespace()]
@@ -347,16 +354,20 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   }, [compartments, fontSize]);
 
-  // Update line wrapping dynamically
+  // Update line wrapping dynamically (with hanging indent for Markdown lists)
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
         effects: compartments.wrapping.reconfigure(
-          lineWrapping ? EditorView.lineWrapping : [],
+          lineWrapping
+            ? language === "markdown"
+              ? [EditorView.lineWrapping, markdownHangingIndent]
+              : EditorView.lineWrapping
+            : [],
         ),
       });
     }
-  }, [compartments, lineWrapping]);
+  }, [compartments, language, lineWrapping]);
 
   // Update line numbers dynamically
   useEffect(() => {

@@ -1,41 +1,44 @@
 import React from "react";
-import { Moon, Sun, Laptop, Sparkles } from "lucide-react";
+import { Moon, Sun, Monitor, Sparkles } from "lucide-react";
 import type { ThemeMode } from "../../../../core/types/file.types";
-import {
-  type CardPickerOption,
-  CardPicker,
-} from "../../../../shared/components/CardPicker";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
 import {
   SettingSelect,
   type SettingSelectOption,
 } from "../../../../shared/components/SettingSelect";
 import {
+  SegmentedControl,
+  type SegmentedControlOption,
+} from "../../../../shared/components/SegmentedControl";
+import {
   DEFAULT_UI_SCALE,
   UI_SCALE_OPTIONS,
   useSettingsStore,
 } from "../../store/settingsStore";
-import { THEME_OPTIONS, setThemeMode } from "../../services/themeService";
+import { setThemeMode } from "../../services/themeService";
 
 interface GeneralTabProps {
   onOpenUpdateModal?: () => void;
   onClosePreferences?: () => void;
 }
 
-const themeIcons: Record<ThemeMode, React.ReactNode> = {
-  dark: <Moon className="w-3.5 h-3.5" />,
-  light: <Sun className="w-3.5 h-3.5" />,
-  system: <Laptop className="w-3.5 h-3.5" />,
-};
-
-const themeOptions: CardPickerOption<ThemeMode>[] = THEME_OPTIONS.map(
-  (opt) => ({
-    id: opt.id,
-    label: opt.label,
-    description: opt.description,
-    icon: themeIcons[opt.id],
-  }),
-);
+const themeSegmentedOptions: readonly SegmentedControlOption<ThemeMode>[] = [
+  {
+    value: "system",
+    label: "System",
+    icon: <Monitor className="w-3.5 h-3.5" />,
+  },
+  {
+    value: "light",
+    label: "Light",
+    icon: <Sun className="w-3.5 h-3.5" />,
+  },
+  {
+    value: "dark",
+    label: "Dark",
+    icon: <Moon className="w-3.5 h-3.5" />,
+  },
+];
 
 const UI_SCALE_HINTS: Partial<Record<(typeof UI_SCALE_OPTIONS)[number], string>> =
   {
@@ -64,30 +67,34 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Appearance Section */}
       <div>
         <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
-          Theme Mode
+          Appearance
         </h3>
-        <p className="text-xs text-[var(--text-muted)] mb-3">
-          Select your preferred interface palette for the editor, preview, and
-          toolbars.
-        </p>
 
-        <CardPicker
-          options={themeOptions}
-          selectedId={settings.theme}
-          onChange={(theme) => setThemeMode(theme)}
-        />
-      </div>
+        <div className="flex items-center justify-between gap-4 py-2.5 px-1 select-none group">
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-medium text-[var(--text-main)] group-hover:text-[var(--text-highlight)] transition-colors">
+              Theme Mode
+            </span>
+            <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
+              Light, dark, or match your system.
+            </span>
+          </div>
 
-      {/* Display / UI Scale Section */}
-      <div className="pt-4 border-t border-[var(--border-subtle)]">
-        <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
-          Display
-        </h3>
+          <SegmentedControl<ThemeMode>
+            ariaLabel="Theme Mode"
+            iconOnly
+            options={themeSegmentedOptions}
+            value={settings.theme}
+            onChange={(theme) => setThemeMode(theme)}
+          />
+        </div>
+
         <SettingSelect<number>
           label="UI Scale"
-          description="Scale menus, toolbars, tabs, and dialogs (85%–150%). Editor code font size is configured separately."
+          description="Scale menus, toolbars, tabs, and dialogs (85%–150%)."
           value={settings.uiScale ?? DEFAULT_UI_SCALE}
           options={uiScaleSelectOptions}
           onChange={(uiScale) => updateSettings({ uiScale })}

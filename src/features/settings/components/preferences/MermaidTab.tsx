@@ -3,9 +3,9 @@ import { Moon, Sun, Laptop, Palette, Eye, RefreshCw } from "lucide-react";
 import { useSettingsStore } from "../../store/settingsStore";
 import type { MermaidTheme } from "../../../../core/types/file.types";
 import {
-  CardPicker,
-  type CardPickerOption,
-} from "../../../../shared/components/CardPicker";
+  SettingSelect,
+  type SettingSelectOption,
+} from "../../../../shared/components/SettingSelect";
 import { renderMermaidDiagram } from "../../../preview/services/mermaidExportService";
 import { useSystemPrefersDark } from "../../../preview/hooks/useSystemPrefersDark";
 
@@ -15,36 +15,31 @@ const SAMPLE_MERMAID = `graph LR
   API -.-> Cache([Redis])
 `;
 
-const mermaidThemeOptions: CardPickerOption<MermaidTheme>[] = [
+const mermaidThemeOptions: SettingSelectOption<MermaidTheme>[] = [
   {
-    id: "auto",
+    value: "auto",
     label: "Auto",
-    description: "Match active app theme",
     icon: <Laptop className="w-3.5 h-3.5" />,
   },
   {
-    id: "dark",
+    value: "dark",
     label: "Dark",
-    description: "Deep sleek contrast",
     icon: <Moon className="w-3.5 h-3.5" />,
   },
   {
-    id: "default",
+    value: "default",
     label: "Default (Light)",
-    description: "Classic light background",
     icon: <Sun className="w-3.5 h-3.5" />,
   },
   {
-    id: "forest",
+    value: "forest",
     label: "Forest",
-    description: "Calm green hues",
-    icon: <Palette className="w-3.5 h-3.5" />,
+    icon: <Palette className="w-3.5 h-3.5 text-[var(--accent)]" />,
   },
   {
-    id: "neutral",
+    value: "neutral",
     label: "Neutral",
-    description: "Minimal monochrome lines",
-    icon: <Eye className="w-3.5 h-3.5" />,
+    icon: <Eye className="w-3.5 h-3.5 text-[var(--text-muted)]" />,
   },
 ];
 
@@ -100,14 +95,13 @@ export const MermaidTab: React.FC = () => {
         <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
           Mermaid Diagram Theme
         </h3>
-        <p className="text-xs text-[var(--text-muted)] mb-3">
-          Choose the rendering color theme for standalone and embedded Mermaid
-          flowcharts and diagrams.
-        </p>
 
-        <CardPicker
+        <SettingSelect<MermaidTheme>
+          label="Diagram Theme"
+          description="Color theme for standalone and embedded diagrams."
+          value={currentMermaidTheme}
           options={mermaidThemeOptions}
-          selectedId={currentMermaidTheme}
+          triggerClassName="min-w-[10rem]"
           onChange={(mermaidTheme: MermaidTheme) =>
             updateSettings({ mermaidTheme })
           }

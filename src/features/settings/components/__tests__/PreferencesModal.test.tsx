@@ -44,26 +44,37 @@ describe("PreferencesModal", () => {
     expect(screen.getByText("Previewers")).toBeInTheDocument();
     expect(screen.getAllByText("System").length).toBeGreaterThanOrEqual(1);
 
-    // Navigate to Mermaid
+    // Navigate to Mermaid and pick Forest via dropdown
     await user.click(screen.getByRole("button", { name: "Mermaid" }));
     expect(screen.getAllByText("Mermaid Diagram Theme").length).toBeGreaterThan(
       0,
     );
+    await user.click(
+      screen.getAllByRole("button", { name: "Diagram Theme" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Forest/i }));
+    expect(useSettingsStore.getState().settings.mermaidTheme).toBe("forest");
 
-    // Navigate to JSON Tree and pick Dracula
+    // Navigate to JSON Tree and pick Dracula via dropdown
     await user.click(screen.getByRole("button", { name: "JSON Tree" }));
     expect(
       screen.getAllByText("JSON Tree Viewer Theme").length,
     ).toBeGreaterThan(0);
-    await user.click(screen.getAllByText("Dracula")[0]);
+    await user.click(
+      screen.getAllByRole("button", { name: "Syntax Theme" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Dracula/i }));
     expect(useSettingsStore.getState().settings.jsonTheme).toBe("dracula");
 
-    // Navigate to Performance and switch preset
+    // Navigate to Performance and switch preset via dropdown
     await user.click(screen.getByRole("button", { name: "Performance" }));
     expect(
       screen.getAllByText("Split View Performance & Limits").length,
     ).toBeGreaterThan(0);
-    await user.click(screen.getAllByRole("button", { name: "Eco" })[0]);
+    await user.click(
+      screen.getAllByRole("button", { name: "Hardware Profile Preset" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Eco/i }));
     expect(useSettingsStore.getState().settings.previewPerfPreset).toBe("eco");
   });
 
@@ -109,5 +120,63 @@ describe("PreferencesModal", () => {
 
     expect(useSettingsStore.getState().settings.uiScale).toBe(125);
     expect(document.documentElement.style.fontSize).toBe("20px");
+  });
+
+  it("switches Theme Mode via trailing segmented control", async () => {
+    const user = userEvent.setup();
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    const lightRadio = screen.getAllByRole("radio", { name: "Light" })[0];
+    expect(lightRadio).toHaveAttribute("aria-checked", "false");
+
+    await user.click(lightRadio);
+    expect(useSettingsStore.getState().settings.theme).toBe("light");
+    expect(lightRadio).toHaveAttribute("aria-checked", "true");
+
+    const systemRadio = screen.getAllByRole("radio", { name: "System" })[0];
+    await user.click(systemRadio);
+    expect(useSettingsStore.getState().settings.theme).toBe("system");
+  });
+
+  it("changes Tab Bar Position and Tab File Icon Color in Layout tab", async () => {
+    const user = userEvent.setup();
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Layout" }));
+
+    const leftRadio = screen.getAllByRole("radio", {
+      name: "Left (Vertical)",
+    })[0];
+    await user.click(leftRadio);
+    expect(useSettingsStore.getState().settings.tabBarPosition).toBe("left");
+
+    const iconTrigger = screen.getAllByRole("button", {
+      name: "Tab File Icon Color",
+    })[0];
+    await user.click(iconTrigger);
+    await user.click(screen.getByRole("menuitem", { name: /Soft Pastel/i }));
+    expect(useSettingsStore.getState().settings.tabIconTheme).toBe("pastel");
+    expect(
+      screen.getAllByLabelText("Tab File Icon Color preview")[0],
+    ).toBeInTheDocument();
+  });
+
+  it("adjusts Font Size via stepper and Tab Size via segmented control in Editor tab", async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, fontSize: 14, tabSize: 2 },
+    }));
+
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Editor & Fonts" }));
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Increase Font Size" })[0],
+    );
+    expect(useSettingsStore.getState().settings.fontSize).toBe(15);
+
+    await user.click(screen.getAllByRole("radio", { name: "4" })[0]);
+    expect(useSettingsStore.getState().settings.tabSize).toBe(4);
   });
 });

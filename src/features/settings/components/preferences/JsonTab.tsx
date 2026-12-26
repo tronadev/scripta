@@ -2,42 +2,37 @@ import React from "react";
 import { useSettingsStore } from "../../store/settingsStore";
 import type { JsonTheme } from "../../../../core/types/file.types";
 import {
-  CardPicker,
-  type CardPickerOption,
-} from "../../../../shared/components/CardPicker";
+  SettingSelect,
+  type SettingSelectOption,
+} from "../../../../shared/components/SettingSelect";
 import { JSON_THEMES } from "../../../../core/constants/jsonThemes";
 import { APP_NAME } from "../../../../core/constants/app";
 
-const jsonThemeOptions: CardPickerOption<JsonTheme>[] = [
+const jsonThemeOptions: SettingSelectOption<JsonTheme>[] = [
   {
-    id: "default",
+    value: "default",
     label: "Catppuccin",
-    description: "Cyan & emerald hues",
-    icon: <span className="w-3 h-3 rounded-full bg-cyan-400 inline-block" />,
+    icon: <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block" />,
   },
   {
-    id: "onedark",
+    value: "onedark",
     label: "One Dark",
-    description: "Warm coral & green",
-    icon: <span className="w-3 h-3 rounded-full bg-[#e06c75] inline-block" />,
+    icon: <span className="w-2.5 h-2.5 rounded-full bg-[#e06c75] inline-block" />,
   },
   {
-    id: "dracula",
+    value: "dracula",
     label: "Dracula",
-    description: "Vibrant pink & neon",
-    icon: <span className="w-3 h-3 rounded-full bg-[#ff79c6] inline-block" />,
+    icon: <span className="w-2.5 h-2.5 rounded-full bg-[#ff79c6] inline-block" />,
   },
   {
-    id: "monokai",
+    value: "monokai",
     label: "Monokai Pro",
-    description: "Vivid magenta & yellow",
-    icon: <span className="w-3 h-3 rounded-full bg-[#f92672] inline-block" />,
+    icon: <span className="w-2.5 h-2.5 rounded-full bg-[#f92672] inline-block" />,
   },
   {
-    id: "nord",
+    value: "nord",
     label: "Nord",
-    description: "Arctic frost & calm sage",
-    icon: <span className="w-3 h-3 rounded-full bg-[#88c0d0] inline-block" />,
+    icon: <span className="w-2.5 h-2.5 rounded-full bg-[#88c0d0] inline-block" />,
   },
 ];
 
@@ -53,14 +48,13 @@ export const JsonTab: React.FC = () => {
         <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
           JSON Tree Viewer Theme
         </h3>
-        <p className="text-xs text-[var(--text-muted)] mb-3">
-          Select syntax highlighting colors for interactive JSON preview panels
-          and nodes.
-        </p>
 
-        <CardPicker
+        <SettingSelect<JsonTheme>
+          label="Syntax Theme"
+          description="Highlight colors for JSON preview nodes."
+          value={currentJsonTheme}
           options={jsonThemeOptions}
-          selectedId={currentJsonTheme}
+          triggerClassName="min-w-[10rem]"
           onChange={(jsonTheme: JsonTheme) => updateSettings({ jsonTheme })}
         />
 

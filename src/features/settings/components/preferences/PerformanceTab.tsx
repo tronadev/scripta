@@ -7,7 +7,12 @@ import {
   PRESET_STEP_ORDER,
   getActivePreviewThreshold,
   formatBytes,
+  type PreviewPerformancePreset,
 } from "../../../../core/constants/previewLimits";
+import {
+  SettingSelect,
+  type SettingSelectOption,
+} from "../../../../shared/components/SettingSelect";
 import { DataTable } from "../../../preview/components/DataTable";
 
 const PREVIEW_FORMATS: PreviewType[] = [
@@ -21,13 +26,22 @@ const PREVIEW_FORMATS: PreviewType[] = [
 
 const LIMIT_COLUMNS = ["Format", "Max Lines", "Max File Size"];
 
+const perfPresetOptions: SettingSelectOption<PreviewPerformancePreset>[] =
+  PRESET_STEP_ORDER.map((presetKey) => {
+    const config = PREVIEW_PERF_PRESETS[presetKey];
+    return {
+      value: presetKey,
+      label: config.label,
+      hint: config.multiplier === Infinity ? "No Limits" : `${config.multiplier}x`,
+    };
+  });
+
 export const PerformanceTab: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const currentPerfPreset = settings.previewPerfPreset || "balanced";
   const activePresetConfig =
     PREVIEW_PERF_PRESETS[currentPerfPreset] || PREVIEW_PERF_PRESETS.balanced;
-  const activePresetIndex = activePresetConfig.stepIndex;
 
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
 
@@ -48,73 +62,22 @@ export const PerformanceTab: React.FC = () => {
     <div className="space-y-4 animate-fade-in">
       <div>
         <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
-          Split View Performance & Limits
+          Split View Performance &amp; Limits
         </h3>
-        <p className="text-xs text-[var(--text-muted)] mb-4">
-          Adjust soft thresholds according to hardware specs to automatically
-          pause live preview in Split View when editing large files.
-        </p>
 
-        {/* Stepped Hardware Slider */}
-        <div className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-main)]">
-              Hardware Profile Preset
-            </span>
-            <span className="text-xs font-semibold text-[var(--accent)]">
-              {activePresetConfig.label} (
-              {activePresetConfig.multiplier === Infinity
-                ? "No Limits"
-                : `${activePresetConfig.multiplier}x`}
-              )
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            <input
-              type="range"
-              min={0}
-              max={3}
-              step={1}
-              value={activePresetIndex}
-              aria-label="Hardware Profile Preset"
-              onChange={(e) => {
-                const nextPreset = PRESET_STEP_ORDER[Number(e.target.value)];
-                if (nextPreset) {
-                  updateSettings({ previewPerfPreset: nextPreset });
-                }
-              }}
-              className="w-full h-2 bg-[var(--bg-tab-hover)] rounded appearance-none cursor-pointer accent-[var(--accent)]"
-            />
-
-            {/* Step Labels */}
-            <div className="flex justify-between text-[0.625rem] font-mono text-[var(--text-muted)] px-0.5">
-              {PRESET_STEP_ORDER.map((presetKey, idx) => (
-                <button
-                  key={presetKey}
-                  type="button"
-                  onClick={() =>
-                    updateSettings({ previewPerfPreset: presetKey })
-                  }
-                  className={`hover:text-[var(--accent)] transition-colors cursor-pointer ${
-                    activePresetIndex === idx
-                      ? "text-[var(--accent)] font-bold"
-                      : ""
-                  }`}
-                >
-                  {PREVIEW_PERF_PRESETS[presetKey].label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <p className="text-[0.6875rem] text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-2.5 rounded border border-[var(--border-subtle)] leading-relaxed">
-            {activePresetConfig.description}
-          </p>
-        </div>
+        <SettingSelect<PreviewPerformancePreset>
+          label="Hardware Profile Preset"
+          description={activePresetConfig.description}
+          value={currentPerfPreset}
+          options={perfPresetOptions}
+          triggerClassName="min-w-[8.5rem]"
+          onChange={(previewPerfPreset) =>
+            updateSettings({ previewPerfPreset })
+          }
+        />
 
         {/* Active Soft Limits Breakdown (Collapsible DataTable) */}
-        <div className="mt-4 border border-[var(--border-subtle)] rounded-md overflow-hidden bg-[var(--bg-editor)]">
+        <div className="mt-3 border border-[var(--border-subtle)] rounded-md overflow-hidden bg-[var(--bg-editor)]">
           <button
             type="button"
             onClick={() => setIsDetailsExpanded((prev) => !prev)}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import type { PreviewAdapterProps } from './types';
 import { Play, Trash2 } from 'lucide-react';
 import { getPyodide } from '../services/pyodideService';
+import { executeConsoleCodeInWorker } from '../../scripts/engine/scriptRunner';
 
 export const ConsoleAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderActions }) => {
   const [logs, setLogs] = useState<string[]>([
@@ -16,32 +17,16 @@ export const ConsoleAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAc
     const timestamp = new Date().toLocaleTimeString();
 
     if (language === 'javascript' || language === 'typescript') {
-      try {
-        const capturedLogs: string[] = [];
-        const originalLog = console.log;
-        console.log = (...args: unknown[]) => {
-          capturedLogs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
-          originalLog(...args);
-        };
+      // Transpile TypeScript by stripping type annotations if language is typescript
+      const runnableCode =
+        language === 'typescript' ? stripTypeScriptAnnotations(content) : content;
 
-        // Transpile TypeScript by stripping type annotations if language is typescript
-        let runnableCode = content;
-        if (language === 'typescript') {
-          runnableCode = stripTypeScriptAnnotations(content);
-        }
-
-        // Execute via safe Function constructor
-        const result = new Function(runnableCode)();
-        console.log = originalLog;
-
-        const outputMsg = capturedLogs.length > 0 
-          ? capturedLogs.join('\n') 
-          : result !== undefined ? String(result) : 'Execution completed (undefined)';
-
-        setLogs((prev) => [...prev, `[${timestamp}] OUTPUT:\n${outputMsg}`]);
-      } catch (err: unknown) {
-        const errMsg = err instanceof Error ? err.message : String(err);
-        setLogs((prev) => [...prev, `[${timestamp}] ERROR: ${errMsg}`]);
+      // Execute inside isolated Web Worker (no main-thread eval, no global console mutation)
+      const res = await executeConsoleCodeInWorker(runnableCode);
+      if (res.success) {
+        setLogs((prev) => [...prev, `[${timestamp}] OUTPUT:\n${res.output}`]);
+      } else {
+        setLogs((prev) => [...prev, `[${timestamp}] ERROR: ${res.error ?? 'Unknown error'}`]);
       }
     } else if (language === 'python') {
       try {

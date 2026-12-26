@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const { executeScriptInWorkerMock } = vi.hoisted(() => ({
+  executeScriptInWorkerMock: vi.fn(),
+}));
+
+vi.mock("../../engine/scriptRunner", () => ({
+  executeScriptInWorker: executeScriptInWorkerMock,
+  executeFunctionTestInWorker: vi.fn(),
+}));
+
 vi.mock("../../../../core/utils/idbStorage", () => ({
   loadScriptFunctions: vi.fn().mockResolvedValue([]),
   saveScriptFunction: vi.fn().mockResolvedValue(undefined),
@@ -259,6 +268,69 @@ describe("ScriptService", () => {
       expect(resolved[2].code).toBe("return 9;");
       expect(resolved[2].sourceScriptName).toBe("Pack");
       expect(resolved[3].code).toBe("return '';");
+    });
+  });
+
+  describe("executeTestRun", () => {
+    const baseScript: ScriptMetadata = {
+      id: "sc-run",
+      name: "Runner",
+      description: "",
+      inputs: [{ name: "greeting", label: "Greeting", type: "string", defaultValue: "hi" }],
+      functions: [makeEmbedded()],
+      code: "async function run(inputs) { return inputs.greeting; }",
+      createdAt: 1,
+      updatedAt: 1,
+    };
+
+    it("parses strict JSON sample input on main thread without sending snippet", async () => {
+      executeScriptInWorkerMock.mockResolvedValue({
+        success: true,
+        logs: [],
+        durationMs: 2,
+      });
+
+      await ScriptService.executeTestRun(
+        baseScript,
+        '{"greeting":"hello"}',
+        [],
+        null,
+      );
+
+      expect(executeScriptInWorkerMock).toHaveBeenCalledWith(
+        baseScript,
+        baseScript.functions,
+        { greeting: "hello" },
+        {
+          currentTab: null,
+          openTabs: [],
+          target: "tab",
+        },
+      );
+    });
+
+    it("forwards non-JSON sample snippet to worker with defaultInputs", async () => {
+      executeScriptInWorkerMock.mockResolvedValue({
+        success: true,
+        logs: [],
+        durationMs: 5,
+      });
+
+      const snippet = "const inputs = { greeting: 'yo' };";
+      await ScriptService.executeTestRun(baseScript, snippet, [], null);
+
+      expect(executeScriptInWorkerMock).toHaveBeenCalledWith(
+        baseScript,
+        baseScript.functions,
+        {},
+        {
+          currentTab: null,
+          openTabs: [],
+          target: "tab",
+          sampleInputSnippet: snippet,
+          defaultInputs: { greeting: "hi" },
+        },
+      );
     });
   });
 });

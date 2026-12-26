@@ -1,6 +1,158 @@
-import type { ScriptWorkerPayload, ScriptWorkerResponse } from '../types/script.types';
+import type {
+  ConsoleEvalWorkerPayload,
+  ConsoleEvalWorkerResponse,
+  FunctionTestWorkerPayload,
+  FunctionTestWorkerResponse,
+  ScriptWorkerPayload,
+  ScriptWorkerResponse,
+  ScriptWorkerRunPayload,
+} from "../types/script.types";
 
-self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
+type AsyncFunctionConstructor = new (
+  ...args: string[]
+) => (...fnArgs: unknown[]) => Promise<unknown>;
+
+function getAsyncFunctionConstructor(): AsyncFunctionConstructor {
+  return Object.getPrototypeOf(async function () {})
+    .constructor as AsyncFunctionConstructor;
+}
+
+function formatTestOutput(result: unknown): string {
+  if (typeof result === "object" && result !== null) {
+    try {
+      return JSON.stringify(result, null, 2);
+    } catch {
+      return String(result);
+    }
+  }
+  return String(result ?? "");
+}
+
+async function handleFunctionTest(
+  payload: FunctionTestWorkerPayload,
+): Promise<FunctionTestWorkerResponse> {
+  const startTime = performance.now();
+  const fnName = payload.name.trim() || "func";
+  const trimmedInput = payload.sampleInput.trim();
+
+  try {
+    const AsyncFunction = getAsyncFunctionConstructor();
+    const targetFn = new AsyncFunction(...payload.paramNames, payload.code);
+
+    let result: unknown;
+    const isSnippet =
+      trimmedInput.includes("return") ||
+      trimmedInput.includes("const ") ||
+      trimmedInput.includes("let ") ||
+      trimmedInput.includes("var ") ||
+      trimmedInput.includes(`${fnName}(`);
+
+    if (isSnippet) {
+      const runnerFn = new AsyncFunction(fnName, trimmedInput);
+      result = await runnerFn(targetFn);
+    } else {
+      let parsedArgs: unknown[] = [];
+      if (trimmedInput.startsWith("[") && trimmedInput.endsWith("]")) {
+        try {
+          parsedArgs = JSON.parse(trimmedInput) as unknown[];
+        } catch {
+          const evalFn = new Function(`return (${trimmedInput});`);
+          parsedArgs = evalFn() as unknown[];
+        }
+      } else if (trimmedInput.length > 0) {
+        const evalFn = new Function(`return [${trimmedInput}];`);
+        parsedArgs = evalFn() as unknown[];
+      }
+
+      if (!Array.isArray(parsedArgs)) {
+        parsedArgs = [parsedArgs];
+      }
+
+      result = await targetFn(...parsedArgs);
+    }
+
+    return {
+      mode: "test-function",
+      success: true,
+      output: formatTestOutput(result),
+      error: null,
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  } catch (err: unknown) {
+    return {
+      mode: "test-function",
+      success: false,
+      output: "",
+      error: err instanceof Error ? err.message : String(err),
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  }
+}
+
+async function evaluateSampleInputSnippet(
+  snippet: string,
+  defaultInputs: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const trimmed = snippet.trim();
+  if (!trimmed) {
+    return { ...defaultInputs };
+  }
+
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      const evalFn = new Function(`return (${trimmed});`);
+      const evaluated = evalFn() as unknown;
+      if (
+        evaluated &&
+        typeof evaluated === "object" &&
+        !Array.isArray(evaluated)
+      ) {
+        return evaluated as Record<string, unknown>;
+      }
+    }
+    return { ...defaultInputs };
+  }
+
+  try {
+    const AsyncFunction = getAsyncFunctionConstructor();
+    const runnerFn = new AsyncFunction(
+      "context",
+      `
+      let inputs = {};
+      try {
+        ${trimmed}
+        if (typeof inputs !== 'undefined' && inputs && typeof inputs === 'object') {
+          return inputs;
+        }
+      } catch (e) {
+        // fallback
+      }
+      return inputs;
+    `,
+    );
+    const evalResult = await runnerFn({});
+    if (
+      evalResult &&
+      typeof evalResult === "object" &&
+      !Array.isArray(evalResult)
+    ) {
+      return evalResult as Record<string, unknown>;
+    }
+  } catch {
+    return { ...defaultInputs };
+  }
+
+  return { ...defaultInputs };
+}
+
+async function handleRunScript(
+  payload: ScriptWorkerRunPayload,
+): Promise<ScriptWorkerResponse> {
   const startTime = performance.now();
   const logs: string[] = [];
 
@@ -8,7 +160,7 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
     logs.push(
       args
         .map((arg) => {
-          if (typeof arg === 'object' && arg !== null) {
+          if (typeof arg === "object" && arg !== null) {
             try {
               return JSON.stringify(arg, null, 2);
             } catch {
@@ -17,39 +169,65 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
           }
           return String(arg);
         })
-        .join(' ')
+        .join(" "),
     );
   };
 
   try {
-    const { code, usedFunctions, inputsBuffer, contextBuffer } = e.data;
+    const {
+      code,
+      usedFunctions,
+      inputsBuffer,
+      contextBuffer,
+      sampleInputSnippet,
+      defaultInputs,
+    } = payload;
 
     // Decode inputs and context from ArrayBuffer
     const decoder = new TextDecoder();
-    const inputs = JSON.parse(decoder.decode(inputsBuffer));
-    const contextRaw = JSON.parse(decoder.decode(contextBuffer));
+    let inputs = JSON.parse(decoder.decode(inputsBuffer)) as Record<
+      string,
+      unknown
+    >;
+    const contextRaw = JSON.parse(decoder.decode(contextBuffer)) as {
+      target?: "tab" | "selection";
+      currentTab?: { selectedText?: string; content?: string } | null;
+      openTabs?: Array<{ id: string; name: string }>;
+    };
 
-    let tabOutputName = '';
-    let tabOutputContent = '';
+    // Evaluate sample input snippet strictly inside the isolated worker
+    if (sampleInputSnippet !== undefined) {
+      inputs = await evaluateSampleInputSnippet(
+        sampleInputSnippet,
+        defaultInputs ?? {},
+      );
+    }
+
+    let tabOutputName = "";
+    let tabOutputContent = "";
     let isReplaceCurrent = false;
+
+    const AsyncFunction = getAsyncFunctionConstructor();
 
     // Construct callable helper functions map
     const fnMap: Record<string, (...args: unknown[]) => unknown> = {};
     for (const fn of usedFunctions) {
       try {
-        const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
-        // Dynamically instantiate function with its param names
-        fnMap[fn.name] = new AsyncFn(...fn.params, fn.code);
+        fnMap[fn.name] = new AsyncFunction(...fn.params, fn.code);
       } catch (compileErr) {
-        logCapture(`[Warn] Failed to compile helper function "${fn.name}":`, compileErr);
+        logCapture(
+          `[Warn] Failed to compile helper function "${fn.name}":`,
+          compileErr,
+        );
       }
     }
 
     // Determine target content (whole content vs selection)
-    const targetMode = contextRaw.target || 'tab';
-    const activeSelectedText = contextRaw.currentTab?.selectedText || '';
-    const activeContent = contextRaw.currentTab?.content || '';
-    const targetText = targetMode === 'selection' ? activeSelectedText : activeContent;
+    const targetMode = contextRaw.target || "tab";
+    const activeSelectedText = contextRaw.currentTab?.selectedText || "";
+    const activeContent = contextRaw.currentTab?.content || "";
+    const targetText =
+      targetMode === "selection" ? activeSelectedText : activeContent;
 
     // Build execution context object
     const context = {
@@ -60,7 +238,7 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
       getTab: (nameOrId: string) => {
         return (
           contextRaw.openTabs?.find(
-            (t: { id: string; name: string }) => t.id === nameOrId || t.name === nameOrId
+            (t) => t.id === nameOrId || t.name === nameOrId,
           ) || null
         );
       },
@@ -90,15 +268,17 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
       return await run(inputs, context);
     `;
 
-    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-    const scriptFn = new AsyncFunction('inputs', 'context', runnerCode);
-
+    const scriptFn = new AsyncFunction("inputs", "context", runnerCode);
     const scriptReturn = await scriptFn(inputs, context);
 
     // If script returned string/data and didn't explicitly call createTab or replaceCurrentTab,
     // default to creating tab with return value
-    if (!tabOutputContent && scriptReturn !== undefined && scriptReturn !== null) {
-      if (typeof scriptReturn === 'string') {
+    if (
+      !tabOutputContent &&
+      scriptReturn !== undefined &&
+      scriptReturn !== null
+    ) {
+      if (typeof scriptReturn === "string") {
         tabOutputContent = scriptReturn;
       } else {
         tabOutputContent = JSON.stringify(scriptReturn, null, 2);
@@ -106,12 +286,12 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
     }
 
     if (!tabOutputName) {
-      tabOutputName = 'Script Output';
+      tabOutputName = "Script Output";
     }
 
     const durationMs = Math.round(performance.now() - startTime);
 
-    const response: ScriptWorkerResponse = {
+    return {
       success: true,
       logs,
       outputTabName: tabOutputName,
@@ -119,20 +299,86 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
       replaceCurrentTab: isReplaceCurrent,
       durationMs,
     };
-
-    self.postMessage(response);
   } catch (err: unknown) {
     const durationMs = Math.round(performance.now() - startTime);
-    const errorMessage = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-    logCapture('[Error]', errorMessage);
+    const errorMessage =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    logCapture("[Error]", errorMessage);
 
-    const response: ScriptWorkerResponse = {
+    return {
       success: false,
       logs,
       error: errorMessage,
       durationMs,
     };
-
-    self.postMessage(response);
   }
+}
+
+async function handleConsoleEval(
+  payload: ConsoleEvalWorkerPayload,
+): Promise<ConsoleEvalWorkerResponse> {
+  const startTime = performance.now();
+  const capturedLogs: string[] = [];
+  const originalLog = console.log;
+
+  const formatArg = (arg: unknown): string => {
+    if (typeof arg === "object" && arg !== null) {
+      try {
+        return JSON.stringify(arg);
+      } catch {
+        return String(arg);
+      }
+    }
+    return String(arg);
+  };
+
+  console.log = (...args: unknown[]) => {
+    capturedLogs.push(args.map(formatArg).join(" "));
+  };
+
+  try {
+    const evalFn = new Function(payload.code);
+    const result: unknown = await evalFn();
+    const output =
+      capturedLogs.length > 0
+        ? capturedLogs.join("\n")
+        : result !== undefined
+          ? formatArg(result)
+          : "Execution completed (undefined)";
+
+    return {
+      mode: "eval-console",
+      success: true,
+      output,
+      error: null,
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  } catch (err: unknown) {
+    return {
+      mode: "eval-console",
+      success: false,
+      output: capturedLogs.join("\n"),
+      error: err instanceof Error ? err.message : String(err),
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  } finally {
+    console.log = originalLog;
+  }
+}
+
+self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
+  if (e.data.mode === "test-function") {
+    const response = await handleFunctionTest(e.data);
+    self.postMessage(response);
+    return;
+  }
+
+  if (e.data.mode === "eval-console") {
+    const response = await handleConsoleEval(e.data);
+    self.postMessage(response);
+    return;
+  }
+
+  const response = await handleRunScript(e.data);
+  self.postMessage(response);
 };

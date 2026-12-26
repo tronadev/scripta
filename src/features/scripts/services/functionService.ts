@@ -3,6 +3,7 @@ import type {
   ScriptFunctionParamDef,
 } from "../types/script.types";
 import { useScriptStore } from "../store/scriptStore";
+import { executeFunctionTestInWorker } from "../engine/scriptRunner";
 
 export interface TestFunctionResult {
   success: boolean;
@@ -59,7 +60,7 @@ export class FunctionService {
   }
 
   /**
-   * Tests and executes a function with sample arguments or sample runner snippet.
+   * Tests and executes a function inside an isolated Web Worker with sample arguments or runner snippet.
    */
   static async executeTestRun(
     name: string,
@@ -70,70 +71,13 @@ export class FunctionService {
     const fnName = name.trim() || "func";
     const cleanParams = this.sanitizeParamDefs(paramDefs);
     const paramNames = cleanParams.map((p) => p.name);
-    const trimmedInput = sampleInput.trim();
 
-    try {
-      const AsyncFunction = Object.getPrototypeOf(
-        async function () {},
-      ).constructor;
-      const targetFn = new AsyncFunction(...paramNames, code);
-
-      let result: unknown;
-      const isSnippet =
-        trimmedInput.includes("return") ||
-        trimmedInput.includes("const ") ||
-        trimmedInput.includes("let ") ||
-        trimmedInput.includes("var ") ||
-        trimmedInput.includes(`${fnName}(`);
-
-      if (isSnippet) {
-        const runnerFn = new AsyncFunction(fnName, trimmedInput);
-        result = await runnerFn(targetFn);
-      } else {
-        let parsedArgs: unknown[] = [];
-        if (trimmedInput.startsWith("[") && trimmedInput.endsWith("]")) {
-          try {
-            parsedArgs = JSON.parse(trimmedInput);
-          } catch {
-            const evalFn = new Function(`return (${trimmedInput});`);
-            parsedArgs = evalFn();
-          }
-        } else if (trimmedInput.length > 0) {
-          const evalFn = new Function(`return [${trimmedInput}];`);
-          parsedArgs = evalFn();
-        }
-
-        if (!Array.isArray(parsedArgs)) {
-          parsedArgs = [parsedArgs];
-        }
-
-        result = await targetFn(...parsedArgs);
-      }
-
-      let formattedOutput = "";
-      if (typeof result === "object" && result !== null) {
-        try {
-          formattedOutput = JSON.stringify(result, null, 2);
-        } catch {
-          formattedOutput = String(result);
-        }
-      } else {
-        formattedOutput = String(result ?? "");
-      }
-
-      return {
-        success: true,
-        output: formattedOutput,
-        error: null,
-      };
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      return {
-        success: false,
-        output: "",
-        error: errMsg,
-      };
-    }
+    return executeFunctionTestInWorker({
+      name: fnName,
+      code,
+      paramNames,
+      sampleInput,
+    });
   }
 
   /**

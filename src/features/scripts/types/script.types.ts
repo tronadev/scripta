@@ -88,12 +88,33 @@ export interface ScriptExecutionContextTab {
   selectedText?: string;
 }
 
-export interface ScriptWorkerPayload {
+export interface ScriptWorkerRunPayload {
+  mode?: "run-script";
   code: string;
   usedFunctions: { name: string; params: string[]; code: string }[];
   inputsBuffer: ArrayBuffer;
   contextBuffer: ArrayBuffer;
+  sampleInputSnippet?: string;
+  defaultInputs?: Record<string, unknown>;
 }
+
+export interface FunctionTestWorkerPayload {
+  mode: "test-function";
+  name: string;
+  code: string;
+  paramNames: string[];
+  sampleInput: string;
+}
+
+export interface ConsoleEvalWorkerPayload {
+  mode: "eval-console";
+  code: string;
+}
+
+export type ScriptWorkerPayload =
+  | ScriptWorkerRunPayload
+  | FunctionTestWorkerPayload
+  | ConsoleEvalWorkerPayload;
 
 export interface ScriptWorkerResponse {
   success: boolean;
@@ -102,6 +123,22 @@ export interface ScriptWorkerResponse {
   outputContent?: string;
   replaceCurrentTab?: boolean;
   error?: string;
+  durationMs: number;
+}
+
+export interface FunctionTestWorkerResponse {
+  mode: "test-function";
+  success: boolean;
+  output: string;
+  error: string | null;
+  durationMs: number;
+}
+
+export interface ConsoleEvalWorkerResponse {
+  mode: "eval-console";
+  success: boolean;
+  output: string;
+  error: string | null;
   durationMs: number;
 }
 

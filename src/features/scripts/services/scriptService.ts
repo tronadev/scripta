@@ -264,7 +264,9 @@ export class ScriptService {
   }
 
   /**
-   * Executes a test run for a script with sample input code and tab context.
+   * Executes a test run for a script inside an isolated Web Worker.
+   * Pure JSON input objects are parsed on the main thread; JS snippets are
+   * evaluated strictly inside the worker to keep the main thread eval-free.
    */
   static async executeTestRun(
     script: ScriptMetadata,
@@ -273,46 +275,28 @@ export class ScriptService {
     activeTabId?: string | null,
   ): Promise<ScriptRunResult> {
     const trimmed = sampleInputSnippet.trim();
-    let evaluatedInputs: Record<string, unknown> = {};
+    let parsedInputs: Record<string, unknown> = {};
+    let workerSnippet: string | undefined;
+    const defaultInputs: Record<string, unknown> = {};
 
-    // 1. Parse or evaluate sample input snippet to extract inputs object
-    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-      try {
-        evaluatedInputs = JSON.parse(trimmed);
-      } catch {
-        const evalFn = new Function(`return (${trimmed});`);
-        evaluatedInputs = evalFn();
-      }
-    } else if (trimmed.length > 0) {
-      try {
-        const AsyncFunction = Object.getPrototypeOf(
-          async function () {},
-        ).constructor;
-        // Evaluate snippet, extracting inputs if defined or returned
-        const runnerFn = new AsyncFunction(
-          "context",
-          `
-          let inputs = {};
-          try {
-            ${trimmed}
-            if (typeof inputs !== 'undefined' && inputs && typeof inputs === 'object') {
-              return inputs;
-            }
-          } catch (e) {
-            // fallback
+    for (const inp of script.inputs) {
+      defaultInputs[inp.name] = inp.defaultValue ?? "";
+    }
+
+    if (trimmed.length > 0) {
+      if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+        try {
+          const parsed = JSON.parse(trimmed) as unknown;
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            parsedInputs = parsed as Record<string, unknown>;
+          } else {
+            workerSnippet = trimmed;
           }
-          return inputs;
-        `,
-        );
-        const evalResult = await runnerFn({});
-        if (evalResult && typeof evalResult === "object") {
-          evaluatedInputs = evalResult as Record<string, unknown>;
+        } catch {
+          workerSnippet = trimmed;
         }
-      } catch {
-        // Fallback: evaluate default inputs
-        for (const inp of script.inputs) {
-          evaluatedInputs[inp.name] = inp.defaultValue ?? "";
-        }
+      } else {
+        workerSnippet = trimmed;
       }
     }
 
@@ -331,10 +315,13 @@ export class ScriptService {
             );
 
     // 4. Run via Web Worker
-    return await executeScriptInWorker(script, functionsList, evaluatedInputs, {
+    return await executeScriptInWorker(script, functionsList, parsedInputs, {
       currentTab,
       openTabs,
       target: script.target || "tab",
+      ...(workerSnippet !== undefined
+        ? { sampleInputSnippet: workerSnippet, defaultInputs }
+        : {}),
     });
   }
 

@@ -41,6 +41,9 @@ jobs:
       - name: Build Production Bundle
         run: pnpm build
 
+      - name: Check Bundle & Security Budget
+        run: pnpm run budget
+
       - name: Upload Production Build Artifact
         uses: actions/upload-artifact@v4
         with:

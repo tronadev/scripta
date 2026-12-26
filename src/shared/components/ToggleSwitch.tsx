@@ -27,7 +27,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           {label}
         </span>
         {description && (
-          <span className="text-[11px] text-[var(--text-muted)] leading-normal mt-0.5">
+          <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
             {description}
           </span>
         )}

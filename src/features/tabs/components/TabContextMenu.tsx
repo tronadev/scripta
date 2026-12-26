@@ -161,7 +161,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         }
       >
         {otherWorkspaces.length === 0 ? (
-          <div className="px-3 py-1.5 text-[11px] text-[var(--text-muted)] italic">
+          <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-muted)] italic">
             No other workspaces
           </div>
         ) : (

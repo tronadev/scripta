@@ -54,13 +54,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({
       icon={<Info className="w-4 h-4 text-[var(--accent)]" />}
       maxWidthClass="max-w-xl"
       badge={
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30">
+        <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-medium bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30">
           v{APP_VERSION}
         </span>
       }
       footer={
         <div className="flex items-center justify-between w-full">
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-[0.6875rem] text-[var(--text-muted)]">
             © {new Date().getFullYear()} TrongAJTT. Open Source under Apache 2.0
             License.
           </span>
@@ -92,7 +92,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 v{APP_VERSION}
               </span>
               {isStandalone && (
-                <span className="text-[10px] text-[var(--status-success-text)] font-medium">
+                <span className="text-[0.625rem] text-[var(--status-success-text)] font-medium">
                   (Installed App)
                 </span>
               )}
@@ -105,7 +105,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
         {/* Core Capabilities - Clean typography list without card boxes */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+          <div className="text-[0.6875rem] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Features & Technologies
           </div>
 
@@ -155,7 +155,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
         {/* Open Source Libraries & Technologies */}
         <div className="space-y-2">
-          <div className="text-[11px] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+          <div className="text-[0.6875rem] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Open Source Libraries
           </div>
           <div className="text-xs text-[var(--text-muted)] leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1">

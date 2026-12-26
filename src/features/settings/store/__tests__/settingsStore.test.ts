@@ -7,12 +7,19 @@ vi.mock("../../../../core/persistence", () => ({
   },
 }));
 
-import { DEFAULT_SETTINGS, useSettingsStore } from "../settingsStore";
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_UI_SCALE,
+  applyUiScaleToDOM,
+  clampUiScale,
+  useSettingsStore,
+} from "../settingsStore";
 
 describe("useSettingsStore", () => {
   beforeEach(() => {
     useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
     document.documentElement.classList.remove("dark", "light");
+    document.documentElement.style.fontSize = "16px";
     localStorage.clear();
   });
 
@@ -50,5 +57,22 @@ describe("useSettingsStore", () => {
 
     useSettingsStore.getState().toggleWhitespace();
     expect(useSettingsStore.getState().settings.showWhitespace).toBe(true);
+  });
+
+  it("clamps uiScale to 85-150 and updates root font-size", () => {
+    expect(clampUiScale(50)).toBe(85);
+    expect(clampUiScale(220)).toBe(150);
+    expect(clampUiScale(Number.NaN)).toBe(DEFAULT_UI_SCALE);
+
+    useSettingsStore.getState().updateSettings({ uiScale: 125 });
+    expect(useSettingsStore.getState().settings.uiScale).toBe(125);
+    expect(document.documentElement.style.fontSize).toBe("20px");
+
+    useSettingsStore.getState().updateSettings({ uiScale: 200 });
+    expect(useSettingsStore.getState().settings.uiScale).toBe(150);
+    expect(document.documentElement.style.fontSize).toBe("24px");
+
+    applyUiScaleToDOM(85);
+    expect(document.documentElement.style.fontSize).toBe("13.6px");
   });
 });

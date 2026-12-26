@@ -319,7 +319,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab("scripts")}
-                className={`px-2.5 py-0.5 text-[11px] rounded transition-colors cursor-pointer ${
+                className={`px-2.5 py-0.5 text-[0.6875rem] rounded transition-colors cursor-pointer ${
                   activeTab === "scripts"
                     ? "bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold"
                     : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -330,7 +330,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab("functions")}
-                className={`px-2.5 py-0.5 text-[11px] rounded transition-colors cursor-pointer ${
+                className={`px-2.5 py-0.5 text-[0.6875rem] rounded transition-colors cursor-pointer ${
                   activeTab === "functions"
                     ? "bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold"
                     : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -347,7 +347,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-2.5 py-1 text-[11px] rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-[0.6875rem] rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
               >
                 Import JSON
               </button>
@@ -361,7 +361,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
               <button
                 type="button"
                 onClick={handleExport}
-                className="px-2.5 py-1 text-[11px] rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-[0.6875rem] rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
               >
                 Export JSON
               </button>

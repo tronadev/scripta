@@ -390,7 +390,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       color: "var(--status-danger-text)",
                     }
               }
-              className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold border"
+              className="inline-flex items-center px-1.5 py-0.5 rounded text-[0.6875rem] font-semibold border"
             >
               {analyzed.raw ? "true" : "false"}
             </span>
@@ -419,7 +419,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             {analyzed.items?.map((item, idx) => (
               <span
                 key={idx}
-                className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[11px] font-mono text-[var(--text-main)]"
+                className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[0.6875rem] font-mono text-[var(--text-main)]"
               >
                 {typeof item === "object" ? JSON.stringify(item) : String(item)}
               </span>
@@ -433,7 +433,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             {analyzed.entries?.map(([k, v]) => (
               <span
                 key={k}
-                className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[10px] font-mono text-[var(--text-main)]"
+                className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[0.625rem] font-mono text-[var(--text-main)]"
                 title={`${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`}
               >
                 <strong className="text-[var(--text-muted)] font-normal">
@@ -448,7 +448,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       case "complex":
         return (
           <span
-            className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)] cursor-help"
+            className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[0.6875rem] font-mono text-[var(--text-muted)] cursor-help"
             title={JSON.stringify(analyzed.raw, null, 2)}
           >
             {analyzed.displayText}
@@ -474,7 +474,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             <p className="text-xs font-medium text-[var(--text-main)]">
               No Matching Rows Found
             </p>
-            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+            <p className="text-[0.6875rem] text-[var(--text-muted)] mt-1">
               Try adjusting your filter search query.
             </p>
           </div>
@@ -483,7 +483,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             <thead className="sticky top-0 z-10 bg-[var(--bg-surface)] shadow-xs select-none">
               <tr className="border-b border-[var(--border-color)]">
                 {/* Row Index Column Header */}
-                <th className="w-12 px-3 py-2 text-[10px] font-mono font-medium text-[var(--text-subtle)] bg-[var(--bg-surface)] text-center border-r border-[var(--border-subtle)]">
+                <th className="w-12 px-3 py-2 text-[0.625rem] font-mono font-medium text-[var(--text-subtle)] bg-[var(--bg-surface)] text-center border-r border-[var(--border-subtle)]">
                   #
                 </th>
                 {columns.map((col) => {
@@ -589,7 +589,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           ? "underline"
                           : undefined,
                       }}
-                      className="px-3 py-2 text-[10px] font-mono text-[var(--text-subtle)] text-center border-r border-[var(--border-subtle)] select-none cursor-context-menu"
+                      className="px-3 py-2 text-[0.625rem] font-mono text-[var(--text-subtle)] text-center border-r border-[var(--border-subtle)] select-none cursor-context-menu"
                       title="Right-click for options"
                     >
                       {rowIndex}

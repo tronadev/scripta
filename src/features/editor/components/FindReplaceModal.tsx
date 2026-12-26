@@ -506,7 +506,7 @@ export const FindReplaceModal: React.FC = () => {
       {/* 4. Status Bar Footer (only shown when a status message exists) */}
       {statusMessage && (
         <div
-          className="h-7 px-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-center text-[11px] font-mono text-[var(--status-warning-text)] truncate"
+          className="h-7 px-3 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] flex items-center justify-center text-[0.6875rem] font-mono text-[var(--status-warning-text)] truncate"
           aria-live="polite"
         >
           {statusMessage}

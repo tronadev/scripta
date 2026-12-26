@@ -137,7 +137,7 @@ export const SearchableFilterDropdown: React.FC<SearchableFilterDropdownProps> =
                   <span className="truncate">{allOptionLabel}</span>
                 </div>
                 {allCount !== undefined && (
-                  <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0">
+                  <span className="text-[0.625rem] text-[var(--text-muted)] font-mono shrink-0">
                     {allCount}
                   </span>
                 )}
@@ -164,7 +164,7 @@ export const SearchableFilterDropdown: React.FC<SearchableFilterDropdownProps> =
                     <span className="truncate">{item.name}</span>
                   </div>
                   {item.count !== undefined && (
-                    <span className="text-[10px] text-[var(--text-muted)] font-mono shrink-0">
+                    <span className="text-[0.625rem] text-[var(--text-muted)] font-mono shrink-0">
                       {item.count}
                     </span>
                   )}

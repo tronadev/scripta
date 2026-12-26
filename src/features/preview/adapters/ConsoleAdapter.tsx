@@ -77,7 +77,7 @@ export const ConsoleAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAc
         <button
           onClick={handleRunCode}
           disabled={isRunning}
-          className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold hover:brightness-110 transition-all text-[10px] disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold hover:brightness-110 transition-all text-[0.625rem] disabled:opacity-50 cursor-pointer"
           title="Run Code"
         >
           <Play className="w-3 h-3 fill-current" />

@@ -229,7 +229,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
       icon={<Sparkles className="w-5 h-5 text-[var(--accent)]" />}
       maxWidthClass="max-w-4xl"
       badge={
-        <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[var(--accent)]/15 text-[var(--accent)] font-medium">
+        <span className="text-[0.625rem] px-2 py-0.5 rounded-sm bg-[var(--accent)]/15 text-[var(--accent)] font-medium">
           {allCharacters.length} Characters
         </span>
       }
@@ -242,7 +242,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
                   {activeSelectedChar.unicode}
                 </strong>
                 : {activeSelectedChar.description} ({activeSelectedChar.html})
-                <span className="ml-2 text-[10px] text-[var(--text-muted)] font-sans">
+                <span className="ml-2 text-[0.625rem] text-[var(--text-muted)] font-sans">
                   [{activeSelectedChar.category}]
                 </span>
               </span>
@@ -364,7 +364,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
                       <td className="py-2 px-3 font-medium text-[var(--text-highlight)]">
                         {item.description}
                       </td>
-                      <td className="py-2 px-3 text-[11px] text-[var(--text-muted)]">
+                      <td className="py-2 px-3 text-[0.6875rem] text-[var(--text-muted)]">
                         <span className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-app)] border border-[var(--border-subtle)] inline-block">
                           {item.category}
                         </span>
@@ -399,7 +399,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
                               e.stopPropagation();
                               handleSelectAndInsert(item);
                             }}
-                            className={`px-2.5 py-1 text-[11px] rounded transition-colors font-medium cursor-pointer ${
+                            className={`px-2.5 py-1 text-[0.6875rem] rounded transition-colors font-medium cursor-pointer ${
                               isSelected
                                 ? "bg-[var(--accent)] text-black font-semibold"
                                 : "bg-[var(--bg-surface)] hover:bg-[var(--accent)] hover:text-black border border-[var(--border-color)]"
@@ -415,7 +415,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
                               handleCopy(item.char, item.char);
                             }}
                             title="Copy"
-                            className={`p-1 text-[11px] rounded transition-colors font-medium cursor-pointer ${
+                            className={`p-1 text-[0.6875rem] rounded transition-colors font-medium cursor-pointer ${
                               isSelected
                                 ? "bg-[var(--accent)] text-black font-semibold"
                                 : "bg-[var(--bg-surface)] hover:bg-[var(--accent)] hover:text-black border border-[var(--border-color)]"
@@ -433,7 +433,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
 
             {/* Showing status / load more indicator */}
             {visibleCharacters.length < filteredCharacters.length && (
-              <div className="py-3 text-center text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)]/50">
+              <div className="py-3 text-center text-[0.6875rem] text-[var(--text-muted)] bg-[var(--bg-surface)]/50">
                 Showing {visibleCharacters.length} of{" "}
                 {filteredCharacters.length} characters (scroll down to load
                 more)

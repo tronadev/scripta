@@ -27,7 +27,7 @@ export const MobileBrandMenu: React.FC = () => {
         trigger={
           <button
             type="button"
-            className="flex items-center gap-1 text-[11px] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap active:scale-95 transition-transform"
+            className="flex items-center gap-1 text-[0.6875rem] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap active:scale-95 transition-transform"
           >
             <span>{APP_TITLE}</span>
             <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />

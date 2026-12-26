@@ -283,7 +283,7 @@ const DialogContent: React.FC<{ dialog: NonNullable<DialogState> }> = ({
                   </button>
                 )}
               </div>
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-[0.6875rem]">
                 {validationError ? (
                   <span
                     className="font-medium"
@@ -293,7 +293,7 @@ const DialogContent: React.FC<{ dialog: NonNullable<DialogState> }> = ({
                   </span>
                 ) : (
                   <span className="text-[var(--text-muted)] opacity-75">
-                    Press <kbd className="px-1 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[10px]">Ctrl+Enter</kbd> or <kbd className="px-1 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[10px]">Enter</kbd> to save
+                    Press <kbd className="px-1 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[0.625rem]">Ctrl+Enter</kbd> or <kbd className="px-1 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[0.625rem]">Enter</kbd> to save
                   </span>
                 )}
               </div>

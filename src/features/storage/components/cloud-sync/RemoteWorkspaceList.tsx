@@ -31,7 +31,7 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
       <button
         onClick={onRefresh}
         disabled={isLoadingList}
-        className="flex items-center gap-1.5 text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
+        className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer"
       >
         <RefreshCw
           className={`w-3 h-3 ${isLoadingList ? "animate-spin" : ""}`}
@@ -70,17 +70,17 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
                   <div className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
                     <span className="truncate">{file.name}</span>
                     {typeof file.tabCount === "number" && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         {file.tabCount} {file.tabCount === 1 ? "tab" : "tabs"}
                       </span>
                     )}
                     {file.size && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         {(file.size / 1024).toFixed(1)} KB
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono mt-0.5">
+                  <div className="text-[0.625rem] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono mt-0.5">
                     <span>{file.isEncrypted ? "Encrypted" : "Raw"}</span>
                     {file.updatedAt && (
                       <span>• {formatDateTime(file.updatedAt)}</span>

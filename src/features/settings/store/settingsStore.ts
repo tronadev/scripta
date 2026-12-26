@@ -2,8 +2,30 @@ import { create } from "zustand";
 import type { EditorSettings, ThemeMode } from "../../../core/types/file.types";
 import { settingsRepository } from "../../../core/persistence";
 
+export const MIN_UI_SCALE = 85;
+export const MAX_UI_SCALE = 150;
+export const DEFAULT_UI_SCALE = 100;
+
+export const UI_SCALE_OPTIONS = [85, 90, 95, 100, 110, 125, 135, 150] as const;
+
+export function clampUiScale(scale: number): number {
+  if (!Number.isFinite(scale)) return DEFAULT_UI_SCALE;
+  return Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, Math.round(scale)));
+}
+
+/**
+ * Applies the UI scale percentage via root font-size so rem-based typography
+ * and spacing scale cleanly without breaking CodeMirror caret coordinates.
+ */
+export function applyUiScaleToDOM(scale: number = DEFAULT_UI_SCALE): void {
+  if (typeof document === "undefined") return;
+  const clamped = clampUiScale(scale);
+  document.documentElement.style.fontSize = `${(16 * clamped) / 100}px`;
+}
+
 export const DEFAULT_SETTINGS: EditorSettings = {
   theme: "dark",
+  uiScale: DEFAULT_UI_SCALE,
   fontSize: 14,
   tabSize: 2,
   lineWrapping: true,
@@ -82,9 +104,14 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
     try {
       const savedSettings = await settingsRepository.load();
       if (savedSettings) {
-        const merged = { ...DEFAULT_SETTINGS, ...savedSettings };
+        const merged = {
+          ...DEFAULT_SETTINGS,
+          ...savedSettings,
+          uiScale: clampUiScale(savedSettings.uiScale ?? DEFAULT_UI_SCALE),
+        };
         set({ settings: merged });
         applyThemeToDOM(merged.theme || "dark");
+        applyUiScaleToDOM(merged.uiScale);
       } else {
         const storedTheme =
           (localStorage.getItem("theme-mode") as ThemeMode) || "dark";
@@ -92,9 +119,11 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
           settings: { ...state.settings, theme: storedTheme },
         }));
         applyThemeToDOM(storedTheme);
+        applyUiScaleToDOM(DEFAULT_UI_SCALE);
       }
     } catch {
       applyThemeToDOM("dark");
+      applyUiScaleToDOM(DEFAULT_UI_SCALE);
     }
   },
 
@@ -205,11 +234,18 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
 
   updateSettings: (partial) => {
     set((state) => {
-      const nextSettings = { ...state.settings, ...partial };
+      const normalizedPartial: Partial<EditorSettings> =
+        partial.uiScale !== undefined
+          ? { ...partial, uiScale: clampUiScale(partial.uiScale) }
+          : partial;
+      const nextSettings = { ...state.settings, ...normalizedPartial };
       debouncedSaveSettings(nextSettings);
-      if (partial.theme) {
-        localStorage.setItem("theme-mode", partial.theme);
-        applyThemeToDOM(partial.theme);
+      if (normalizedPartial.theme) {
+        localStorage.setItem("theme-mode", normalizedPartial.theme);
+        applyThemeToDOM(normalizedPartial.theme);
+      }
+      if (normalizedPartial.uiScale !== undefined) {
+        applyUiScaleToDOM(normalizedPartial.uiScale);
       }
       return { settings: nextSettings };
     });

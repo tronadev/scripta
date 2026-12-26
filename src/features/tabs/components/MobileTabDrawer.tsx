@@ -49,7 +49,7 @@ export const MobileTabDrawer: React.FC<MobileTabDrawerProps> = ({
             <span className="font-semibold text-sm text-[var(--text-highlight)]">
               Open Tabs
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+            <span className="px-1.5 py-0.5 rounded text-[0.6875rem] font-mono bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
               {tabsCount}
             </span>
           </div>

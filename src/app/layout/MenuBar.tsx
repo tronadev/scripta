@@ -85,7 +85,7 @@ export const MenuBar: React.FC = () => {
         </DropdownMenu>
       </div>
 
-      <div className="hidden md:flex items-center gap-1.5 text-[11px] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap">
+      <div className="hidden md:flex items-center gap-1.5 text-[0.6875rem] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap">
         <span>{APP_TITLE}</span>
       </div>
 

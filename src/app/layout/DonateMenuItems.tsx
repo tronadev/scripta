@@ -38,7 +38,7 @@ export const DonateMenuItems: React.FC = () => {
       />
 
       <DropdownMenu.Separator />
-      <div className="px-3 py-1.5 text-[11px] text-[var(--text-muted)] max-w-[230px] leading-snug">
+      <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-muted)] max-w-[230px] leading-snug">
         <span className="font-semibold text-[var(--text-main)]">
           Support {APP_NAME}:
         </span>{" "}

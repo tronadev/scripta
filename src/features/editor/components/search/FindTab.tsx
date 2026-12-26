@@ -59,7 +59,7 @@ export const FindTab: React.FC<FindTabProps> = ({
               autoFocus
             />
           </div>
-          <p className="text-[10px] text-[var(--text-subtle)]">
+          <p className="text-[0.625rem] text-[var(--text-subtle)]">
             Enter: next match · Shift+Enter: previous match
           </p>
         </div>

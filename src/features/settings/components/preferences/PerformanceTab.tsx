@@ -88,7 +88,7 @@ export const PerformanceTab: React.FC = () => {
             />
 
             {/* Step Labels */}
-            <div className="flex justify-between text-[10px] font-mono text-[var(--text-muted)] px-0.5">
+            <div className="flex justify-between text-[0.625rem] font-mono text-[var(--text-muted)] px-0.5">
               {PRESET_STEP_ORDER.map((presetKey, idx) => (
                 <button
                   key={presetKey}
@@ -108,7 +108,7 @@ export const PerformanceTab: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-[11px] text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-2.5 rounded border border-[var(--border-subtle)] leading-relaxed">
+          <p className="text-[0.6875rem] text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-2.5 rounded border border-[var(--border-subtle)] leading-relaxed">
             {activePresetConfig.description}
           </p>
         </div>
@@ -126,7 +126,7 @@ export const PerformanceTab: React.FC = () => {
               ) : (
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
               )}
-              <span className="font-semibold text-[11px] uppercase tracking-wider text-[var(--text-highlight)]">
+              <span className="font-semibold text-[0.6875rem] uppercase tracking-wider text-[var(--text-highlight)]">
                 Active Soft Limits Breakdown
               </span>
             </div>

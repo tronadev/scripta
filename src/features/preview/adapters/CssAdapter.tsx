@@ -147,7 +147,7 @@ export const CssAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAction
           trigger={
             <button
               type="button"
-              className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
             >
               <LayoutTemplate className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span className="truncate max-w-[130px]">{activeTemplateName}</span>
@@ -265,12 +265,12 @@ export const CssAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAction
           style={{ height: `${htmlPaneHeightRatio * 100}%` }}
           className="w-full flex flex-col bg-[var(--bg-surface)] border-b border-[var(--border-color)] overflow-hidden shrink-0"
         >
-          <div className="h-7 px-3 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)] select-none">
+          <div className="h-7 px-3 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] select-none">
             <div className="flex items-center gap-1.5 font-mono">
               <Code2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
               <span className="text-[var(--text-main)] font-semibold">Target HTML Template</span>
             </div>
-            <span className="text-[10px] text-[var(--text-subtle)]">Edit HTML to see CSS applied</span>
+            <span className="text-[0.625rem] text-[var(--text-subtle)]">Edit HTML to see CSS applied</span>
           </div>
           <textarea
             value={customHtml}

@@ -225,7 +225,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
           <span className="font-semibold text-xs text-[var(--text-highlight)]">
             CSV Visual Decoration Rules
           </span>
-          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+          <span className="text-[0.625rem] text-[var(--text-muted)] font-mono">
             {rules.length}
           </span>
         </div>
@@ -264,7 +264,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
             <button
               type="button"
               onClick={resetDraftForm}
-              className="text-[11px] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+              className="text-[0.6875rem] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
             >
               Cancel
             </button>
@@ -274,10 +274,10 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
             {/* Pattern Input */}
             <div className="space-y-1 md:col-span-2">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
                   Highlight Pattern
                 </label>
-                <label className="flex items-center gap-1 text-[10px] text-[var(--text-muted)] cursor-pointer">
+                <label className="flex items-center gap-1 text-[0.625rem] text-[var(--text-muted)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draftIsRegex}
@@ -298,7 +298,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
 
             {/* Scope (All Columns vs Specific Column) */}
             <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
+              <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                 Scan Scope
               </label>
               <div className="flex items-center gap-1.5">
@@ -331,7 +331,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
 
             {/* Target */}
             <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
+              <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                 Apply Target
               </label>
               <select
@@ -352,7 +352,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {/* Background Color */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-[0.625rem] text-[var(--text-muted)]">
                 Background:
               </span>
               <ColorPickerPopover
@@ -365,7 +365,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
 
             {/* Text Color */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-[0.625rem] text-[var(--text-muted)]">
                 Text:
               </span>
               <ColorPickerPopover
@@ -432,7 +432,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
         {rules.length === 0 ? (
           <div className="p-4 text-center text-[var(--text-muted)]">
             <p className="text-xs">No decoration rules defined yet.</p>
-            <p className="text-[11px] text-[var(--text-subtle)] mt-0.5">
+            <p className="text-[0.6875rem] text-[var(--text-subtle)] mt-0.5">
               Click &quot;Add Rule&quot; to highlight cells or rows based on
               search patterns.
             </p>
@@ -475,7 +475,7 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
                   )}
                 </button>
 
-                <span className="text-[10px] font-mono text-[var(--text-subtle)]">
+                <span className="text-[0.625rem] font-mono text-[var(--text-subtle)]">
                   #{idx + 1}
                 </span>
 
@@ -489,20 +489,20 @@ export const CsvDecorationPanel: React.FC<CsvDecorationPanelProps> = ({
                   </span>
 
                   {rule.label && (
-                    <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[120px]">
+                    <span className="text-[0.6875rem] text-[var(--text-muted)] truncate max-w-[120px]">
                       {rule.label}
                     </span>
                   )}
                 </div>
 
                 {/* Badges: Scope & Target */}
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] truncate max-w-[90px]">
+                <span className="px-1.5 py-0.2 rounded text-[0.625rem] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] truncate max-w-[90px]">
                   {rule.scope === "all"
                     ? "All"
                     : rule.scopeColumn || "Column"}
                 </span>
 
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--accent)]">
+                <span className="px-1.5 py-0.2 rounded text-[0.625rem] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--accent)]">
                   {rule.target === "row"
                     ? "Row"
                     : rule.target === "cell"

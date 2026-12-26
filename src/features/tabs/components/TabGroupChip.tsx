@@ -67,7 +67,7 @@ export const TabGroupChip: React.FC<TabGroupChipProps> = ({
       onPointerLeave={clearTimer}
       onPointerCancel={clearTimer}
       style={{ borderColor: colorVar }}
-      className={`group flex items-center gap-1.5 rounded border text-[11px] font-semibold transition-colors shrink-0 cursor-pointer select-none ${
+      className={`group flex items-center gap-1.5 rounded border text-[0.6875rem] font-semibold transition-colors shrink-0 cursor-pointer select-none ${
         isOver ? "ring-2 ring-[var(--accent)]" : ""
       } ${
         isVertical
@@ -82,7 +82,7 @@ export const TabGroupChip: React.FC<TabGroupChipProps> = ({
       />
       <span className="truncate max-w-[100px]">{group.name}</span>
       {group.collapsed && (
-        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+        <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
           ({tabCount})
         </span>
       )}

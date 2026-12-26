@@ -59,7 +59,7 @@ export const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
           <p className="text-xs text-[var(--text-muted)] text-center mt-1 max-w-xs">
             Creates linked document tab(s) with direct local file saving support
           </p>
-          <span className="mt-3 text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-[var(--accent)]/20 text-[var(--accent)]">
+          <span className="mt-3 text-[0.625rem] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-[var(--accent)]/20 text-[var(--accent)]">
             Default / Linked Files
           </span>
         </div>
@@ -97,7 +97,7 @@ export const FileDropOverlay: React.FC<FileDropOverlayProps> = ({
               &quot;{activeFileName || "current file"}&quot;
             </span>
           </p>
-          <span className="mt-3 text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400">
+          <span className="mt-3 text-[0.625rem] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400">
             Insert at Cursor
           </span>
         </div>

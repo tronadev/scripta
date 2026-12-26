@@ -390,7 +390,7 @@
   justify-content: space-between;
   padding: 0.4rem 0.6rem;
   border-radius: 0.25rem;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--text-main);
   transition: background-color 0.12s;
   text-align: left;
@@ -403,7 +403,7 @@
 
 .dropdown-menu kbd {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--text-subtle);
   background: var(--bg-app);
   padding: 0.1rem 0.3rem;

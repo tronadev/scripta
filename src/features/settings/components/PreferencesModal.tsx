@@ -10,7 +10,7 @@ import {
   Gauge,
   HardDrive,
 } from "lucide-react";
-import { useSettingsStore } from "../store/settingsStore";
+import { DEFAULT_UI_SCALE, useSettingsStore } from "../store/settingsStore";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import {
@@ -76,6 +76,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
     updateSettings({
       theme: "dark",
+      uiScale: DEFAULT_UI_SCALE,
       fontSize: 14,
       tabSize: 2,
       lineWrapping: true,

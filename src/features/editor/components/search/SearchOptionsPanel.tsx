@@ -13,7 +13,7 @@ export const SearchOptionsPanel: React.FC<SearchOptionsPanelProps> = ({
   showInSelection = true,
 }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 mt-3 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] min-h-[104px] items-start">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 mt-3 text-[0.6875rem] text-[var(--text-muted)] border-t border-[var(--border-subtle)] min-h-[104px] items-start">
       {/* Column 1: Checkbox Flags */}
       <div className="space-y-1.5 min-h-[84px]">
         <label className="flex items-center gap-2 cursor-pointer hover:text-[var(--text-main)] transition-colors">
@@ -69,7 +69,7 @@ export const SearchOptionsPanel: React.FC<SearchOptionsPanelProps> = ({
 
       {/* Column 2: Search Mode Radio Group */}
       <div className="bg-[var(--bg-app)]/50 p-2 rounded border border-[var(--border-color)] space-y-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-highlight)] mb-1">
+        <div className="text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-highlight)] mb-1">
           Search Mode
         </div>
 

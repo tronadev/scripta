@@ -213,7 +213,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
       <div className="p-5 space-y-4">
           {/* Name */}
           <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
               Name
             </label>
             {isEditingName ? (
@@ -265,7 +265,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Description */}
           <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
               Description
             </label>
             {isEditingDesc ? (
@@ -324,7 +324,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Tabs list */}
           <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
               Tabs ({workspace.tabs.length})
             </label>
             <div className="max-h-36 overflow-y-auto rounded-lg border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
@@ -353,16 +353,16 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                       )}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-1.5 py-0.5 rounded text-[9px] bg-[var(--bg-app)] text-[var(--text-muted)] font-mono">
+                      <span className="px-1.5 py-0.5 rounded text-[0.5625rem] bg-[var(--bg-app)] text-[var(--text-muted)] font-mono">
                         {tab.language}
                       </span>
                       {tab.isPinned && (
-                        <span className="text-[var(--accent-yellow)] text-[9px]">
+                        <span className="text-[var(--accent-yellow)] text-[0.5625rem]">
                           📌
                         </span>
                       )}
                       {tab.isLocked && (
-                        <span className="text-[var(--status-warning-text)] text-[9px]">🔒</span>
+                        <span className="text-[var(--status-warning-text)] text-[0.5625rem]">🔒</span>
                       )}
                     </div>
                   </div>
@@ -373,7 +373,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Linked Folder */}
           <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
               Linked Folder
             </label>
             <div className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)]">
@@ -384,7 +384,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                     <p className="text-sm font-medium text-[var(--text-main)] truncate">
                       {workspace.folderName}
                     </p>
-                    <p className="text-[10px] text-[var(--text-muted)]">
+                    <p className="text-[0.625rem] text-[var(--text-muted)]">
                       Linked{" "}
                       {workspace.folderLinkedAt
                         ? formatDateTime(workspace.folderLinkedAt)
@@ -400,7 +400,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                       borderColor: "var(--status-danger-border)",
                       color: "var(--status-danger-text)",
                     }}
-                    className="flex items-center gap-1 px-2 py-1 text-[10px] rounded border hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
+                    className="flex items-center gap-1 px-2 py-1 text-[0.625rem] rounded border hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
                     title="Unlink folder"
                   >
                     {isUnlinking ? (
@@ -420,7 +420,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                   {isFSASupported && (
                     <button
                       onClick={() => void handleLinkFolder()}
-                      className="flex items-center gap-1 px-2 py-1 text-[10px] rounded-lg hover:bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 transition-colors shrink-0"
+                      className="flex items-center gap-1 px-2 py-1 text-[0.625rem] rounded-lg hover:bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 transition-colors shrink-0"
                     >
                       <Folder className="w-3 h-3" />
                       Link...
@@ -434,7 +434,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
           {/* Timestamps */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-0.5">
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
                 Created
               </label>
@@ -443,7 +443,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
               </p>
             </div>
             <div className="space-y-0.5">
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
                 <RefreshCw className="w-3 h-3" />
                 Last Modified
               </label>
@@ -453,14 +453,14 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
             </div>
             {workspace.lastSyncedAt && (
               <div className="col-span-2 space-y-0.5">
-                <label className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+                <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
                   <Cloud className="w-3 h-3 text-[var(--accent-blue)]" />
                   Last Cloud Sync
                 </label>
                 <p className="text-xs text-[var(--text-main)]">
                   {formatDateTime(workspace.lastSyncedAt)}
                   {workspace.lastSyncedProvider && (
-                    <span className="ml-1.5 text-[10px] text-[var(--accent-blue)]">
+                    <span className="ml-1.5 text-[0.625rem] text-[var(--accent-blue)]">
                       via{" "}
                       {workspace.lastSyncedProvider === "dropbox"
                         ? "Dropbox"

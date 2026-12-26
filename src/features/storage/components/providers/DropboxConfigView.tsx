@@ -26,14 +26,14 @@ export const DropboxConfigView: React.FC<DropboxConfigViewProps> = ({
 
       {/* Scopes & Folder Information */}
       <div className="p-2.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] space-y-2">
-        <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
+        <span className="text-[0.6875rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
           Sandboxed App Folder & Permissions
         </span>
 
         <div className="space-y-1.5 text-xs text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
             Isolated target:{" "}
-            <code className="text-[var(--accent)] font-mono text-[11px] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
+            <code className="text-[var(--accent)] font-mono text-[0.6875rem] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
               /Apps/Scripta Text Editor/workspaces/
             </code>
           </div>
@@ -44,7 +44,7 @@ export const DropboxConfigView: React.FC<DropboxConfigViewProps> = ({
                 borderColor: "var(--status-info-border)",
                 color: "var(--status-info-text)",
               }}
-              className="font-mono text-[10px] px-1.5 py-0.5 rounded border"
+              className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded border"
             >
               files.metadata.read
             </span>
@@ -54,7 +54,7 @@ export const DropboxConfigView: React.FC<DropboxConfigViewProps> = ({
                 borderColor: "var(--status-success-border)",
                 color: "var(--status-success-text)",
               }}
-              className="font-mono text-[10px] px-1.5 py-0.5 rounded border"
+              className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded border"
             >
               files.content.read
             </span>
@@ -64,7 +64,7 @@ export const DropboxConfigView: React.FC<DropboxConfigViewProps> = ({
                 borderColor: "var(--status-success-border)",
                 color: "var(--status-success-text)",
               }}
-              className="font-mono text-[10px] px-1.5 py-0.5 rounded border"
+              className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded border"
             >
               files.content.write
             </span>

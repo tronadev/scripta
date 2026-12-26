@@ -120,7 +120,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
             PREVIEW PANEL
           </span>
           {adapter.badge === "CONSOLE" && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-wide">
+            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-wide">
               CONSOLE
             </span>
           )}

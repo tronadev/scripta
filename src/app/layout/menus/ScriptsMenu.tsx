@@ -40,7 +40,7 @@ export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => {
       {scripts.length > 0 && (
         <>
           <DropdownMenu.Separator />
-          <div className="px-3 py-1 text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+          <div className="px-3 py-1 text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
             Available Scripts
           </div>
           {Object.entries(groups).map(([grpName, groupScripts]) => (

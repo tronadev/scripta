@@ -120,7 +120,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
       >
           {/* Import Mode Options Box */}
           <div className="p-3 bg-[var(--bg-editor)] border border-[var(--border-color)] rounded-md shrink-0 flex flex-col gap-2">
-            <span className="text-[11px] font-semibold text-[var(--accent)] uppercase tracking-wider">
+            <span className="text-[0.6875rem] font-semibold text-[var(--accent)] uppercase tracking-wider">
               Import & Grouping Options
             </span>
 
@@ -178,7 +178,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
 
             {mode === 'custom_group' && (
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                <span className="text-[0.6875rem] text-[var(--text-muted)] whitespace-nowrap">
                   Folder / Group Name:
                 </span>
                 <input
@@ -201,7 +201,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
             <button
               type="button"
               onClick={handleSelectAll}
-              className="text-[11px] px-2.5 py-1 bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] rounded transition-colors"
+              className="text-[0.6875rem] px-2.5 py-1 bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] rounded transition-colors"
             >
               {selectedIds.length === BUILTIN_TEMPLATES.length ? 'Deselect All' : 'Select All'}
             </button>
@@ -238,7 +238,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
                       </span>
                     </div>
 
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                    <span className="text-[0.625rem] px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
                       {selectedInGroup}/{items.length} selected
                     </span>
                   </div>
@@ -269,16 +269,16 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
                               <span className="text-xs font-semibold text-[var(--text-main)]">
                                 {tpl.name}
                               </span>
-                              <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                              <span className="text-[0.5625rem] uppercase px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
                                 Target: {tpl.target === 'selection' ? 'Selection' : 'Tab'}
                               </span>
                               {tpl.usedFunctionIds && tpl.usedFunctionIds.length > 0 && (
-                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[var(--bg-app)] text-[var(--accent)] border border-[var(--accent)]/30">
+                                <span className="text-[0.5625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] text-[var(--accent)] border border-[var(--accent)]/30">
                                   {tpl.usedFunctionIds.length} helper {tpl.usedFunctionIds.length === 1 ? 'fn' : 'fns'}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-2">
+                            <p className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5 line-clamp-2">
                               {tpl.description}
                             </p>
                           </div>
@@ -293,7 +293,7 @@ export const AddTemplateModal: React.FC<AddTemplateModalProps> = ({
 
           {/* Footer */}
           <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-between shrink-0">
-            <div className="text-[11px] text-[var(--text-muted)]">
+            <div className="text-[0.6875rem] text-[var(--text-muted)]">
               {selectedIds.length > 0 ? (
                 <span>
                   {selectedIds.length} script{selectedIds.length > 1 ? 's' : ''} selected

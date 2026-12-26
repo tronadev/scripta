@@ -222,7 +222,7 @@ export const GoToModal: React.FC<GoToModalProps> = ({
             <Bookmark className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
             <span>Bookmark</span>
             {bookmarks.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent-yellow)] font-semibold">
+              <span className="px-1.5 py-0.2 rounded-full text-[0.625rem] bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent-yellow)] font-semibold">
                 {bookmarks.length}
               </span>
             )}
@@ -357,7 +357,7 @@ export const GoToModal: React.FC<GoToModalProps> = ({
                 <span className="font-medium text-[var(--text-main)]">
                   No Bookmarks Found
                 </span>
-                <span className="text-[11px] max-w-xs text-[var(--text-muted)]">
+                <span className="text-[0.6875rem] max-w-xs text-[var(--text-muted)]">
                   Use <b>Ctrl+F2</b> in the editor to toggle bookmarks on any
                   line.
                 </span>
@@ -409,7 +409,7 @@ export const GoToModal: React.FC<GoToModalProps> = ({
                         <span className="font-mono font-semibold shrink-0">
                           Line {bm.line}:
                         </span>
-                        <span className="truncate text-[11px] opacity-90">
+                        <span className="truncate text-[0.6875rem] opacity-90">
                           {bm.text}
                         </span>
                       </div>
@@ -420,7 +420,7 @@ export const GoToModal: React.FC<GoToModalProps> = ({
             )}
 
             <div className="flex items-center justify-between pt-2 border-t border-[var(--border-color)]">
-              <span className="text-[11px] text-[var(--text-subtle)]">
+              <span className="text-[0.6875rem] text-[var(--text-subtle)]">
                 Press <b>Enter</b> to jump
               </span>
               <button

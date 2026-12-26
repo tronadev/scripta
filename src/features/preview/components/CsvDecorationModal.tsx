@@ -260,11 +260,11 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
       footer={
         <div className="flex items-center justify-between w-full text-xs">
           <div className="flex items-center gap-2 text-[var(--text-muted)]">
-            <span className="font-mono text-[11px]">
+            <span className="font-mono text-[0.6875rem]">
               {rules.length} {rules.length === 1 ? "rule" : "rules"} active
             </span>
             <span>•</span>
-            <span className="text-[11px]">
+            <span className="text-[0.6875rem]">
               Merge:{" "}
               <strong className="text-[var(--text-main)] font-semibold">
                 {mergeConfig.mode === "none"
@@ -299,7 +299,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
           >
             <Palette className="w-3.5 h-3.5" />
             <span>Highlight Rules</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-[var(--bg-app)] text-[var(--text-muted)]">
+            <span className="px-1.5 py-0.2 rounded-full text-[0.625rem] font-mono bg-[var(--bg-app)] text-[var(--text-muted)]">
               {rules.length}
             </span>
           </button>
@@ -316,7 +316,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
             <Rows3 className="w-3.5 h-3.5" />
             <span>Auto-Merge Rows</span>
             {mergeConfig.mode !== "none" && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-[var(--accent-blue)] text-white">
+              <span className="px-1.5 py-0.2 rounded-full text-[0.625rem] font-semibold bg-[var(--accent-blue)] text-white">
                 ON
               </span>
             )}
@@ -357,7 +357,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                   <button
                     type="button"
                     onClick={resetDraftForm}
-                    className="text-[11px] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                    className="text-[0.6875rem] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -367,10 +367,10 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                   {/* Pattern Input */}
                   <div className="space-y-1 md:col-span-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                      <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
                         Highlight Pattern
                       </label>
-                      <label className="flex items-center gap-1 text-[10px] text-[var(--text-muted)] cursor-pointer">
+                      <label className="flex items-center gap-1 text-[0.625rem] text-[var(--text-muted)] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={draftIsRegex}
@@ -391,7 +391,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
 
                   {/* Scope */}
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
+                    <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                       Scan Scope
                     </label>
                     <div className="flex items-center gap-1.5">
@@ -424,7 +424,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
 
                   {/* Target */}
                   <div className="space-y-1">
-                    <label className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
+                    <label className="text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
                       Apply Target
                     </label>
                     <select
@@ -444,7 +444,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                 {/* Style Row */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-[var(--text-muted)]">
+                    <span className="text-[0.625rem] text-[var(--text-muted)]">
                       Background:
                     </span>
                     <ColorPickerPopover
@@ -456,7 +456,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-[var(--text-muted)]">
+                    <span className="text-[0.625rem] text-[var(--text-muted)]">
                       Text:
                     </span>
                     <ColorPickerPopover
@@ -523,7 +523,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                   <p className="text-xs font-medium text-[var(--text-main)]">
                     No Decoration Rules Defined
                   </p>
-                  <p className="text-[11px] text-[var(--text-subtle)] mt-1">
+                  <p className="text-[0.6875rem] text-[var(--text-subtle)] mt-1">
                     Click &quot;Add Rule&quot; to highlight cells or rows based
                     on pattern matching.
                   </p>
@@ -565,7 +565,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                         )}
                       </button>
 
-                      <span className="text-[10px] font-mono text-[var(--text-subtle)]">
+                      <span className="text-[0.625rem] font-mono text-[var(--text-subtle)]">
                         #{idx + 1}
                       </span>
 
@@ -580,19 +580,19 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                         </span>
 
                         {rule.label && (
-                          <span className="text-[11px] text-[var(--text-muted)] truncate max-w-[120px]">
+                          <span className="text-[0.6875rem] text-[var(--text-muted)] truncate max-w-[120px]">
                             {rule.label}
                           </span>
                         )}
                       </div>
 
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] truncate max-w-[90px]">
+                      <span className="px-1.5 py-0.2 rounded text-[0.625rem] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] truncate max-w-[90px]">
                         {rule.scope === "all"
                           ? "All"
                           : rule.scopeColumn || "Column"}
                       </span>
 
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--accent)]">
+                      <span className="px-1.5 py-0.2 rounded text-[0.625rem] font-medium bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--accent)]">
                         {rule.target === "row"
                           ? "Row"
                           : rule.target === "cell"
@@ -780,7 +780,7 @@ export const CsvDecorationModal: React.FC<CsvDecorationModalProps> = ({
                         </option>
                       ))}
                     </select>
-                    <span className="text-[11px] text-[var(--text-muted)]">
+                    <span className="text-[0.6875rem] text-[var(--text-muted)]">
                       (Rows with identical values in this column will be grouped
                       together)
                     </span>

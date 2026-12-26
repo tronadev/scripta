@@ -70,7 +70,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       maxWidthClass="max-w-lg"
       footer={
         <div className="flex items-center justify-between w-full">
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-[0.6875rem] text-[var(--text-muted)]">
             Progressive Web App (PWA)
           </span>
           <button
@@ -115,7 +115,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
         {/* Benefits - Clean List with distinctive colored icons */}
         <div className="space-y-2.5">
-          <div className="text-[11px] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+          <div className="text-[0.6875rem] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Key Advantages
           </div>
 
@@ -154,12 +154,12 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
         {/* Manual Instruction Guide when browser prompt is unavailable or user clicks button */}
         {!isStandalone && !installSuccess && (showManualGuide || (!canPrompt && platform.isIOS)) && (
           <div className="p-3.5 rounded-md bg-[var(--bg-app)] border border-[var(--border-color)] space-y-2">
-            <div className="font-medium text-[var(--text-highlight)] text-[11px]">
+            <div className="font-medium text-[var(--text-highlight)] text-[0.6875rem]">
               {platform.isIOS ? "How to install on iOS Safari:" : "Browser installation steps:"}
             </div>
 
             {platform.isIOS ? (
-              <ol className="list-decimal list-inside space-y-1.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
+              <ol className="list-decimal list-inside space-y-1.5 text-[0.6875rem] text-[var(--text-muted)] leading-relaxed">
                 <li className="flex items-center gap-1.5">
                   <span>1. Tap the</span>
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] font-medium">
@@ -176,7 +176,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
                 <li>3. Confirm by tapping <strong>Add</strong> in the top right.</li>
               </ol>
             ) : (
-              <ol className="space-y-1.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
+              <ol className="space-y-1.5 text-[0.6875rem] text-[var(--text-muted)] leading-relaxed">
                 <li className="flex items-center gap-1.5">
                   <ArrowRight className="w-3 h-3 text-[var(--accent)] shrink-0" />
                   <span>

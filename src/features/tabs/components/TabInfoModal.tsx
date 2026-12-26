@@ -40,7 +40,7 @@ const InfoRow: React.FC<InfoRowProps> = ({ icon, label, value }) => (
   <div className="flex items-start gap-3 py-2.5 border-b border-[var(--border-subtle)] last:border-0">
     <span className="text-[var(--text-muted)] mt-0.5 shrink-0">{icon}</span>
     <div className="flex-1 min-w-0">
-      <p className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] mb-0.5">
+      <p className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] mb-0.5">
         {label}
       </p>
       <div className="text-sm text-[var(--text-main)] break-all">{value}</div>
@@ -104,7 +104,7 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
               tab.fileHandle ? (
                 <span className="font-mono text-xs text-[var(--accent)]">
                   {tab.fileHandle.name}
-                  <span className="ml-2 text-[10px] text-[var(--accent)]/60 font-sans">(linked)</span>
+                  <span className="ml-2 text-[0.625rem] text-[var(--accent)]/60 font-sans">(linked)</span>
                 </span>
               ) : (
                 <span className="italic text-[var(--text-muted)] text-xs">
@@ -197,7 +197,7 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
                     {tab.bookmarks.map((line) => (
                       <span
                         key={line}
-                        className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[var(--accent)]/15 text-[var(--accent)]"
+                        className="px-1.5 py-0.5 rounded text-[0.5625rem] font-mono bg-[var(--accent)]/15 text-[var(--accent)]"
                       >
                         Ln {line}
                       </span>
@@ -231,19 +231,19 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
               statusBadges.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {tab.isPinned && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]">
                       <Pin className="w-2.5 h-2.5" />
                       Pinned
                     </span>
                   )}
                   {tab.isLocked && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
                       <Lock className="w-2.5 h-2.5" />
                       Locked
                     </span>
                   )}
                   {tab.isModified && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] bg-[var(--accent-yellow)]/15 text-[var(--accent-yellow)]">
                       <Edit3 className="w-2.5 h-2.5" />
                       Modified
                     </span>

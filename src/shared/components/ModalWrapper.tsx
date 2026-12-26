@@ -72,7 +72,7 @@ export const ModalWrapper: React.FC<ModalWrapperProps> = ({
                 {badge}
               </div>
               {subtitle && (
-                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                <div className="text-[0.6875rem] text-[var(--text-muted)] truncate">
                   {subtitle}
                 </div>
               )}

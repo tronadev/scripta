@@ -158,7 +158,7 @@ export const ShortcutMapperModal: React.FC<ShortcutMapperModalProps> = ({
       subtitle="Customize keyboard shortcuts. Supports Ctrl, Alt, Shift, and Function key combinations."
       icon={<Keyboard className="w-5 h-5" />}
       badge={
-        <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[var(--accent)]/15 text-[var(--accent)] font-medium">
+        <span className="text-[0.625rem] px-2 py-0.5 rounded-sm bg-[var(--accent)]/15 text-[var(--accent)] font-medium">
           Customizable
         </span>
       }
@@ -259,7 +259,7 @@ export const ShortcutMapperModal: React.FC<ShortcutMapperModalProps> = ({
                       <span className="text-xs font-medium text-[var(--text-main)]">
                         {cmd.label}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-xs bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
+                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded-xs bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
                         {cmd.category}
                       </span>
                       {isModified && (
@@ -268,13 +268,13 @@ export const ShortcutMapperModal: React.FC<ShortcutMapperModalProps> = ({
                             backgroundColor: "var(--status-warning-bg)",
                             color: "var(--status-warning-text)",
                           }}
-                          className="text-[9px] px-1 rounded-xs font-medium"
+                          className="text-[0.5625rem] px-1 rounded-xs font-medium"
                         >
                           Modified
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-mono text-[var(--text-subtle)]">
+                    <span className="text-[0.625rem] font-mono text-[var(--text-subtle)]">
                       {cmd.id}
                     </span>
                   </div>
@@ -325,7 +325,7 @@ export const ShortcutMapperModal: React.FC<ShortcutMapperModalProps> = ({
                             {keybindingToString(currentKb)}
                           </kbd>
                         ) : (
-                          <span className="text-[11px] text-[var(--text-subtle)] italic">
+                          <span className="text-[0.6875rem] text-[var(--text-subtle)] italic">
                             None
                           </span>
                         )}
@@ -333,7 +333,7 @@ export const ShortcutMapperModal: React.FC<ShortcutMapperModalProps> = ({
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => handleStartEdit(cmd.id)}
-                            className="px-2.5 py-0.5 text-[11px] rounded-xs border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] transition-colors"
+                            className="px-2.5 py-0.5 text-[0.6875rem] rounded-xs border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] transition-colors"
                           >
                             Change
                           </button>

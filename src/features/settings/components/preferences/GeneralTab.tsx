@@ -6,7 +6,15 @@ import {
   CardPicker,
 } from "../../../../shared/components/CardPicker";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
-import { useSettingsStore } from "../../store/settingsStore";
+import {
+  SettingSelect,
+  type SettingSelectOption,
+} from "../../../../shared/components/SettingSelect";
+import {
+  DEFAULT_UI_SCALE,
+  UI_SCALE_OPTIONS,
+  useSettingsStore,
+} from "../../store/settingsStore";
 import { THEME_OPTIONS, setThemeMode } from "../../services/themeService";
 
 interface GeneralTabProps {
@@ -26,6 +34,24 @@ const themeOptions: CardPickerOption<ThemeMode>[] = THEME_OPTIONS.map(
     label: opt.label,
     description: opt.description,
     icon: themeIcons[opt.id],
+  }),
+);
+
+const UI_SCALE_HINTS: Partial<Record<(typeof UI_SCALE_OPTIONS)[number], string>> =
+  {
+    85: "Compact",
+    90: "Dense",
+    100: "Default",
+    110: "Comfortable",
+    125: "Large",
+    150: "Max",
+  };
+
+const uiScaleSelectOptions: SettingSelectOption<number>[] = UI_SCALE_OPTIONS.map(
+  (pct) => ({
+    value: pct,
+    label: `${pct}%`,
+    hint: UI_SCALE_HINTS[pct],
   }),
 );
 
@@ -54,6 +80,20 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         />
       </div>
 
+      {/* Display / UI Scale Section */}
+      <div className="pt-4 border-t border-[var(--border-subtle)]">
+        <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
+          Display
+        </h3>
+        <SettingSelect<number>
+          label="UI Scale"
+          description="Scale menus, toolbars, tabs, and dialogs (85%–150%). Editor code font size is configured separately."
+          value={settings.uiScale ?? DEFAULT_UI_SCALE}
+          options={uiScaleSelectOptions}
+          onChange={(uiScale) => updateSettings({ uiScale })}
+        />
+      </div>
+
       {/* Updates Section */}
       <div className="pt-4 border-t border-[var(--border-subtle)] space-y-4">
         <div>
@@ -71,7 +111,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                 <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>Check for Updates &amp; Clear Cache</span>
               </h4>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              <p className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5">
                 Verify latest build metadata, purge cached bundles, and refresh
                 app.
               </p>

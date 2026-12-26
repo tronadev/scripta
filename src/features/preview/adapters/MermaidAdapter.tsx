@@ -257,7 +257,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
             updateSettings({ mermaidTheme: e.target.value as MermaidTheme })
           }
           title="Mermaid Diagram Theme"
-          className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-color)] text-[10px] text-[var(--text-main)] focus:outline-hidden focus:border-[var(--border-active)] cursor-pointer"
+          className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-color)] text-[0.625rem] text-[var(--text-main)] focus:outline-hidden focus:border-[var(--border-active)] cursor-pointer"
         >
           {MERMAID_THEMES.map((t) => (
             <option key={t.value} value={t.value}>
@@ -280,7 +280,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
         <button
           type="button"
           onClick={handleCopySvg}
-          className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[11px] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+          className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[0.6875rem] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
           title="Copy SVG to Clipboard"
         >
           {copied ? (
@@ -331,7 +331,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
             key={starter.label}
             type="button"
             onClick={() => updateTabContent(tab.id, starter.code)}
-            className="px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[11px] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
           >
             + {starter.label}
           </button>

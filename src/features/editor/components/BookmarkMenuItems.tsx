@@ -39,7 +39,7 @@ export const BookmarkMenuItems: React.FC<BookmarkMenuItemsProps> = ({
       {bookmarks.length > 0 && (
         <>
           <DropdownMenu.Separator />
-          <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] select-none">
+          <div className="px-3 py-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-muted)] select-none">
             Bookmarked Lines ({bookmarks.length})
           </div>
           <div className="max-h-48 overflow-y-auto">

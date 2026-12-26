@@ -60,27 +60,27 @@ export const DataTableHeaderActions: React.FC<DataTableHeaderActionsProps> = ({
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           placeholder="Filter rows..."
-          className="w-full pl-6 pr-2 py-0.5 text-[11px] rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] transition-colors select-text"
+          className="w-full pl-6 pr-2 py-0.5 text-[0.6875rem] rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)] transition-colors select-text"
         />
       </div>
 
       {/* Copy CSV */}
       <button
         onClick={handleCopyCsv}
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
         title="Copy Table as CSV"
       >
         {copied ? (
           <>
             <Check className="w-3 h-3 text-[var(--accent)]" />
-            <span className="text-[10px] text-[var(--accent)] font-medium">
+            <span className="text-[0.625rem] text-[var(--accent)] font-medium">
               Copied
             </span>
           </>
         ) : (
           <>
             <Copy className="w-3 h-3" />
-            <span className="text-[10px] hidden md:inline">Copy CSV</span>
+            <span className="text-[0.625rem] hidden md:inline">Copy CSV</span>
           </>
         )}
       </button>
@@ -88,11 +88,11 @@ export const DataTableHeaderActions: React.FC<DataTableHeaderActionsProps> = ({
       {/* Export CSV */}
       <button
         onClick={handleDownloadCsv}
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
         title="Download as .csv file"
       >
         <Download className="w-3 h-3" />
-        <span className="text-[10px] hidden md:inline">Export CSV</span>
+        <span className="text-[0.625rem] hidden md:inline">Export CSV</span>
       </button>
 
       {/* Optional Right Slot (e.g. Delimiter badge, mode toggle) */}

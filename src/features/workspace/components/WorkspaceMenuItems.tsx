@@ -102,7 +102,7 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
                       <FolderOpen className="w-3 h-3 text-[var(--accent-yellow)] shrink-0" />
                     </span>
                   )}
-                  <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                  <span className="text-[0.625rem] text-[var(--text-muted)] font-mono">
                     {ws.tabs.length} {ws.tabs.length === 1 ? "tab" : "tabs"}
                   </span>
                 </div>

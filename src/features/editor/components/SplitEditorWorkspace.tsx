@@ -149,14 +149,14 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
                   : "bg-[var(--text-subtle)]"
               }`}
             />
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] shrink-0">
+            <span className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] shrink-0">
               Pane 1
             </span>
             <select
               value={activeTab.id}
               onChange={(e) => setActiveTab(e.target.value)}
               aria-label="Select file for left editor pane"
-              className="text-[11px] bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)] max-w-[200px] truncate cursor-pointer"
+              className="text-[0.6875rem] bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)] max-w-[200px] truncate cursor-pointer"
             >
               {tabs.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -220,14 +220,14 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
                   : "bg-[var(--text-subtle)]"
               }`}
             />
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)] shrink-0">
+            <span className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] shrink-0">
               Pane 2
             </span>
             <select
               value={secondaryTab.id}
               onChange={(e) => setSecondaryTabId(e.target.value)}
               aria-label="Select file for right editor pane"
-              className="text-[11px] bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)] max-w-[200px] truncate cursor-pointer"
+              className="text-[0.6875rem] bg-[var(--bg-app)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)] max-w-[200px] truncate cursor-pointer"
             >
               {tabs.map((t) => (
                 <option key={t.id} value={t.id}>

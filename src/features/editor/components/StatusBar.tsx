@@ -27,7 +27,7 @@ export const StatusBar: React.FC = () => {
     cursorPos.charsCount ?? (activeTab.content?.length || 0);
 
   return (
-    <div className="h-6 bg-[var(--bg-statusbar)] border-t border-[var(--border-color)] px-3 flex items-center justify-between text-[11px] text-[var(--text-muted)] select-none shrink-0 font-mono">
+    <div className="h-6 bg-[var(--bg-statusbar)] border-t border-[var(--border-color)] px-3 flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] select-none shrink-0 font-mono">
       {/* Trái: Vị trí con trỏ và kích thước văn bản */}
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-3">

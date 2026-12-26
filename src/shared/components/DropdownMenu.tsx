@@ -140,7 +140,7 @@ export const DropdownMenuItem: React.FC<DropdownMenuItemProps> = ({
         <span className="truncate">{label}</span>
       </div>
 
-      <div className="shrink-0 text-[10px] text-[var(--text-muted)] font-mono">
+      <div className="shrink-0 text-[0.625rem] text-[var(--text-muted)] font-mono">
         {commandId ? (
           <KeybindingHint commandId={commandId} />
         ) : (

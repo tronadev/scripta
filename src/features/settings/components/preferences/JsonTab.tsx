@@ -107,7 +107,7 @@ export const JsonTab: React.FC = () => {
                 color: jsonColors.countBadgeText,
                 borderColor: jsonColors.countBadgeBorder,
               }}
-              className="px-1.5 py-0.2 rounded border text-[10px] font-semibold"
+              className="px-1.5 py-0.2 rounded border text-[0.625rem] font-semibold"
             >
               2 items
             </span>

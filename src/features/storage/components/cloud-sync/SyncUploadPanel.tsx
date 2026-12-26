@@ -98,14 +98,14 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
       {/* Active Workspace Status Banner */}
       <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div className="space-y-1">
-          <div className="text-[11px] font-medium tracking-wide uppercase text-[var(--text-muted)]">
+          <div className="text-[0.6875rem] font-medium tracking-wide uppercase text-[var(--text-muted)]">
             Active Workspace
           </div>
           <div className="flex items-center gap-2.5">
             <span className="text-base font-semibold text-[var(--text-main)]">
               {activeWorkspace?.name || "Workspace"}
             </span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+            <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
               {activeWorkspace?.tabs.length || 0} tabs
             </span>
           </div>
@@ -178,7 +178,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
               <div className="text-xs font-semibold text-[var(--text-main)]">
                 Client-Side Encryption (Zero-Knowledge)
               </div>
-              <div className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+              <div className="text-[0.6875rem] text-[var(--text-muted)] leading-relaxed">
                 Your data is encrypted before leaving your browser.
               </div>
             </div>
@@ -199,7 +199,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
           <div className="pt-1 space-y-3 animate-fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+                <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
                   Master Password
                 </label>
                 <input
@@ -211,7 +211,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+                <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
                   Confirm Master Password
                 </label>
                 <input

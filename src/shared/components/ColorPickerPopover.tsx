@@ -104,7 +104,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
             backgroundPosition: "0 0, 0 3px, 3px -3px, -3px 0px",
           }}
         />
-        <span className="text-[11px] font-mono text-[var(--text-muted)] truncate max-w-[65px]">
+        <span className="text-[0.6875rem] font-mono text-[var(--text-muted)] truncate max-w-[65px]">
           {value ? value.toUpperCase() : "None"}
         </span>
       </button>
@@ -120,7 +120,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
               <button
                 type="button"
                 onClick={handleClear}
-                className="flex items-center gap-1 text-[10px] text-rose-500 hover:text-rose-400 cursor-pointer"
+                className="flex items-center gap-1 text-[0.625rem] text-rose-500 hover:text-rose-400 cursor-pointer"
               >
                 <X className="w-3 h-3" />
                 <span>Clear</span>
@@ -142,7 +142,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
 
           {/* Hex / Alpha Input Field */}
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">
+            <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
               HEX:
             </span>
             <input
@@ -156,7 +156,7 @@ export const ColorPickerPopover: React.FC<ColorPickerPopoverProps> = ({
 
           {/* Preset Swatches */}
           <div className="space-y-1">
-            <span className="text-[10px] text-[var(--text-subtle)] block">
+            <span className="text-[0.625rem] text-[var(--text-subtle)] block">
               Presets:
             </span>
             <div className="grid grid-cols-8 gap-1.5">

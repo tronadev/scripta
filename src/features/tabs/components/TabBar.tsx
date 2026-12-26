@@ -452,7 +452,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   />
                 );
               })()}
-              <span className="truncate font-mono text-[13px] text-[var(--text-highlight)] font-medium">
+              <span className="truncate font-mono text-[0.8125rem] text-[var(--text-highlight)] font-medium">
                 {activeDragTab.isModified ? "*" : ""}
                 {activeDragTab.name}
               </span>

@@ -167,7 +167,7 @@ export const ResourcesTab: React.FC = () => {
             type="button"
             onClick={() => void refreshStats()}
             disabled={isLoading || busyId !== null}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[11px] text-[var(--text-main)] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
           >
             <RefreshCw
               className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`}
@@ -177,7 +177,7 @@ export const ResourcesTab: React.FC = () => {
         </div>
 
         <div className="p-3 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] space-y-2">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-[0.6875rem]">
             <span className="text-[var(--text-muted)]">
               Origin Storage Used
             </span>
@@ -219,7 +219,7 @@ export const ResourcesTab: React.FC = () => {
               onClick={() => void handleClearAllOptional()}
               disabled={busyId !== null}
               style={{ color: "var(--status-danger-text)" }}
-              className="text-[11px] hover:underline disabled:opacity-50 cursor-pointer flex items-center gap-1"
+              className="text-[0.6875rem] hover:underline disabled:opacity-50 cursor-pointer flex items-center gap-1"
             >
               <Trash2 className="w-3 h-3" />
               <span>Clear All Optional</span>
@@ -250,20 +250,20 @@ export const ResourcesTab: React.FC = () => {
                           borderColor: "var(--status-success-border)",
                           color: "var(--status-success-text)",
                         }}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-medium border"
                       >
                         <CheckCircle2 className="w-2.5 h-2.5" />
                         <span>Cached</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
                         <CloudOff className="w-2.5 h-2.5" />
                         <span>Not Cached</span>
                       </span>
                     )}
 
                     {isCached && (
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
                         {item.entryCount}{" "}
                         {item.entryCount === 1 ? "file" : "files"}
                         {item.estimatedBytes > 0
@@ -275,7 +275,7 @@ export const ResourcesTab: React.FC = () => {
                     )}
                   </div>
 
-                  <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+                  <p className="text-[0.6875rem] text-[var(--text-muted)] leading-snug">
                     {item.description}
                   </p>
                 </div>
@@ -286,7 +286,7 @@ export const ResourcesTab: React.FC = () => {
                       type="button"
                       onClick={() => void handlePreloadPyodide()}
                       disabled={preloadingPyodide || busyId !== null}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[11px] text-[var(--text-main)] transition-colors disabled:opacity-50 cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] transition-colors disabled:opacity-50 cursor-pointer"
                       title="Download Python WASM runtime now for offline use"
                     >
                       {preloadingPyodide ? (
@@ -312,7 +312,7 @@ export const ResourcesTab: React.FC = () => {
                           }
                         : undefined
                     }
-                    className="flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--border-subtle)] text-[0.6875rem] text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     title={
                       isCached
                         ? `Remove cached ${item.name}`

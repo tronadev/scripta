@@ -115,7 +115,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
               <React.Fragment key={sec.id}>
                 {showGroupHeader && (
                   <div
-                    className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none ${
+                    className={`px-2.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none ${
                       idx === 0 ? "pt-1" : "pt-3"
                     }`}
                   >
@@ -171,7 +171,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
               </button>
             }
           >
-            <div className="px-3 py-1.5 text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+            <div className="px-3 py-1.5 text-[0.625rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
               Jump to Section
             </div>
             {sections.map((sec, idx) => {
@@ -184,7 +184,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
                 <React.Fragment key={sec.id}>
                   {showGroupHeader && (
                     <div
-                      className={`px-3 pb-1 text-[9px] font-semibold uppercase tracking-wider text-[var(--text-subtle)] ${
+                      className={`px-3 pb-1 text-[0.5625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] ${
                         idx === 0
                           ? "pt-1"
                           : "mt-1 pt-2 border-t border-[var(--border-subtle)]"
@@ -213,7 +213,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
             })}
           </DropdownMenu>
 
-          <span className="text-[10px] text-[var(--text-muted)] italic">
+          <span className="text-[0.625rem] text-[var(--text-muted)] italic">
             Tap to jump
           </span>
         </div>
@@ -240,7 +240,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
                     {sec.label}
                   </h3>
                   {sec.desc && (
-                    <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    <p className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5">
                       {sec.desc}
                     </p>
                   )}

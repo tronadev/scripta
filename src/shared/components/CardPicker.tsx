@@ -54,7 +54,7 @@ export function CardPicker<T extends string | number>({
               )}*/}
             </div>
             {opt.description && (
-              <span className="text-[10px] text-[var(--text-subtle)] leading-snug">
+              <span className="text-[0.625rem] text-[var(--text-subtle)] leading-snug">
                 {opt.description}
               </span>
             )}

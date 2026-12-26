@@ -87,7 +87,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
         />
         <DropdownMenu.Separator />
         {recentFiles.length === 0 ? (
-          <div className="px-3 py-1.5 text-[11px] text-[var(--text-subtle)] italic select-none">
+          <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-subtle)] italic select-none">
             No Recent Files
           </div>
         ) : (
@@ -174,7 +174,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
           }
         >
           {otherWorkspaces.length === 0 ? (
-            <div className="px-3 py-1.5 text-[11px] text-[var(--text-muted)] italic">
+            <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-muted)] italic">
               No other workspaces
             </div>
           ) : (

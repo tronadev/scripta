@@ -47,7 +47,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
           <button
             type="button"
             onClick={onToggleMergedView}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-semibold transition cursor-pointer ${
               effectiveMergedView
                 ? "bg-[var(--accent-blue)] text-[var(--text-on-accent)] shadow-xs"
                 : "text-[var(--accent-blue)] hover:bg-[var(--accent-blue)]/15 border border-[var(--accent-blue)]/30"
@@ -69,11 +69,11 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
       <div className="h-3 w-[1px] bg-[var(--border-color)] hidden sm:block" />
 
       <div className="flex items-center gap-1.5">
-        <span className="hidden sm:inline text-[11px]">Show:</span>
+        <span className="hidden sm:inline text-[0.6875rem]">Show:</span>
         <select
           value={pageSize}
           onChange={(e) => onChangePageSize(Number(e.target.value))}
-          className="px-1.5 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[11px] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+          className="px-1.5 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[0.6875rem] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
         >
           <option value={25}>25</option>
           <option value={50}>50</option>
@@ -86,7 +86,7 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
 
     {!isAllPages && totalPages > 1 && (
       <div className="flex items-center gap-1">
-        <span className="text-[11px] mr-1">
+        <span className="text-[0.6875rem] mr-1">
           Page {currentPage} of {totalPages}
         </span>
 

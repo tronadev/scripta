@@ -264,7 +264,7 @@ export const Toolbar: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 animate-pulse" />
             <button
               onClick={() => setLanguageForActiveTab(detected)}
-              className="font-medium text-[11px] hover:underline cursor-pointer flex items-center gap-1"
+              className="font-medium text-[0.6875rem] hover:underline cursor-pointer flex items-center gap-1"
               title={`Content looks like ${detected.toUpperCase()}. Click to switch language.`}
             >
               <span>Switch to</span>
@@ -325,7 +325,7 @@ export const Toolbar: React.FC = () => {
                 title="Convert Case to..."
               >
                 <CaseSensitive className="w-4 h-4" />
-                <span className="text-[9px]">▾</span>
+                <span className="text-[0.5625rem]">▾</span>
               </button>
             }
           >
@@ -344,11 +344,11 @@ export const Toolbar: React.FC = () => {
               >
                 <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
                 {editorCmds.getBookmarks().length > 0 && (
-                  <span className="text-[10px] font-bold px-1 py-0.2 rounded-full bg-[var(--accent)] text-[var(--bg-app)] leading-tight">
+                  <span className="text-[0.625rem] font-bold px-1 py-0.2 rounded-full bg-[var(--accent)] text-[var(--bg-app)] leading-tight">
                     {editorCmds.getBookmarks().length}
                   </span>
                 )}
-                <span className="text-[9px] text-[var(--text-muted)]">▾</span>
+                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
@@ -404,10 +404,10 @@ export const Toolbar: React.FC = () => {
                     />
                   )}
                 </div>
-                <span className="max-w-[110px] truncate text-[11px] text-[var(--text-main)] font-medium">
+                <span className="max-w-[110px] truncate text-[0.6875rem] text-[var(--text-main)] font-medium">
                   {activeWorkspace?.name || "Workspace"}
                 </span>
-                <span className="text-[9px] text-[var(--text-muted)]">▾</span>
+                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
@@ -426,7 +426,7 @@ export const Toolbar: React.FC = () => {
                 title="Folder & Cloud Sync"
               >
                 <FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />
-                <span className="text-[9px] text-[var(--text-muted)]">▾</span>
+                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
@@ -450,10 +450,10 @@ export const Toolbar: React.FC = () => {
                 ) : (
                   <Laptop className="w-4 h-4 text-[var(--accent-blue)]" />
                 )}
-                <span className="font-mono uppercase text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono uppercase text-[0.6875rem] text-[var(--text-muted)]">
                   {theme}
                 </span>
-                <span className="text-[9px] text-[var(--text-muted)]">▾</span>
+                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
@@ -475,7 +475,7 @@ export const Toolbar: React.FC = () => {
                 ) : (
                   <Share2 className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--accent)]" />
                 )}
-                <span className="text-[9px] text-[var(--text-muted)]">▾</span>
+                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
@@ -514,7 +514,7 @@ export const Toolbar: React.FC = () => {
 
           {/* Toast Notification Badge for Feedback */}
           {shareFeedback && (
-            <div className="absolute right-0 -bottom-8 pointer-events-none whitespace-nowrap px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--accent)] text-[var(--accent)] text-[11px] shadow-lg animate-in fade-in zoom-in-95 duration-150 z-50">
+            <div className="absolute right-0 -bottom-8 pointer-events-none whitespace-nowrap px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--accent)] text-[var(--accent)] text-[0.6875rem] shadow-lg animate-in fade-in zoom-in-95 duration-150 z-50">
               {shareFeedback}
             </div>
           )}

@@ -205,7 +205,7 @@ export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
             <button
               type="button"
               onClick={() => setIsDecorationOpen(true)}
-              className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
+              className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] transition-colors cursor-pointer ${
                 isAnyDecorationActive(decorationConfig)
                   ? "bg-[var(--accent)]/15 border border-[var(--accent)] text-[var(--accent)] font-medium"
                   : "text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)]"
@@ -213,11 +213,11 @@ export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
               title="Manage CSV Visual Highlights & Automated Row Merging"
             >
               <Palette className="w-3 h-3" />
-              <span className="text-[10px] hidden md:inline">Decoration</span>
+              <span className="text-[0.625rem] hidden md:inline">Decoration</span>
             </button>
 
             {/* Delimiter Badge */}
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-tight">
+            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-tight">
               {delimiterName}
             </span>
           </div>

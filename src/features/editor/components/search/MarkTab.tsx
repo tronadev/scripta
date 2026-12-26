@@ -56,7 +56,7 @@ export const MarkTab: React.FC<MarkTabProps> = ({
           </div>
 
           <p
-            className={`text-[10px] font-mono ${
+            className={`text-[0.625rem] font-mono ${
               markedCount > 0
                 ? "text-[var(--accent-hover)]"
                 : "text-[var(--text-subtle)]"

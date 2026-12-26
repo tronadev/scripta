@@ -26,11 +26,13 @@ describe("PreferencesModal", () => {
       settings: {
         ...s.settings,
         theme: "dark",
+        uiScale: 100,
         mermaidTheme: "auto",
         jsonTheme: "default",
         previewPerfPreset: "balanced",
       },
     }));
+    document.documentElement.style.fontSize = "16px";
   });
 
   it("renders grouped sidebar sections and navigates between Mermaid, JSON Tree, and Performance", async () => {
@@ -91,5 +93,21 @@ describe("PreferencesModal", () => {
       screen.getByRole("button", { name: /Reset Settings to Defaults/i }),
     );
     expect(useSettingsStore.getState().settings.jsonTheme).toBe("default");
+    expect(useSettingsStore.getState().settings.uiScale).toBe(100);
+    expect(document.documentElement.style.fontSize).toBe("16px");
+  });
+
+  it("changes UI Scale via trailing dropdown popover and applies root font-size", async () => {
+    const user = userEvent.setup();
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    const trigger = screen.getAllByRole("button", { name: "UI Scale" })[0];
+    expect(trigger).toHaveTextContent("100%");
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("menuitem", { name: /125%/i }));
+
+    expect(useSettingsStore.getState().settings.uiScale).toBe(125);
+    expect(document.documentElement.style.fontSize).toBe("20px");
   });
 });

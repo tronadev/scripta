@@ -30,7 +30,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
             href={GITHUB_ENDPOINTS.DOCS_PAT}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-[var(--accent)] hover:underline inline-flex items-center gap-1"
+            className="text-[0.6875rem] text-[var(--accent)] hover:underline inline-flex items-center gap-1"
           >
             PAT Documentation
             <ExternalLink className="w-3 h-3" />
@@ -45,7 +45,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
       {/* Permissions Guide & Quick Links */}
       <div className="p-2.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+          <span className="text-[0.6875rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
             Required Token Permissions
           </span>
           <div className="flex items-center gap-2">
@@ -53,17 +53,17 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
               href={GITHUB_ENDPOINTS.CREATE_PAT_FINE_GRAINED}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] text-[var(--accent)] hover:underline font-medium inline-flex items-center gap-1"
+              className="text-[0.6875rem] text-[var(--accent)] hover:underline font-medium inline-flex items-center gap-1"
             >
               + Create Fine-grained Token
               <ExternalLink className="w-2.5 h-2.5" />
             </a>
-            <span className="text-[var(--text-muted)] text-[10px]">|</span>
+            <span className="text-[var(--text-muted)] text-[0.625rem]">|</span>
             <a
               href={GITHUB_ENDPOINTS.CREATE_PAT_CLASSIC}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:underline inline-flex items-center gap-1"
+              className="text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:underline inline-flex items-center gap-1"
             >
               Classic
               <ExternalLink className="w-2.5 h-2.5" />
@@ -72,7 +72,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs">
-          <div className="flex items-start gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--text-muted)]">
             <span
               title="Read, write & commit workspace files"
               style={{
@@ -80,12 +80,12 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
                 borderColor: "var(--status-success-border)",
                 color: "var(--status-success-text)",
               }}
-              className="font-mono text-[10px] px-1.5 py-0.5 rounded border font-semibold shrink-0"
+              className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded border font-semibold shrink-0"
             >
               Contents: Read and write
             </span>
           </div>
-          <div className="flex items-start gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-start gap-1.5 text-[0.6875rem] text-[var(--text-muted)]">
             <span
               title="Verify repository metadata & user access"
               style={{
@@ -93,7 +93,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
                 borderColor: "var(--status-info-border)",
                 color: "var(--status-info-text)",
               }}
-              className="font-mono text-[10px] px-1.5 py-0.5 rounded border font-semibold shrink-0"
+              className="font-mono text-[0.625rem] px-1.5 py-0.5 rounded border font-semibold shrink-0"
             >
               Metadata: Read-only
             </span>
@@ -104,7 +104,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
       {/* Form Fields */}
       <div className="space-y-3">
         <div>
-          <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+          <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
             Personal Access Token (PAT)
           </label>
           <input
@@ -119,7 +119,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+            <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
               Owner / Organization
             </label>
             <input
@@ -132,7 +132,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+            <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
               Repository Name
             </label>
             <input
@@ -147,7 +147,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
+          <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
             Branch (Default: main)
           </label>
           <input

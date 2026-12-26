@@ -145,7 +145,7 @@ const JsonNode: React.FC<JsonNodeProps> = ({
                 color: colors.countBadgeText,
                 borderColor: colors.countBadgeBorder,
               }}
-              className="px-1.5 py-0.2 rounded border text-[10px] font-semibold mx-1"
+              className="px-1.5 py-0.2 rounded border text-[0.625rem] font-semibold mx-1"
             >
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </span>
@@ -473,7 +473,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
       <div className="flex items-center rounded-md p-0.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] ml-0.5">
         <button
           onClick={() => setViewMode("tree")}
-          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] font-medium transition-colors ${
             viewMode === "tree"
               ? "bg-[var(--bg-app)] text-[var(--text-highlight)] shadow-xs"
               : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -485,7 +485,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
         </button>
         <button
           onClick={() => setViewMode("table")}
-          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] font-medium transition-colors ${
             viewMode === "table"
               ? "bg-[var(--bg-app)] text-[var(--accent)] shadow-xs"
               : "text-[var(--text-muted)] hover:text-[var(--accent)]"
@@ -504,7 +504,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           <select
             value={activeCandidateIndex}
             onChange={(e) => setSelectedCandidateIndex(Number(e.target.value))}
-            className="px-1.5 py-0.5 rounded text-[11px] bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+            className="px-1.5 py-0.5 rounded text-[0.6875rem] bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             title="Select Table"
           >
             {tableAnalysis.candidates.map((c, i) => (
@@ -534,38 +534,38 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
       <div className="flex items-center gap-1.5 select-none">
         <button
           onClick={handleExpandAll}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
           title="Expand All"
         >
           <Maximize2 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-[10px]">Expand All</span>
+          <span className="hidden md:inline text-[0.625rem]">Expand All</span>
         </button>
 
         <button
           onClick={handleCollapseAll}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
           title="Collapse All"
         >
           <Minimize2 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-[10px]">Collapse All</span>
+          <span className="hidden md:inline text-[0.625rem]">Collapse All</span>
         </button>
 
         <button
           onClick={handleCopyPretty}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-l border-[var(--border-color)] ml-0.5 pl-1.5"
+          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-l border-[var(--border-color)] ml-0.5 pl-1.5"
           title="Copy Formatted JSON"
         >
           {copied ? (
             <>
               <Check className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span className="text-[var(--accent)] font-medium text-[10px]">
+              <span className="text-[var(--accent)] font-medium text-[0.625rem]">
                 Copied
               </span>
             </>
           ) : (
             <>
               <Copy className="w-3.5 h-3.5" />
-              <span className="hidden md:inline text-[10px]">
+              <span className="hidden md:inline text-[0.625rem]">
                 Copy JSON
               </span>
             </>

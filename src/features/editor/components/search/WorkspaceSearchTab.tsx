@@ -98,7 +98,7 @@ export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
             </div>
           </div>
 
-          <p className="text-[10px] text-[var(--text-subtle)]">
+          <p className="text-[0.625rem] text-[var(--text-subtle)]">
             Scope: {openTabCount} open tab{openTabCount === 1 ? "" : "s"} in workspace
           </p>
         </div>
@@ -160,10 +160,10 @@ export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
           <div className="max-h-48 overflow-y-auto space-y-2 pr-1 border border-[var(--border-color)] rounded p-2 bg-[var(--bg-app)]/60 text-xs">
             {results.map((res) => (
               <div key={res.tabId} className="space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] text-[11px] sticky top-0 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-xs border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] text-[0.6875rem] sticky top-0 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-xs border border-[var(--border-subtle)]">
                   <FileText className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
                   <span>{res.tabName}</span>
-                  <span className="text-[10px] text-[var(--text-muted)] font-normal">
+                  <span className="text-[0.625rem] text-[var(--text-muted)] font-normal">
                     ({res.matches.length})
                   </span>
                 </div>
@@ -175,9 +175,9 @@ export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
                       onClick={() =>
                         onSelectResult(res.tabId, m.line, m.from, m.to)
                       }
-                      className="w-full text-left font-mono text-[11px] px-1.5 py-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-baseline gap-2 transition-colors cursor-pointer"
+                      className="w-full text-left font-mono text-[0.6875rem] px-1.5 py-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-baseline gap-2 transition-colors cursor-pointer"
                     >
-                      <span className="text-[var(--text-subtle)] text-[10px] w-6 shrink-0 text-right">
+                      <span className="text-[var(--text-subtle)] text-[0.625rem] w-6 shrink-0 text-right">
                         :{m.line}
                       </span>
                       <span className="truncate">{m.lineText}</span>

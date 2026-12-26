@@ -97,6 +97,7 @@ export type PreviewPerformancePreset =
 
 export interface EditorSettings {
   theme: ThemeMode;
+  uiScale?: number; // Interface zoom percentage (85-150), default 100
   fontSize: number;
   tabSize: number;
   lineWrapping: boolean;

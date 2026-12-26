@@ -149,7 +149,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div className="p-2.5 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <span className="text-[10px] uppercase font-semibold text-[var(--text-muted)] block mb-0.5">
+              <span className="text-[0.625rem] uppercase font-semibold text-[var(--text-muted)] block mb-0.5">
                 Current Version
               </span>
               <span className="text-sm font-bold font-mono text-[var(--text-highlight)]">
@@ -158,7 +158,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
             </div>
 
             <div className="p-2.5 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <span className="text-[10px] uppercase font-semibold text-[var(--text-muted)] block mb-0.5">
+              <span className="text-[0.625rem] uppercase font-semibold text-[var(--text-muted)] block mb-0.5">
                 Latest Release
               </span>
               <span
@@ -174,7 +174,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
           </div>
 
           {result?.buildTime && (
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] pt-1">
+            <div className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--text-muted)] pt-1">
               <Clock className="w-3.5 h-3.5" />
               <span>
                 Server build time: {new Date(result.buildTime).toLocaleString()}
@@ -190,7 +190,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
               <h4 className="text-xs font-semibold text-[var(--text-highlight)]">
                 Version {result.latestVersion} is ready to install
               </h4>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              <p className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5">
                 Purge current bundle cache and restart {APP_NAME} with new
                 updates.
               </p>
@@ -228,7 +228,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
               {cacheNames.map((name) => (
                 <div
                   key={name}
-                  className="text-[11px] font-mono text-[var(--text-muted)] truncate flex items-center gap-1.5"
+                  className="text-[0.6875rem] font-mono text-[var(--text-muted)] truncate flex items-center gap-1.5"
                 >
                   <Cpu className="w-3 h-3 text-[var(--accent-blue)] shrink-0" />
                   <span>{name}</span>
@@ -238,7 +238,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
           )}
 
           <div className="pt-4 flex items-center justify-between">
-            <span className="text-[11px] text-[var(--text-muted)]">
+            <span className="text-[0.6875rem] text-[var(--text-muted)]">
               ✓ Preserves your files & workspaces safely in IndexedDB
             </span>
             <button

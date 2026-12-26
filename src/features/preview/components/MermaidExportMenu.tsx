@@ -63,7 +63,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
         title="Export Diagram (SVG / PNG / JPG / WEBP)"
       >
         <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
-        <span className="hidden sm:inline font-semibold text-[11px]">
+        <span className="hidden sm:inline font-semibold text-[0.6875rem]">
           Export
         </span>
         <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
@@ -71,7 +71,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
 
       {isOpen && (
         <div className="absolute right-0 mt-1 w-44 py-1 rounded-md bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] shadow-xl z-50 text-xs animate-fade-in">
-          <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
+          <div className="px-3 py-1 text-[0.625rem] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)] mb-1">
             Export Format
           </div>
 
@@ -83,7 +83,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
               <FileCode className="w-3.5 h-3.5 text-[var(--accent-purple)]" />
               <span>SVG Vector</span>
             </div>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-[0.625rem] text-[var(--text-muted)]">
               .svg
             </span>
           </button>
@@ -96,7 +96,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
               <ImageIcon className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>PNG Image</span>
             </div>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-[0.625rem] text-[var(--text-muted)]">
               .png
             </span>
           </button>
@@ -109,7 +109,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
               <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
               <span>JPG Image</span>
             </div>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-[0.625rem] text-[var(--text-muted)]">
               .jpg
             </span>
           </button>
@@ -122,7 +122,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
               <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
               <span>WEBP Modern</span>
             </div>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono text-[0.625rem] text-[var(--text-muted)]">
               .webp
             </span>
           </button>

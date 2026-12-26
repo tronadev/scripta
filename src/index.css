@@ -135,6 +135,10 @@
 
     --scrollbar-thumb: #45475a;
     --scrollbar-track: #181825;
+
+    --bg-segmented-track: rgba(17, 17, 27, 0.45);
+    --bg-segmented-thumb: var(--bg-tab-hover);
+    --border-segmented-thumb: #45475a;
   }
 
   html.light {
@@ -187,6 +191,10 @@
 
     --scrollbar-thumb: #bcc0cc;
     --scrollbar-track: #eff1f5;
+
+    --bg-segmented-track: var(--bg-surface-elevated);
+    --bg-segmented-thumb: #ffffff;
+    --border-segmented-thumb: var(--border-color);
   }
 }
 

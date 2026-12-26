@@ -26,6 +26,11 @@ import { oneDark } from "@codemirror/theme-one-dark";
 import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorStore } from "../../tabs/store";
 import { useEditorView } from "../context/useEditorView";
+import { createCodeMirrorBridge } from "../bridge/codeMirrorBridge";
+import {
+  DEFAULT_EDITOR_PANE_ID,
+  type EditorPaneId,
+} from "../bridge/types";
 import { searchMarksField } from "../services/searchService";
 import {
   bookmarkStateField,
@@ -41,6 +46,7 @@ interface CodeEditorProps {
   initialContent: string;
   content?: string;
   language: SupportedLanguage;
+  paneId?: EditorPaneId;
 }
 
 const subscribeSystemTheme = (callback: () => void): (() => void) => {
@@ -70,6 +76,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   initialContent,
   content,
   language,
+  paneId = DEFAULT_EDITOR_PANE_ID,
 }) => {
   const [compartments] = useState(() => ({
     language: new Compartment(),
@@ -87,7 +94,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     null,
   );
   const lastSyncedContentRef = useRef<string>(initialContent);
-  const { setView } = useEditorView();
+  const { registerPane, unregisterPane, setActivePane } = useEditorView();
 
   const flushDoc = () => {
     if (syncContentTimeoutRef.current) {
@@ -251,18 +258,27 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
 
     viewRef.current = view;
-    setView(view);
-    useEditorStore.setState({ flushCurrentTabContent: flushDoc });
+    const bridge = createCodeMirrorBridge(paneId, view, flushDoc);
+    registerPane(paneId, view, bridge);
+    if (paneId === DEFAULT_EDITOR_PANE_ID) {
+      useEditorStore.setState({ flushCurrentTabContent: flushDoc });
+    }
+
+    const handleFocusIn = () => setActivePane(paneId);
+    view.dom.addEventListener("focusin", handleFocusIn);
 
     return () => {
-      useEditorStore.setState({ flushCurrentTabContent: undefined });
+      view.dom.removeEventListener("focusin", handleFocusIn);
+      if (paneId === DEFAULT_EDITOR_PANE_ID) {
+        useEditorStore.setState({ flushCurrentTabContent: undefined });
+      }
       flushDoc();
       view.destroy();
       viewRef.current = null;
-      setView(null);
+      unregisterPane(paneId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabId]); // Re-create view only when active tab changes
+  }, [tabId, paneId]); // Re-create view only when active tab or pane changes
 
   // Sync isLocked read-only state dynamically
   useEffect(() => {

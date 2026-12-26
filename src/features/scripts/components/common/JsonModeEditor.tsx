@@ -121,10 +121,10 @@ export const JsonModeEditor: React.FC<JsonModeEditorProps> = ({
         <div
           style={{
             padding: "6px 10px",
-            backgroundColor: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            backgroundColor: "var(--status-danger-bg)",
+            border: "1px solid var(--status-danger-border)",
             borderRadius: "4px",
-            color: "#ef4444",
+            color: "var(--status-danger-text)",
             fontSize: "11px",
           }}
         >
@@ -136,10 +136,10 @@ export const JsonModeEditor: React.FC<JsonModeEditorProps> = ({
         <div
           style={{
             padding: "6px 10px",
-            backgroundColor: "rgba(16, 185, 129, 0.1)",
-            border: "1px solid rgba(16, 185, 129, 0.3)",
+            backgroundColor: "var(--status-success-bg)",
+            border: "1px solid var(--status-success-border)",
             borderRadius: "4px",
-            color: "var(--accent)",
+            color: "var(--status-success-text)",
             fontSize: "11px",
             display: "flex",
             alignItems: "center",

@@ -1,23 +1,23 @@
 import { useCallback } from "react";
 import { useEditorView } from "../context/useEditorView";
 import { useEditorStore } from "../../tabs/store";
+import type { EditorPaneId } from "../bridge/types";
 import * as cmd from "../../../core/utils/editorCommands";
 import * as bookmarkOps from "../services/bookmarkExtension";
 
-export function useEditorCommands() {
-  const { viewRef } = useEditorView();
+export function useEditorCommands(paneId?: EditorPaneId) {
+  const { getPaneBridge } = useEditorView();
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const convertLineEnding = useEditorStore((s) => s.convertLineEnding);
   const insertDateTime = useEditorStore((s) => s.insertDateTime);
 
   const runWithView = useCallback(
     (fn: (view: import("@codemirror/view").EditorView) => boolean | void) => {
-      const view = viewRef.current;
-      if (!view) return;
-      fn(view);
-      view.focus();
+      const bridge = getPaneBridge(paneId);
+      if (!bridge) return;
+      bridge.runCommand(fn);
     },
-    [viewRef],
+    [getPaneBridge, paneId],
   );
 
   return {
@@ -73,17 +73,18 @@ export function useEditorCommands() {
             now.toLocaleDateString()
           : now.toLocaleString();
 
-      if (viewRef.current) {
-        runWithView((v) => cmd.insertTextAtCursor(v, text));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.insertText(text);
       } else if (activeTabId) {
         insertDateTime(activeTabId, format);
       }
     },
     insertText: (text: string) => {
-      if (viewRef.current) {
-        runWithView((v) => cmd.insertTextAtCursor(v, text));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.insertText(text);
       } else if (activeTabId) {
-        // Fallback if editor view not mounted
         const { tabs, updateTabContent } = useEditorStore.getState();
         const tab = tabs.find((t) => t.id === activeTabId);
         if (tab) updateTabContent(activeTabId, tab.content + text);
@@ -111,38 +112,21 @@ export function useEditorCommands() {
       runWithView((v) => bookmarkOps.jumpToLine(v, line));
     },
     getBookmarks: () => {
-      if (!viewRef.current) return [];
-      return bookmarkOps.getBookmarkedLines(viewRef.current);
+      const view = getPaneBridge(paneId)?.getRawView();
+      if (!view) return [];
+      return bookmarkOps.getBookmarkedLines(view);
     },
+
     // Navigation / Go to
     goToLine: (lineNum: number, col = 1) => {
-      runWithView((v) => {
-        const doc = v.state.doc;
-        const targetLineNum = Math.max(1, Math.min(lineNum, doc.lines));
-        const line = doc.line(targetLineNum);
-        const targetCol = Math.max(1, col);
-        const colOffset = Math.min(targetCol - 1, line.length);
-        const targetPos = line.from + colOffset;
-
-        v.dispatch({
-          selection: { anchor: targetPos },
-          scrollIntoView: true,
-        });
-      });
+      getPaneBridge(paneId)?.goToLine(lineNum, col);
     },
     goToOffset: (offset: number) => {
-      runWithView((v) => {
-        const doc = v.state.doc;
-        const targetOffset = Math.max(0, Math.min(offset, doc.length));
-        v.dispatch({
-          selection: { anchor: targetOffset },
-          scrollIntoView: true,
-        });
-      });
+      getPaneBridge(paneId)?.goToOffset(offset);
     },
     getCurrentPosition: () => {
-      const v = viewRef.current;
-      if (!v) {
+      const bridge = getPaneBridge(paneId);
+      if (!bridge) {
         return {
           line: 1,
           col: 1,
@@ -151,15 +135,7 @@ export function useEditorCommands() {
           maxOffset: 0,
         };
       }
-      const head = v.state.selection.main.head;
-      const lineObj = v.state.doc.lineAt(head);
-      return {
-        line: lineObj.number,
-        col: head - lineObj.from + 1,
-        maxLines: v.state.doc.lines,
-        offset: head,
-        maxOffset: v.state.doc.length,
-      };
+      return bridge.getCursorSnapshot();
     },
   };
 }

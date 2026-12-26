@@ -9,13 +9,14 @@ src/
 ├── app/                  # Application Shell, MenuBar, UI Store, Coordinators, Command Wiring
 │   ├── commands/         # useAppCommands (registers handlers on core commandBus)
 │   ├── coordinators/     # workspaceCoordinator, tabLifecycleCoordinator (cross-store orchestration)
-│   ├── layout/           # MenuBar, DonateMenuItems
+│   ├── layout/           # MenuBar, modular menus/, DonateMenuItems
 │   └── store/            # useUiStore (centralized modal & transient UI state)
 ├── core/                 # Cross-cutting infrastructure & pure domain contracts
 │   ├── commands/         # Command definitions (registry), keybindingStore, commandBus
 │   ├── constants/        # App metadata, limits, themes, icons
 │   ├── languages/        # Declarative LANGUAGE_REGISTRY (OCP single source of truth)
 │   ├── persistence/      # Repository interfaces (DIP) + IndexedDB adapters (idb/)
+│   ├── platform/         # Platform ports (IFileSystemPort for Web/Desktop)
 │   ├── types/            # Shared domain types
 │   └── utils/            # Encoding, crypto, file detection, print, backward-compat idb facade
 ├── features/
@@ -56,9 +57,11 @@ Key architectural invariants:
 
 ---
 
-## 3. Code Editing Engine (CodeMirror 6)
+## 3. Code Editing Engine & Split Editor Foundation (CodeMirror 6)
 
-- Uses **per-instance `Compartment`s** stored inside component state (`language`, `theme`, `fontSize`, `wrapping`, `lineNumbers`, `whitespace`, `editable`) — ready for future multi-pane Split Editor.
+- Uses **per-instance `Compartment`s** stored inside component state (`language`, `theme`, `fontSize`, `wrapping`, `lineNumbers`, `whitespace`, `editable`).
+- **Multi-Pane `EditorPaneRegistry` & `IEditorBridge`**: `src/features/editor/bridge/` decouples commands (`useEditorCommands`) from raw CodeMirror `EditorView` internals. `EditorViewContext` registers panes by `paneId` (`"primary"`, `"split-right"`, ...), tracks the focused pane on `focusin`, and keeps backward-compatible `viewRef`.
+- Reusable `src/shared/components/CodeMirrorSurface.tsx` encapsulates lightweight embedded editors.
 - Reacts automatically to OS theme changes when `theme === "system"` via `useSyncExternalStore`.
 - Lazy-loads syntax grammars on demand from `LANGUAGE_REGISTRY`.
 - Hooks into `EditorView.updateListener` to emit debounced document sync (300ms) and cursor metrics (`Ln`, `Col`, `Sel`).

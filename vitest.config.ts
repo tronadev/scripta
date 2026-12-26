@@ -15,6 +15,12 @@ export default defineConfig({
         "src/test/**",
         "src/main.tsx",
       ],
+      thresholds: {
+        statements: 25,
+        branches: 18,
+        functions: 20,
+        lines: 25,
+      },
     },
   },
 });

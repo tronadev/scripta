@@ -1,27 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { EditorState, Compartment } from "@codemirror/state";
-import {
-  EditorView,
-  keymap,
-  lineNumbers,
-  highlightActiveLine,
-  highlightActiveLineGutter,
-} from "@codemirror/view";
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
-import {
-  bracketMatching,
-  foldGutter,
-  syntaxHighlighting,
-  defaultHighlightStyle,
-} from "@codemirror/language";
-import { oneDark } from "@codemirror/theme-one-dark";
+import React, { useState } from "react";
 import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
+import { useEmbeddedCodeMirror } from "../hooks/useEmbeddedCodeMirror";
 import type {
   ScriptFunction,
   ScriptFunctionParamDef,
@@ -39,9 +19,6 @@ interface FunctionEditorProps {
   onCancel: () => void;
   readOnly?: boolean;
 }
-
-const themeCompartment = new Compartment();
-const jsonWordWrapCompartment = new Compartment();
 
 export const FunctionEditor: React.FC<FunctionEditorProps> = ({
   func,
@@ -91,138 +68,35 @@ export const FunctionEditor: React.FC<FunctionEditorProps> = ({
 
   const themeMode = useEditorStore((state) => state.settings.theme);
   const saveFunction = useScriptStore((state) => state.saveFunction);
-  const editorContainerRef = useRef<HTMLDivElement>(null);
-  const editorViewRef = useRef<EditorView | null>(null);
-
-  const jsonContainerRef = useRef<HTMLDivElement>(null);
-  const jsonViewRef = useRef<EditorView | null>(null);
-
   const defaultCode = `// Function body: write logic returning the processed result
 // e.g.: return text.trim().toLowerCase();
 return '';
 `;
 
-  useEffect(() => {
-    if (!editorContainerRef.current) return;
-
-    const initialCode = func?.code || defaultCode;
-
-    const baseTheme = EditorView.theme({
-      "&": {
-        height: "100%",
-        fontSize: "13px",
-        backgroundColor: "var(--bg-editor)",
-      },
-      ".cm-scroller": {
-        overflow: "auto",
-        fontFamily: "var(--font-mono, monospace)",
-      },
-      ".cm-content": { padding: "8px 0" },
-      "&.cm-focused": { outline: "none" },
+  const { containerRef: editorContainerRef, viewRef: editorViewRef } =
+    useEmbeddedCodeMirror({
+      initialDoc: func?.code || defaultCode,
+      languageExtension: javascript(),
+      themeMode,
+      readOnly: isViewOnly,
     });
 
-    const isDark =
-      themeMode === "dark" ||
-      (themeMode === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-    const startState = EditorState.create({
-      doc: initialCode,
-      extensions: [
-        lineNumbers(),
-        highlightActiveLineGutter(),
-        highlightActiveLine(),
-        history(),
-        foldGutter(),
-        bracketMatching(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        javascript(),
-        baseTheme,
-        themeCompartment.of(isDark ? oneDark : []),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-        EditorView.editable.of(!isViewOnly),
-      ],
-    });
-
-    const view = new EditorView({
-      state: startState,
-      parent: editorContainerRef.current,
-    });
-
-    editorViewRef.current = view;
-
-    return () => {
-      view.destroy();
-      editorViewRef.current = null;
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Setup JSON Mode EditorView
-  useEffect(() => {
-    if (!jsonContainerRef.current) return;
-
-    const baseTheme = EditorView.theme({
-      "&": {
-        height: "100%",
-        fontSize: "13px",
-        backgroundColor: "var(--bg-editor)",
-      },
-      ".cm-scroller": {
-        overflow: "auto",
-        fontFamily: "var(--font-mono, monospace)",
-      },
-      ".cm-content": { padding: "8px 0" },
-      "&.cm-focused": { outline: "none" },
-    });
-
-    const isDark =
-      themeMode === "dark" ||
-      (themeMode === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-    const startState = EditorState.create({
-      doc: "{}",
-      extensions: [
-        lineNumbers(),
-        highlightActiveLineGutter(),
-        highlightActiveLine(),
-        history(),
-        foldGutter(),
-        bracketMatching(),
-        syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-        json(),
-        baseTheme,
-        themeCompartment.of(isDark ? oneDark : []),
-        jsonWordWrapCompartment.of([]),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-        EditorView.editable.of(!isViewOnly),
-      ],
-    });
-
-    const view = new EditorView({
-      state: startState,
-      parent: jsonContainerRef.current,
-    });
-
-    jsonViewRef.current = view;
-
-    return () => {
-      view.destroy();
-      jsonViewRef.current = null;
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const {
+    containerRef: jsonContainerRef,
+    viewRef: jsonViewRef,
+    setWordWrap: setJsonWordWrap,
+  } = useEmbeddedCodeMirror({
+    initialDoc: "{}",
+    languageExtension: json(),
+    themeMode,
+    readOnly: isViewOnly,
+  });
 
   // Toggle Word Wrap for JSON editor
   const handleToggleWordWrap = () => {
     const nextWrap = !isWordWrap;
     setIsWordWrap(nextWrap);
-    if (jsonViewRef.current) {
-      jsonViewRef.current.dispatch({
-        effects: jsonWordWrapCompartment.reconfigure(
-          nextWrap ? EditorView.lineWrapping : [],
-        ),
-      });
-    }
+    setJsonWordWrap(nextWrap);
   };
 
   // Parameter Management

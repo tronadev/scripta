@@ -362,7 +362,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                         </span>
                       )}
                       {tab.isLocked && (
-                        <span className="text-amber-400 text-[9px]">🔒</span>
+                        <span className="text-[var(--status-warning-text)] text-[9px]">🔒</span>
                       )}
                     </div>
                   </div>

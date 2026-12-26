@@ -86,7 +86,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
       <div className="p-6 space-y-6 text-xs text-[var(--text-main)]">
         {/* Status / Action Bar */}
         {isStandalone || installSuccess ? (
-          <div className="flex items-center gap-2 text-emerald-400 font-medium text-xs pb-3 border-b border-[var(--border-color)]">
+          <div className="flex items-center gap-2 text-[var(--status-success-text)] font-medium text-xs pb-3 border-b border-[var(--border-color)]">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{APP_NAME} is already installed on this device (running in standalone mode).</span>
           </div>

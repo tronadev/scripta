@@ -24,28 +24,33 @@ export async function getPyodide(): Promise<PyodideInterface> {
   }
 
   pyodidePromise = (async () => {
-    // 1. Ensure pyodide.js script tag is in document
-    if (!window.loadPyodide) {
-      await new Promise<void>((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js';
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load Pyodide WebAssembly script from CDN'));
-        document.head.appendChild(script);
-      });
-    }
+    try {
+      // 1. Ensure pyodide.js script tag is in document
+      if (!window.loadPyodide) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js';
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Failed to load Pyodide WebAssembly script from CDN'));
+          document.head.appendChild(script);
+        });
+      }
 
-    // 2. Load and initialize Pyodide
-    if (window.loadPyodide) {
-      const pyodide = await window.loadPyodide({
-        indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/',
-      });
-      window.pyodideInstance = pyodide;
-      return pyodide;
-    }
+      // 2. Load and initialize Pyodide
+      if (window.loadPyodide) {
+        const pyodide = await window.loadPyodide({
+          indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/',
+        });
+        window.pyodideInstance = pyodide;
+        return pyodide;
+      }
 
-    throw new Error('Pyodide loader not found on window');
+      throw new Error('Pyodide loader not found on window');
+    } catch (error) {
+      pyodidePromise = null;
+      throw error;
+    }
   })();
 
   return pyodidePromise;

@@ -82,7 +82,7 @@ export const JsonModeEditor: React.FC<JsonModeEditorProps> = ({
             title="Copy JSON to clipboard"
           >
             {isCopied ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <Check className="w-3.5 h-3.5 text-[var(--status-success-text)]" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}

@@ -246,7 +246,7 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
             <button
               onClick={() => void handleForceUpdate()}
               disabled={clearing}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-red-500/40 text-red-400 hover:bg-red-500/10 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[var(--status-danger-border)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{clearing ? "Clearing..." : "Purge Cache & Reload"}</span>

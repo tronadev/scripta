@@ -92,7 +92,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 v{APP_VERSION}
               </span>
               {isStandalone && (
-                <span className="text-[10px] text-emerald-400 font-medium">
+                <span className="text-[10px] text-[var(--status-success-text)] font-medium">
                   (Installed App)
                 </span>
               )}

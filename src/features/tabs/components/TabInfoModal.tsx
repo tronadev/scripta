@@ -237,7 +237,7 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
                     </span>
                   )}
                   {tab.isLocked && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-amber-400/15 text-amber-400">
+                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
                       <Lock className="w-2.5 h-2.5" />
                       Locked
                     </span>

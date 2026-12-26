@@ -34,7 +34,7 @@ function renderMath(math: string, displayMode: boolean): string {
     });
   } catch (e) {
     const err = e instanceof Error ? e.message : String(e);
-    return `<span class="katex-error text-red-500 font-mono text-xs" title="${escapeHtml(err)}">${escapeHtml(math)}</span>`;
+    return `<span class="katex-error text-[var(--status-danger-text)] font-mono text-xs" title="${escapeHtml(err)}">${escapeHtml(math)}</span>`;
   }
 }
 
@@ -42,7 +42,10 @@ function renderMath(math: string, displayMode: boolean): string {
  * Lightweight LaTeX to HTML document compiler.
  * Supports document metadata, sections, lists, tables, images, and math equations.
  */
-export function compileLatexToHtml(latexContent: string): LatexRenderResult {
+export function compileLatexToHtml(
+  latexContent: string,
+  locale?: string,
+): LatexRenderResult {
   const errors: string[] = [];
 
   // Extract Document Metadata
@@ -61,7 +64,7 @@ export function compileLatexToHtml(latexContent: string): LatexRenderResult {
     const rawDate = dateMatch[1].trim();
     if (rawDate === "\\today") {
       const now = new Date();
-      date = now.toLocaleDateString("vi-VN", {
+      date = now.toLocaleDateString(locale, {
         year: "numeric",
         month: "long",
         day: "numeric",

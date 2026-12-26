@@ -91,9 +91,9 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
       case "json":
         return <Braces className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />;
       case "css":
-        return <Palette className="w-3.5 h-3.5 text-pink-400" />;
+        return <Palette className="w-3.5 h-3.5 text-[var(--accent-red)]" />;
       case "csv":
-        return <TableIcon className="w-3.5 h-3.5 text-emerald-500" />;
+        return <TableIcon className="w-3.5 h-3.5 text-[var(--accent)]" />;
       case "latex":
         return <Binary className="w-3.5 h-3.5 text-[var(--accent-purple)]" />;
       case "mermaid":

@@ -18,7 +18,7 @@ const tabIconThemeOptions: CardPickerOption<TabIconTheme>[] = [
     id: "vibrant",
     label: "Vibrant Brand",
     description: "Distinct official language colors",
-    icon: <Sparkles className="w-3.5 h-3.5 text-amber-400" />,
+    icon: <Sparkles className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />,
   },
   {
     id: "accent",

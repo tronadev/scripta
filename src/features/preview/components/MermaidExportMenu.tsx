@@ -80,7 +80,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
             className="w-full px-3 py-1.5 text-left flex items-center justify-between text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <FileCode className="w-3.5 h-3.5 text-purple-400" />
+              <FileCode className="w-3.5 h-3.5 text-[var(--accent-purple)]" />
               <span>SVG Vector</span>
             </div>
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -93,7 +93,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
             className="w-full px-3 py-1.5 text-left flex items-center justify-between text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>PNG Image</span>
             </div>
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -106,7 +106,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
             className="w-full px-3 py-1.5 text-left flex items-center justify-between text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
               <span>JPG Image</span>
             </div>
             <span className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -119,7 +119,7 @@ export const MermaidExportMenu: React.FC<MermaidExportMenuProps> = ({
             className="w-full px-3 py-1.5 text-left flex items-center justify-between text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--accent)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
               <span>WEBP Modern</span>
             </div>
             <span className="font-mono text-[10px] text-[var(--text-muted)]">

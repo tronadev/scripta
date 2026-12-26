@@ -65,7 +65,7 @@ const JsonNode: React.FC<JsonNodeProps> = ({
     }
     if (val === undefined) {
       return (
-        <span className="text-slate-500 font-semibold italic">undefined</span>
+        <span className="text-[var(--text-subtle)] font-semibold italic">undefined</span>
       );
     }
     switch (typeof val) {
@@ -486,12 +486,12 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           onClick={() => setViewMode("table")}
           className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
             viewMode === "table"
-              ? "bg-[var(--bg-app)] text-emerald-500 shadow-xs"
-              : "text-[var(--text-muted)] hover:text-emerald-400"
+              ? "bg-[var(--bg-app)] text-[var(--accent)] shadow-xs"
+              : "text-[var(--text-muted)] hover:text-[var(--accent)]"
           }`}
           title="Switch to Table View"
         >
-          <TableIcon className="w-3 h-3 text-emerald-500" />
+          <TableIcon className="w-3 h-3 text-[var(--accent)]" />
           <span>Table</span>
         </button>
       </div>

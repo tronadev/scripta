@@ -249,7 +249,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               activeTab.isLocked ? (
                 <Unlock className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-amber-400" />
+                <Lock className="w-3.5 h-3.5 text-[var(--status-warning-text)]" />
               )
             }
             onSelect={() => toggleLockTab(activeTab.id)}

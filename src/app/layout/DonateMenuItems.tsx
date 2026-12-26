@@ -21,7 +21,7 @@ export const DonateMenuItems: React.FC = () => {
       />
       <DropdownMenu.Item
         label="GitHub Sponsors"
-        icon={<Heart className="w-3.5 h-3.5 text-pink-500" />}
+        icon={<Heart className="w-3.5 h-3.5 text-[var(--accent-red)]" />}
         onSelect={() => openExternalLink(DONATE_LINKS.GITHUB_SPONSOR)}
       />
       <DropdownMenu.Item

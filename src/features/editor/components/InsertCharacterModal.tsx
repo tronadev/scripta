@@ -325,7 +325,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
                         >
                           <span>{item.html}</span>
                           {copiedCode === item.unicode + "-html" ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
+                            <Check className="w-3 h-3 text-[var(--status-success-text)]" />
                           ) : (
                             <Copy className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                           )}

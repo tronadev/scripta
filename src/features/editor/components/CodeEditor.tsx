@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { EditorState, Compartment, type Extension } from "@codemirror/state";
 import {
   EditorView,
@@ -44,13 +44,22 @@ interface CodeEditorProps {
   language: SupportedLanguage;
 }
 
-const languageCompartment = new Compartment();
-const themeCompartment = new Compartment();
-const fontSizeCompartment = new Compartment();
-const wrappingCompartment = new Compartment();
-const lineNumbersCompartment = new Compartment();
-const whitespaceCompartment = new Compartment();
-const editableCompartment = new Compartment();
+const subscribeSystemTheme = (callback: () => void): (() => void) => {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
+    return () => {};
+  }
+  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+};
+
+const getSystemPrefersDark = (): boolean =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-color-scheme: dark)").matches
+    : false;
 
 const languageExtensionCache = new Map<SupportedLanguage, Extension>();
 
@@ -123,6 +132,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   content,
   language,
 }) => {
+  const [compartments] = useState(() => ({
+    language: new Compartment(),
+    theme: new Compartment(),
+    fontSize: new Compartment(),
+    wrapping: new Compartment(),
+    lineNumbers: new Compartment(),
+    whitespace: new Compartment(),
+    editable: new Compartment(),
+  }));
+
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const syncContentTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
@@ -162,10 +181,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const showLineNumbers = useEditorStore((s) => s.settings.showLineNumbers);
   const showWhitespace = useEditorStore((s) => s.settings.showWhitespace);
 
+  const systemPrefersDark = useSyncExternalStore(
+    subscribeSystemTheme,
+    getSystemPrefersDark,
+    () => false,
+  );
   const isDarkMode =
-    themeMode === "dark" ||
-    (themeMode === "system" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    themeMode === "dark" || (themeMode === "system" && systemPrefersDark);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -280,7 +302,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     const startState = EditorState.create({
       doc: initialContent,
       extensions: [
-        lineNumbersCompartment.of(
+        compartments.lineNumbers.of(
           showLineNumbers
             ? [bookmarkGutter, lineNumbers(), highlightActiveLineGutter()]
             : [bookmarkGutter],
@@ -292,16 +314,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         customShortcuts,
         keymap.of([...defaultKeymap, ...historyKeymap]),
-        languageCompartment.of(languageExtensionCache.get(language) ?? []),
-        themeCompartment.of(isDarkMode ? oneDark : []),
-        fontSizeCompartment.of(baseTheme),
-        wrappingCompartment.of(lineWrapping ? EditorView.lineWrapping : []),
-        whitespaceCompartment.of(
+        compartments.language.of(languageExtensionCache.get(language) ?? []),
+        compartments.theme.of(isDarkMode ? oneDark : []),
+        compartments.fontSize.of(baseTheme),
+        compartments.wrapping.of(lineWrapping ? EditorView.lineWrapping : []),
+        compartments.whitespace.of(
           showWhitespace
             ? [highlightWhitespace(), highlightTrailingWhitespace()]
             : [],
         ),
-        editableCompartment.of(EditorView.editable.of(!isLocked)),
+        compartments.editable.of(EditorView.editable.of(!isLocked)),
         searchMarksField,
         bookmarkStateField,
         updateListener,
@@ -351,12 +373,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: editableCompartment.reconfigure(
+        effects: compartments.editable.reconfigure(
           EditorView.editable.of(!isLocked),
         ),
       });
     }
-  }, [isLocked]);
+  }, [compartments, isLocked]);
 
   // Sync external content changes (e.g. Find & Replace, external reloads, direct store updates)
   useEffect(() => {
@@ -379,29 +401,29 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     void loadLanguageExtension(language).then((ext) => {
       if (!isCancelled && viewRef.current) {
         viewRef.current.dispatch({
-          effects: languageCompartment.reconfigure(ext),
+          effects: compartments.language.reconfigure(ext),
         });
       }
     });
     return () => {
       isCancelled = true;
     };
-  }, [language]);
+  }, [compartments, language]);
 
   // Update theme dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: themeCompartment.reconfigure(isDarkMode ? oneDark : []),
+        effects: compartments.theme.reconfigure(isDarkMode ? oneDark : []),
       });
     }
-  }, [isDarkMode]);
+  }, [compartments, isDarkMode]);
 
   // Update font size dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: fontSizeCompartment.reconfigure(
+        effects: compartments.fontSize.reconfigure(
           EditorView.theme({
             "&": { height: "100%", fontSize: `${fontSize}px` },
             ".cm-scroller": { fontFamily: "var(--font-mono)" },
@@ -411,44 +433,44 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         ),
       });
     }
-  }, [fontSize]);
+  }, [compartments, fontSize]);
 
   // Update line wrapping dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: wrappingCompartment.reconfigure(
+        effects: compartments.wrapping.reconfigure(
           lineWrapping ? EditorView.lineWrapping : [],
         ),
       });
     }
-  }, [lineWrapping]);
+  }, [compartments, lineWrapping]);
 
   // Update line numbers dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: lineNumbersCompartment.reconfigure(
+        effects: compartments.lineNumbers.reconfigure(
           showLineNumbers
             ? [bookmarkGutter, lineNumbers(), highlightActiveLineGutter()]
             : [bookmarkGutter],
         ),
       });
     }
-  }, [showLineNumbers]);
+  }, [compartments, showLineNumbers]);
 
   // Update whitespace highlighting dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
-        effects: whitespaceCompartment.reconfigure(
+        effects: compartments.whitespace.reconfigure(
           showWhitespace
             ? [highlightWhitespace(), highlightTrailingWhitespace()]
             : [],
         ),
       });
     }
-  }, [showWhitespace]);
+  }, [compartments, showWhitespace]);
 
   return (
     <div

@@ -552,7 +552,15 @@ class WorkspaceFolderService {
     const handle = await loadFolderHandle(workspaceId);
     if (!handle) return null;
     try {
-      const perm = await (handle as any).queryPermission({ mode: "readwrite" });
+      const permissionHandle = handle as FileSystemDirectoryHandle & {
+        queryPermission?: (descriptor: {
+          mode: "read" | "readwrite";
+        }) => Promise<PermissionState>;
+      };
+      if (typeof permissionHandle.queryPermission !== "function") {
+        return true;
+      }
+      const perm = await permissionHandle.queryPermission({ mode: "readwrite" });
       return perm === "granted";
     } catch {
       return false;

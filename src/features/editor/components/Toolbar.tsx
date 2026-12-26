@@ -361,7 +361,7 @@ export const Toolbar: React.FC = () => {
             onClick={() => toggleLockTab(activeTab.id)}
             className={`toolbar-btn hidden md:flex ${
               activeTab.isLocked
-                ? "bg-amber-400/15 text-amber-400 border border-amber-400/30"
+                ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)] border border-[var(--status-warning-border)]"
                 : ""
             }`}
             title={
@@ -371,9 +371,9 @@ export const Toolbar: React.FC = () => {
             }
           >
             {activeTab.isLocked ? (
-              <Lock className="w-4 h-4 text-amber-400" />
+              <Lock className="w-4 h-4 text-[var(--status-warning-text)]" />
             ) : (
-              <Unlock className="w-4 h-4 text-[var(--text-muted)] hover:text-amber-400" />
+              <Unlock className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--status-warning-text)]" />
             )}
           </button>
         )}
@@ -470,7 +470,7 @@ export const Toolbar: React.FC = () => {
                 title="Share Document or App"
               >
                 {shareFeedback ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <Check className="w-4 h-4 text-[var(--status-success-text)]" />
                 ) : (
                   <Share2 className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--accent)]" />
                 )}
@@ -539,7 +539,7 @@ export const Toolbar: React.FC = () => {
                 <DropdownMenu.Item
                   icon={
                     activeTab.isLocked ? (
-                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <Lock className="w-3.5 h-3.5 text-[var(--status-warning-text)]" />
                     ) : (
                       <Unlock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                     )

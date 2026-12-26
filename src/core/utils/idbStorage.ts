@@ -329,7 +329,8 @@ export async function loadCloudAuth<T>(key: string): Promise<T | null> {
       return JSON.parse(decryptedJson) as T;
     }
 
-    return null;
+    // Fallback: record was saved unencrypted when Web Crypto was unavailable
+    return rawResult as T;
   } catch (error) {
     console.warn(`Failed to load or decrypt cloud auth for "${key}" from IndexedDB`, error);
     return null;

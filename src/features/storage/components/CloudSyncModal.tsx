@@ -446,7 +446,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     {((selectedProvider === "dropbox" && isDropboxConnected) ||
                       (selectedProvider === "github" && isGitHubConnected)) && (
                       <span
-                        className="w-2 h-2 rounded-full bg-emerald-500"
+                        className="w-2 h-2 rounded-full bg-[var(--accent)]"
                         title="Connected"
                       />
                     )}
@@ -459,7 +459,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     <div className="flex items-center justify-between w-full">
                       <span>Dropbox</span>
                       {isDropboxConnected && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 ml-2" />
+                        <span className="w-2 h-2 rounded-full bg-[var(--accent)] ml-2" />
                       )}
                     </div>
                   }
@@ -471,7 +471,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     <div className="flex items-center justify-between w-full">
                       <span>GitHub</span>
                       {isGitHubConnected && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 ml-2" />
+                        <span className="w-2 h-2 rounded-full bg-[var(--accent)] ml-2" />
                       )}
                     </div>
                   }
@@ -797,9 +797,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="shrink-0">
                             {file.isEncrypted ? (
-                              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                              <ShieldCheck className="w-4 h-4 text-[var(--status-success-text)]" />
                             ) : (
-                              <Cloud className="w-4 h-4 text-blue-400" />
+                              <Cloud className="w-4 h-4 text-[var(--accent-blue)]" />
                             )}
                           </div>
                           <div className="min-w-0">

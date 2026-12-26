@@ -10,8 +10,10 @@ import { useEditorStore } from "../../tabs/store";
 import { useScriptStore } from "../store/scriptStore";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { FunctionService } from "../services/functionService";
-import { SampleDataRunner } from "./common/SampleDataRunner";
 import { JsonModeEditor } from "./common/JsonModeEditor";
+import { FunctionInfoTab } from "./function-editor/FunctionInfoTab";
+import { FunctionCodeTab } from "./function-editor/FunctionCodeTab";
+import { FunctionMetadataTab } from "./function-editor/FunctionMetadataTab";
 
 interface FunctionEditorProps {
   func?: ScriptFunction;
@@ -467,460 +469,50 @@ return '';
       </div>
 
       {/* Tab 1: Info & Input */}
-      <div
-        style={{
-          display: editorTab === "info" ? "flex" : "none",
-          flexDirection: "column",
-          gap: "12px",
-          flex: 1,
-          overflowY: "auto",
-          paddingRight: "4px",
-        }}
-      >
-        <div>
-          <label
-            style={{
-              display: "block",
-              fontSize: "11px",
-              color: "var(--text-muted)",
-              marginBottom: "4px",
-            }}
-          >
-            Function Name *
-          </label>
-          <input
-            type="text"
-            required
-            disabled={isViewOnly}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "7px 10px",
-              backgroundColor: "var(--bg-editor)",
-              border: "1px solid var(--border-color)",
-              color: "var(--text-main)",
-              borderRadius: "4px",
-              fontSize: "13px",
-            }}
-            placeholder="e.g. reverseString, formatSlug"
-          />
-        </div>
-
-        <div>
-          <label
-            style={{
-              display: "block",
-              fontSize: "11px",
-              color: "var(--text-muted)",
-              marginBottom: "4px",
-            }}
-          >
-            Description
-          </label>
-          <textarea
-            rows={2}
-            disabled={isViewOnly}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "6px 10px",
-              backgroundColor: "var(--bg-editor)",
-              border: "1px solid var(--border-color)",
-              color: "var(--text-main)",
-              borderRadius: "4px",
-              fontSize: "12px",
-              resize: "vertical",
-            }}
-            placeholder="Brief summary of function behavior"
-          />
-        </div>
-
-        {/* Input Parameters Section */}
-        <div
-          style={{
-            border: "1px solid var(--border-color)",
-            borderRadius: "6px",
-            padding: "12px",
-            backgroundColor: "var(--bg-surface)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "8px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "var(--text-main)",
-                }}
-              >
-                Input Parameters ({paramDefs.length})
-              </div>
-              <div style={{ fontSize: "10px", color: "var(--text-muted)" }}>
-                Define parameter names and descriptions for this helper
-                function.
-              </div>
-            </div>
-
-            {!isViewOnly && (
-              <button
-                type="button"
-                onClick={handleAddParam}
-                style={{
-                  padding: "3px 8px",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  backgroundColor: "var(--accent)",
-                  border: "none",
-                  color: "var(--text-on-accent)",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                }}
-              >
-                + Add Parameter
-              </button>
-            )}
-          </div>
-
-          {paramDefs.length === 0 ? (
-            <div
-              style={{
-                textAlign: "center",
-                color: "var(--text-muted)",
-                fontSize: "11px",
-                padding: "16px 0",
-              }}
-            >
-              No parameters configured. Click &quot;+ Add Parameter&quot; to
-              define arguments (e.g. str, delimiter).
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "8px",
-                maxHeight: "220px",
-                overflowY: "auto",
-              }}
-            >
-              {paramDefs.map((param, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1.2fr 2fr auto",
-                    gap: "8px",
-                    alignItems: "center",
-                    padding: "8px",
-                    backgroundColor: "var(--bg-editor)",
-                    borderRadius: "4px",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <input
-                    type="text"
-                    disabled={isViewOnly}
-                    placeholder="Parameter name"
-                    value={param.name}
-                    onChange={(e) =>
-                      handleUpdateParam(idx, { name: e.target.value })
-                    }
-                    style={{
-                      padding: "5px 8px",
-                      fontSize: "12px",
-                      fontFamily: "var(--font-mono, monospace)",
-                      backgroundColor: "var(--bg-surface)",
-                      border: "1px solid var(--border-color)",
-                      color: "var(--text-main)",
-                      borderRadius: "3px",
-                    }}
-                  />
-                  <input
-                    type="text"
-                    disabled={isViewOnly}
-                    placeholder="Description (e.g. Input string to format)"
-                    value={param.description || ""}
-                    onChange={(e) =>
-                      handleUpdateParam(idx, { description: e.target.value })
-                    }
-                    style={{
-                      padding: "5px 8px",
-                      fontSize: "12px",
-                      backgroundColor: "var(--bg-surface)",
-                      border: "1px solid var(--border-color)",
-                      color: "var(--text-main)",
-                      borderRadius: "3px",
-                    }}
-                  />
-                  {!isViewOnly && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveParam(idx)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: "var(--accent-red)",
-                        cursor: "pointer",
-                        fontSize: "14px",
-                        padding: "4px",
-                      }}
-                      title="Remove Parameter"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <FunctionInfoTab
+        isActive={editorTab === "info"}
+        isViewOnly={isViewOnly}
+        name={name}
+        description={description}
+        paramDefs={paramDefs}
+        onChangeName={setName}
+        onChangeDescription={setDescription}
+        onAddParam={handleAddParam}
+        onUpdateParam={handleUpdateParam}
+        onRemoveParam={handleRemoveParam}
+      />
 
       {/* Tab 2: Script Code */}
-      <div
-        style={{
-          display: editorTab === "script" ? "flex" : "none",
-          flexDirection: "column",
-          gap: "8px",
-          flex: 1,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <label style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-            Function Body (Async/Sync): <code>return &lt;result&gt;;</code>
-          </label>
-
-          {/* Action Button: Insert Variable */}
-          <div style={{ position: "relative" }}>
-            <button
-              type="button"
-              disabled={isViewOnly}
-              onClick={() => setIsVarMenuOpen(!isVarMenuOpen)}
-              style={{
-                padding: "3px 10px",
-                fontSize: "11px",
-                cursor: isViewOnly ? "default" : "pointer",
-                backgroundColor: "var(--bg-surface)",
-                border: "1px solid var(--border-color)",
-                color: "var(--accent-blue)",
-                fontWeight: 600,
-                borderRadius: "4px",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-                opacity: isViewOnly ? 0.5 : 1,
-              }}
-            >
-              <span>+ Insert Variable</span>
-              <span style={{ fontSize: "9px" }}>▼</span>
-            </button>
-
-            {isVarMenuOpen && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: "100%",
-                  right: 0,
-                  marginTop: "4px",
-                  width: "200px",
-                  maxHeight: "180px",
-                  overflowY: "auto",
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px solid var(--border-color)",
-                  borderRadius: "6px",
-                  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.4)",
-                  zIndex: 200,
-                  padding: "4px",
-                }}
-              >
-                <div
-                  style={{
-                    padding: "4px 8px",
-                    fontSize: "10px",
-                    fontWeight: 600,
-                    color: "var(--text-muted)",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Parameters
-                </div>
-                {paramDefs.length === 0 ? (
-                  <div
-                    style={{
-                      padding: "8px",
-                      fontSize: "11px",
-                      color: "var(--text-muted)",
-                      textAlign: "center",
-                    }}
-                  >
-                    No parameters defined
-                  </div>
-                ) : (
-                  paramDefs.map((p, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleInsertVariable(p.name)}
-                      style={{
-                        width: "100%",
-                        textAlign: "left",
-                        padding: "5px 8px",
-                        fontSize: "11px",
-                        fontFamily: "var(--font-mono, monospace)",
-                        backgroundColor: "transparent",
-                        border: "none",
-                        color: "var(--text-main)",
-                        borderRadius: "4px",
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor =
-                          "var(--bg-editor)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "transparent";
-                      }}
-                    >
-                      {p.name}
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div
-          ref={editorContainerRef}
-          style={{
-            flex: 1,
-            border: "1px solid var(--border-color)",
-            borderRadius: "4px",
-            overflow: "hidden",
-          }}
-        />
-      </div>
+      <FunctionCodeTab
+        isActive={editorTab === "script"}
+        isViewOnly={isViewOnly}
+        editorContainerRef={editorContainerRef}
+        paramDefs={paramDefs}
+        isVarMenuOpen={isVarMenuOpen}
+        onToggleVarMenu={() => setIsVarMenuOpen(!isVarMenuOpen)}
+        onInsertVariable={handleInsertVariable}
+      />
 
       {/* Tab 3: Metadata & Live Testing */}
-      <div
-        style={{
-          display: editorTab === "metadata" ? "flex" : "none",
-          flexDirection: "column",
-          gap: "10px",
-          flex: 1,
-          overflow: "hidden",
+      <FunctionMetadataTab
+        isActive={editorTab === "metadata"}
+        isViewOnly={isViewOnly}
+        version={version}
+        author={author}
+        sampleInput={sampleInput}
+        sampleOutput={sampleOutput}
+        isRunningTest={isRunningTest}
+        isVerified={lastExecutedSuccess && Boolean(sampleOutput)}
+        testError={testError}
+        onChangeVersion={setVersion}
+        onChangeAuthor={setAuthor}
+        onChangeSampleInput={(val) => {
+          setSampleInput(val);
+          setLastExecutedSuccess(false);
         }}
-      >
-        {/* Version & Author row */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 2fr",
-            gap: "10px",
-          }}
-        >
-          <div>
-            <label
-              style={{
-                display: "block",
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                marginBottom: "4px",
-              }}
-            >
-              Version
-            </label>
-            <input
-              type="text"
-              disabled={isViewOnly}
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                backgroundColor: "var(--bg-editor)",
-                border: "1px solid var(--border-color)",
-                color: "var(--text-main)",
-                borderRadius: "4px",
-                fontSize: "12px",
-              }}
-              placeholder="1.0.0"
-            />
-          </div>
-          <div>
-            <label
-              style={{
-                display: "block",
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                marginBottom: "4px",
-              }}
-            >
-              Author
-            </label>
-            <input
-              type="text"
-              disabled={isViewOnly}
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "6px 8px",
-                backgroundColor: "var(--bg-editor)",
-                border: "1px solid var(--border-color)",
-                color: "var(--text-main)",
-                borderRadius: "4px",
-                fontSize: "12px",
-              }}
-              placeholder="e.g. Trong / Contributor"
-            />
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div
-          style={{
-            height: "1px",
-            backgroundColor: "var(--border-color)",
-            margin: "2px 0",
-          }}
-        />
-
-        {/* Real Sample Input & Verified Sample Output - via SampleDataRunner */}
-        <SampleDataRunner
-          sampleInput={sampleInput}
-          onChangeSampleInput={(val) => {
-            setSampleInput(val);
-            setLastExecutedSuccess(false);
-          }}
-          sampleOutput={sampleOutput}
-          onGenerate={handleGenerateTemplate}
-          onRun={handleRunTest}
-          isRunning={isRunningTest}
-          isVerified={lastExecutedSuccess && Boolean(sampleOutput)}
-          error={testError}
-          readOnly={isViewOnly}
-          inputPlaceholder='["example text", "-"]'
-        />
-      </div>
+        onGenerateTemplate={handleGenerateTemplate}
+        onRunTest={handleRunTest}
+      />
 
       {/* Tab 4: JSON Mode - via JsonModeEditor */}
       <div

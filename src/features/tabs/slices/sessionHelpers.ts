@@ -1,32 +1,6 @@
-import type {
-  EditorSettings,
-  FileTab,
-  TabGroup,
-} from "../../../core/types/file.types";
+import type { FileTab, TabGroup } from "../../../core/types/file.types";
 import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
-import { saveSessionTabs, saveSettings } from "../../../core/utils/idbStorage";
-
-export const DEFAULT_SETTINGS: EditorSettings = {
-  theme: "dark",
-  fontSize: 14,
-  tabSize: 2,
-  lineWrapping: true,
-  minimap: false,
-  autoSave: false,
-  previewWidthRatio: 0.5,
-  tabBarPosition: "top",
-  showToolbar: true,
-  showStatusBar: true,
-  showTabBar: true,
-  showLineNumbers: true,
-  showWhitespace: false,
-  autoCheckUpdates: true,
-  checkUpdateInterval: 3,
-  mermaidTheme: "auto",
-  tabIconTheme: "vibrant",
-  jsonTheme: "default",
-  previewPerfPreset: "balanced",
-};
+import { saveSessionTabs } from "../../../core/utils/idbStorage";
 
 export function createInitialTab(name = "welcome.md"): FileTab {
   const initialContent = name === "welcome.md" ? WELCOME_MD_CONTENT : "";
@@ -43,14 +17,6 @@ export function createInitialTab(name = "welcome.md"): FileTab {
     previewType: "markdown",
     cursorPos: { line: 1, col: 1, selectedChars: 0 },
   };
-}
-
-let saveSettingsTimeout: ReturnType<typeof setTimeout> | null = null;
-export function debouncedSaveSettings(settings: EditorSettings): void {
-  if (saveSettingsTimeout) clearTimeout(saveSettingsTimeout);
-  saveSettingsTimeout = setTimeout(() => {
-    void saveSettings(settings);
-  }, 500);
 }
 
 type SessionPersistListener = () => void;

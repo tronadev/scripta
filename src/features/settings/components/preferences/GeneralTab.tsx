@@ -6,7 +6,7 @@ import {
   CardPicker,
 } from "../../../../shared/components/CardPicker";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
-import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../store/settingsStore";
 import { THEME_OPTIONS, setThemeMode } from "../../services/themeService";
 
 interface GeneralTabProps {
@@ -33,8 +33,8 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   onOpenUpdateModal,
   onClosePreferences,
 }) => {
-  const settings = useEditorStore((s) => s.settings);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   return (
     <div className="space-y-6 animate-fade-in">

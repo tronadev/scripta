@@ -17,6 +17,7 @@ import {
   Ungroup,
 } from "lucide-react";
 import { useEditorStore } from "../store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import type { FileTab, TabBarPosition } from "../../../core/types/file.types";
@@ -48,8 +49,8 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const closeAllTabsWithPrompt = useEditorStore(
     (s) => s.closeAllTabsWithPrompt,
   );
-  const tabBarPosition = useEditorStore((s) => s.settings.tabBarPosition);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const tabBarPosition = useSettingsStore((s) => s.settings.tabBarPosition);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const tabGroups = useEditorStore((s) => s.tabGroups);
   const createTabGroup = useEditorStore((s) => s.createTabGroup);
   const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);

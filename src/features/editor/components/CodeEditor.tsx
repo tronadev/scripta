@@ -25,6 +25,7 @@ import { oneDark } from "@codemirror/theme-one-dark";
 
 import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorView } from "../context/useEditorView";
 import { createCodeMirrorBridge } from "../bridge/codeMirrorBridge";
 import {
@@ -117,11 +118,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const updateCursorPos = useEditorStore((s) => s.updateCursorPos);
   const updateTabBookmarks = useEditorStore((s) => s.updateTabBookmarks);
 
-  const themeMode = useEditorStore((s) => s.settings.theme);
-  const fontSize = useEditorStore((s) => s.settings.fontSize);
-  const lineWrapping = useEditorStore((s) => s.settings.lineWrapping);
-  const showLineNumbers = useEditorStore((s) => s.settings.showLineNumbers);
-  const showWhitespace = useEditorStore((s) => s.settings.showWhitespace);
+  const themeMode = useSettingsStore((s) => s.settings.theme);
+  const fontSize = useSettingsStore((s) => s.settings.fontSize);
+  const lineWrapping = useSettingsStore((s) => s.settings.lineWrapping);
+  const showLineNumbers = useSettingsStore((s) => s.settings.showLineNumbers);
+  const showWhitespace = useSettingsStore((s) => s.settings.showWhitespace);
 
   const systemPrefersDark = useSyncExternalStore(
     subscribeSystemTheme,

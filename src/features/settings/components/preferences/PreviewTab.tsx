@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../store/settingsStore";
 import type {
   MermaidTheme,
   JsonTheme,
@@ -103,8 +103,8 @@ const jsonThemeOptions: CardPickerOption<JsonTheme>[] = [
 ];
 
 export const PreviewTab: React.FC = () => {
-  const settings = useEditorStore((s) => s.settings);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const appTheme = settings.theme;
   const currentMermaidTheme = settings.mermaidTheme || "auto";
   const currentJsonTheme = settings.jsonTheme || "default";

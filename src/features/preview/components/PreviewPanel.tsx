@@ -16,6 +16,7 @@ import {
   Binary,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { checkPreviewThreshold } from "../../../core/constants/previewLimits";
 import { PreviewThresholdFallback } from "./PreviewThresholdFallback";
 import { printLiveElement } from "../../../core/utils/printUtils";
@@ -29,7 +30,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
   const [printHandler, setPrintHandler] = useState<(() => void) | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const previewMode = useEditorStore((s) => s.previewMode);
-  const settings = useEditorStore((s) => s.settings);
+  const settings = useSettingsStore((s) => s.settings);
   const bypassedPreviewTabIds = useEditorStore((s) => s.bypassedPreviewTabIds);
   const bypassPreviewThreshold = useEditorStore(
     (s) => s.bypassPreviewThreshold,

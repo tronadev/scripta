@@ -34,6 +34,7 @@ import {
   FolderGit2,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { WorkspaceMenuItems } from "../../workspace/components/WorkspaceMenuItems";
 import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/WorkspaceFolderSyncMenuItems";
@@ -104,12 +105,12 @@ export const Toolbar: React.FC = () => {
   const saveCurrentTabAs = useEditorStore((s) => s.saveCurrentTabAs);
   const toggleLockTab = useEditorStore((s) => s.toggleLockTab);
   const toggleSearch = useEditorStore((s) => s.toggleSearch);
-  const setFontSize = useEditorStore((s) => s.setFontSize);
+  const setFontSize = useSettingsStore((s) => s.setFontSize);
   const previewMode = useEditorStore((s) => s.previewMode);
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
-  const theme = useEditorStore((s) => s.settings.theme);
-  const lineWrapping = useEditorStore((s) => s.settings.lineWrapping);
-  const toggleLineWrapping = useEditorStore((s) => s.toggleLineWrapping);
+  const theme = useSettingsStore((s) => s.settings.theme);
+  const lineWrapping = useSettingsStore((s) => s.settings.lineWrapping);
+  const toggleLineWrapping = useSettingsStore((s) => s.toggleLineWrapping);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
 

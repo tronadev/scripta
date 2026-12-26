@@ -1,5 +1,5 @@
 import { APP_VERSION } from "../../../core/constants/app";
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../store/settingsStore";
 
 export interface RemoteVersionInfo {
   version: string;
@@ -148,7 +148,7 @@ export async function forceClearCacheAndReload(): Promise<void> {
  * based on user settings and last check timestamp (fixed 3 hours interval).
  */
 export function shouldPerformAutoCheck(): boolean {
-  const settings = useEditorStore.getState().settings;
+  const settings = useSettingsStore.getState().settings;
   if (settings.autoCheckUpdates === false) return false;
 
   const intervalHours = 3; // Fixed 3-hour interval

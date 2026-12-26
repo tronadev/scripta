@@ -8,7 +8,7 @@ import {
   Eye,
   HardDrive,
 } from "lucide-react";
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../store/settingsStore";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import {
@@ -44,7 +44,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
   onOpenUpdateModal,
   initialCategory,
 }) => {
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>(
     initialCategory || "general",
   );

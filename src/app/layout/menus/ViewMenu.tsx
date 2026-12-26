@@ -12,6 +12,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useEditorStore } from "../../../features/tabs/store";
+import { useSettingsStore } from "../../../features/settings/store/settingsStore";
 import { ThemeMenuItems } from "../../../features/settings/components/ThemeMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useFullscreen } from "../../../shared/hooks/useFullscreen";
@@ -28,14 +29,14 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
 }) => {
   const previewMode = useEditorStore((s) => s.previewMode);
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
-  const settings = useEditorStore((s) => s.settings);
-  const setFontSize = useEditorStore((s) => s.setFontSize);
-  const resetFontSize = useEditorStore((s) => s.resetFontSize);
-  const toggleToolbar = useEditorStore((s) => s.toggleToolbar);
-  const toggleStatusBar = useEditorStore((s) => s.toggleStatusBar);
-  const toggleTabBar = useEditorStore((s) => s.toggleTabBar);
-  const toggleLineNumbers = useEditorStore((s) => s.toggleLineNumbers);
-  const toggleWhitespace = useEditorStore((s) => s.toggleWhitespace);
+  const settings = useSettingsStore((s) => s.settings);
+  const setFontSize = useSettingsStore((s) => s.setFontSize);
+  const resetFontSize = useSettingsStore((s) => s.resetFontSize);
+  const toggleToolbar = useSettingsStore((s) => s.toggleToolbar);
+  const toggleStatusBar = useSettingsStore((s) => s.toggleStatusBar);
+  const toggleTabBar = useSettingsStore((s) => s.toggleTabBar);
+  const toggleLineNumbers = useSettingsStore((s) => s.toggleLineNumbers);
+  const toggleWhitespace = useSettingsStore((s) => s.toggleWhitespace);
   const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   return (

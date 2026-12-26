@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { commandBus } from "../../core/commands/commandBus";
 import { useEditorStore } from "../../features/tabs/store";
+import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { workspaceFolderService } from "../../features/workspace/services/workspaceFolderService";
 import { tabLifecycleCoordinator } from "../coordinators/tabLifecycleCoordinator";
@@ -98,20 +99,21 @@ export function useAppCommands(
         useEditorStore.getState().setPreviewMode("editor-only"),
       "view.previewOnly": () =>
         useEditorStore.getState().setPreviewMode("preview-only"),
-      "view.toggleToolbar": () => useEditorStore.getState().toggleToolbar(),
-      "view.toggleStatusBar": () => useEditorStore.getState().toggleStatusBar(),
-      "view.toggleTabBar": () => useEditorStore.getState().toggleTabBar(),
+      "view.toggleToolbar": () => useSettingsStore.getState().toggleToolbar(),
+      "view.toggleStatusBar": () =>
+        useSettingsStore.getState().toggleStatusBar(),
+      "view.toggleTabBar": () => useSettingsStore.getState().toggleTabBar(),
       "view.toggleLineNumbers": () =>
-        useEditorStore.getState().toggleLineNumbers(),
+        useSettingsStore.getState().toggleLineNumbers(),
       "view.toggleWhitespace": () =>
-        useEditorStore.getState().toggleWhitespace(),
+        useSettingsStore.getState().toggleWhitespace(),
       "view.toggleWordWrap": () =>
-        useEditorStore.getState().toggleLineWrapping(),
+        useSettingsStore.getState().toggleLineWrapping(),
       "view.foldAll": () => editorCmds.foldAll(),
       "view.unfoldAll": () => editorCmds.unfoldAll(),
-      "view.zoomIn": () => useEditorStore.getState().setFontSize(2),
-      "view.zoomOut": () => useEditorStore.getState().setFontSize(-2),
-      "view.zoomReset": () => useEditorStore.getState().resetFontSize(),
+      "view.zoomIn": () => useSettingsStore.getState().setFontSize(2),
+      "view.zoomOut": () => useSettingsStore.getState().setFontSize(-2),
+      "view.zoomReset": () => useSettingsStore.getState().resetFontSize(),
       "view.fullScreen": () => {
         if (!document.fullscreenElement) {
           void document.documentElement.requestFullscreen();

@@ -1,11 +1,11 @@
 import React from "react";
-import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../store/settingsStore";
 import { SliderControl } from "../../../../shared/components/SliderControl";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
 
 export const EditorTab: React.FC = () => {
-  const settings = useEditorStore((s) => s.settings);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   return (
     <div className="space-y-5 animate-fade-in">

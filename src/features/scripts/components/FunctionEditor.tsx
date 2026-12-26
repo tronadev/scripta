@@ -6,7 +6,7 @@ import type {
   ScriptFunction,
   ScriptFunctionParamDef,
 } from "../types/script.types";
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useScriptStore } from "../store/scriptStore";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { FunctionService } from "../services/functionService";
@@ -68,7 +68,7 @@ export const FunctionEditor: React.FC<FunctionEditorProps> = ({
   // Variable Menu in Script Code Tab
   const [isVarMenuOpen, setIsVarMenuOpen] = useState(false);
 
-  const themeMode = useEditorStore((state) => state.settings.theme);
+  const themeMode = useSettingsStore((state) => state.settings.theme);
   const saveFunction = useScriptStore((state) => state.saveFunction);
   const defaultCode = `// Function body: write logic returning the processed result
 // e.g.: return text.trim().toLowerCase();

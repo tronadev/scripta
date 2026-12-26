@@ -1,6 +1,6 @@
 import React from "react";
 import { Sparkles, Check, CircleDot, Palette } from "lucide-react";
-import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../store/settingsStore";
 import type { TabBarPosition, TabIconTheme } from "../../../../core/types/file.types";
 import { CardPicker, type CardPickerOption } from "../../../../shared/components/CardPicker";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
@@ -41,8 +41,8 @@ const tabIconThemeOptions: CardPickerOption<TabIconTheme>[] = [
 ];
 
 export const LayoutTab: React.FC = () => {
-  const settings = useEditorStore((s) => s.settings);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   return (
     <div className="space-y-5 animate-fade-in">

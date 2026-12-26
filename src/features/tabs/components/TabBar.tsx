@@ -15,6 +15,7 @@ import {
 } from "@dnd-kit/sortable";
 import { Plus, PanelLeft } from "lucide-react";
 import { useEditorStore } from "../store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
 import { dialog } from "../../../shared/dialog/dialogStore";
@@ -54,10 +55,10 @@ export const TabBar: React.FC<TabBarProps> = ({
   const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);
   const createTab = useEditorStore((s) => s.createTab);
   const reorderTabs = useEditorStore((s) => s.reorderTabs);
-  const tabIconTheme = useEditorStore(
+  const tabIconTheme = useSettingsStore(
     (s) => s.settings.tabIconTheme || "vibrant",
   );
-  const tabBarPosition = useEditorStore((s) => s.settings.tabBarPosition);
+  const tabBarPosition = useSettingsStore((s) => s.settings.tabBarPosition);
 
   // Context Menu state
   const [contextMenu, setContextMenu] = useState<{

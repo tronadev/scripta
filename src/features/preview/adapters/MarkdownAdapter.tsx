@@ -4,7 +4,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { FileText } from "lucide-react";
 import { createRoot } from "react-dom/client";
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { applyMermaidTheme } from "../services/mermaidExportService";
 import { MermaidExportMenu } from "../components/MermaidExportMenu";
 import { EmptyState } from "../../../shared/components/EmptyState";
@@ -14,8 +14,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
   const [renderedHtml, setRenderedHtml] = useState<string>("");
   const [hasRenderError, setHasRenderError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const mermaidTheme = useEditorStore((s) => s.settings.mermaidTheme);
-  const appTheme = useEditorStore((s) => s.settings.theme);
+  const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme);
+  const appTheme = useSettingsStore((s) => s.settings.theme);
 
   useEffect(() => {
     let isCancelled = false;

@@ -9,6 +9,7 @@ import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
 import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
+import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { workspaceCoordinator } from "./app/coordinators/workspaceCoordinator";
 import { initSystemThemeListener } from "./features/settings/services/themeService";
 import {
@@ -113,9 +114,9 @@ export const App: React.FC = () => {
   if (isSearching && !hasOpenedSearch) {
     setHasOpenedSearch(true);
   }
-  const settings = useEditorStore((s) => s.settings);
+  const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
-  const setPreviewRatio = useEditorStore((s) => s.setPreviewRatio);
+  const setPreviewRatio = useSettingsStore((s) => s.setPreviewRatio);
 
   // External file watcher state & actions
   const externalAlert = useEditorStore((s) => s.externalAlert);

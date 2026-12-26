@@ -12,6 +12,7 @@ import type {
 } from "../types/script.types";
 import { useScriptStore } from "../store/scriptStore";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { JsonModeEditor } from "./common/JsonModeEditor";
 import { ScriptService } from "../services/scriptService";
@@ -133,7 +134,7 @@ export const ScriptEditor: React.FC<ScriptEditorProps> = ({
 
   const allStandaloneFunctions = useScriptStore((state) => state.functions);
   const allWorkspaceScripts = useScriptStore((state) => state.scripts);
-  const themeMode = useEditorStore((state) => state.settings.theme);
+  const themeMode = useSettingsStore((state) => state.settings.theme);
   const tabs = useEditorStore((state) => state.tabs);
   const activeTabId = useEditorStore((state) => state.activeTabId);
 

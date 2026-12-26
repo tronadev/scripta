@@ -3,6 +3,7 @@ import type { PreviewAdapterProps } from "./types";
 import type { MermaidTheme } from "../../../core/types/file.types";
 import { Copy, Check, Workflow } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { applyMermaidTheme } from "../services/mermaidExportService";
 import { MermaidExportMenu } from "../components/MermaidExportMenu";
 import { PreviewZoomControls } from "../components/PreviewZoomControls";
@@ -67,9 +68,9 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef<number>(1);
 
-  const mermaidTheme = useEditorStore((s) => s.settings.mermaidTheme) ?? "auto";
-  const appTheme = useEditorStore((s) => s.settings.theme);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
+  const appTheme = useSettingsStore((s) => s.settings.theme);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
 
   const rawContent = tab.content || "";

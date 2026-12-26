@@ -18,6 +18,7 @@ import {
   type JsonThemeColors,
 } from "../../../core/constants/jsonThemes";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { analyzeJsonForTables } from "../services/jsonTableUtils";
 import { DataTable } from "../components/DataTable";
 import { DataTableHeaderActions } from "../components/DataTableHeaderActions";
@@ -218,7 +219,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
 }) => {
-  const jsonTheme = useEditorStore((s) => s.settings.jsonTheme || "default");
+  const jsonTheme = useSettingsStore((s) => s.settings.jsonTheme || "default");
   const themeColors = JSON_THEMES[jsonTheme] || JSON_THEMES.default;
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
 

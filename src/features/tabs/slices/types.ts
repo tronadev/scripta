@@ -2,8 +2,6 @@ import type { StateCreator } from "zustand";
 import type {
   FileTab,
   PreviewMode,
-  ThemeMode,
-  EditorSettings,
   CursorPosition,
   SupportedLanguage,
   RecentFileEntry,
@@ -101,7 +99,6 @@ export interface ExternalWatcherSlice {
 export interface SettingsViewSlice {
   previewMode: PreviewMode;
   isSearching: boolean;
-  settings: EditorSettings;
   bypassedPreviewTabIds: string[];
 
   initStore: () => Promise<void>;
@@ -109,18 +106,6 @@ export interface SettingsViewSlice {
   resetBypassedPreviewThreshold: (tabId?: string) => void;
   setPreviewMode: (mode: PreviewMode) => void;
   toggleSearch: (show?: boolean) => void;
-
-  setTheme: (theme: ThemeMode) => void;
-  setFontSize: (delta: number) => void;
-  resetFontSize: () => void;
-  setPreviewRatio: (ratio: number) => void;
-  updateSettings: (partial: Partial<EditorSettings>) => void;
-  toggleToolbar: () => void;
-  toggleStatusBar: () => void;
-  toggleTabBar: () => void;
-  toggleLineWrapping: () => void;
-  toggleLineNumbers: () => void;
-  toggleWhitespace: () => void;
 }
 
 export type EditorState = TabsSlice &

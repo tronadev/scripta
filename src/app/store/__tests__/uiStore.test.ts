@@ -12,9 +12,9 @@ describe("useUiStore", () => {
   });
 
   it("opens, toggles, and closes modals with preferences category", () => {
-    useUiStore.getState().openModal("preferences", { category: "preview" });
+    useUiStore.getState().openModal("preferences", { category: "performance" });
     expect(useUiStore.getState().openModals.preferences).toBe(true);
-    expect(useUiStore.getState().preferencesCategory).toBe("preview");
+    expect(useUiStore.getState().preferencesCategory).toBe("performance");
 
     useUiStore.getState().closeModal("preferences");
     expect(useUiStore.getState().openModals.preferences).toBe(false);

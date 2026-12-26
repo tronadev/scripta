@@ -5,7 +5,9 @@ import {
   Type,
   RotateCcw,
   Settings,
-  Eye,
+  Workflow,
+  Braces,
+  Gauge,
   HardDrive,
 } from "lucide-react";
 import { useSettingsStore } from "../store/settingsStore";
@@ -18,16 +20,20 @@ import {
 import {
   GeneralTab,
   LayoutTab,
-  PreviewTab,
   EditorTab,
+  MermaidTab,
+  JsonTab,
+  PerformanceTab,
   ResourcesTab,
 } from "./preferences";
 
 export type SettingsCategory =
   | "general"
   | "layout"
-  | "preview"
   | "editor"
+  | "mermaid"
+  | "json"
+  | "performance"
   | "resources";
 
 interface PreferencesModalProps {
@@ -79,6 +85,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       showToolbar: true,
       showStatusBar: true,
       mermaidTheme: "auto",
+      jsonTheme: "default",
       previewPerfPreset: "balanced",
     });
   };
@@ -86,6 +93,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
   const sections: ContinuousSectionItem<SettingsCategory>[] = [
     {
       id: "general",
+      group: "Workbench",
       label: "General",
       desc: "Theme palette, updates, and application preferences",
       icon: <Settings className="w-4 h-4" />,
@@ -98,28 +106,48 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
     },
     {
       id: "layout",
+      group: "Workbench",
       label: "Layout",
       desc: "Tab bar position and workspace interface elements",
       icon: <Layout className="w-4 h-4" />,
       content: <LayoutTab />,
     },
     {
-      id: "preview",
-      label: "Preview",
-      desc: "Document rendering and Mermaid diagram themes",
-      icon: <Eye className="w-4 h-4" />,
-      content: <PreviewTab />,
-    },
-    {
       id: "editor",
+      group: "Workbench",
       label: "Editor & Fonts",
       desc: "Font size, indentation, word wrap, and auto-save",
       icon: <Type className="w-4 h-4" />,
       content: <EditorTab />,
     },
     {
+      id: "mermaid",
+      group: "Previewers",
+      label: "Mermaid",
+      desc: "Diagram color theme and live flowchart preview",
+      icon: <Workflow className="w-4 h-4" />,
+      content: <MermaidTab />,
+    },
+    {
+      id: "json",
+      group: "Previewers",
+      label: "JSON Tree",
+      desc: "Syntax colors for interactive JSON tree viewer",
+      icon: <Braces className="w-4 h-4" />,
+      content: <JsonTab />,
+    },
+    {
+      id: "performance",
+      group: "System",
+      label: "Performance",
+      desc: "Split View hardware profile presets and soft limits",
+      icon: <Gauge className="w-4 h-4" />,
+      content: <PerformanceTab />,
+    },
+    {
       id: "resources",
-      label: "Resources & Storage",
+      group: "System",
+      label: "Storage",
       desc: "Inspect and manage cached optional runtimes (Python, Mermaid, LaTeX)",
       icon: <HardDrive className="w-4 h-4" />,
       content: <ResourcesTab />,

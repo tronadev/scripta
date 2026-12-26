@@ -18,7 +18,7 @@ export const PreviewThresholdFallback: React.FC<
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
 
   const handleOpenPreferences = () => {
-    useUiStore.getState().openModal("preferences", { category: "preview" });
+    useUiStore.getState().openModal("preferences", { category: "performance" });
   };
 
   const isLinesExceeded = checkResult.lineCount > checkResult.maxLines;

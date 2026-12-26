@@ -5,6 +5,7 @@ import { DropdownMenu } from "./DropdownMenu";
 export interface ContinuousSectionItem<T extends string = string> {
   id: T;
   label: string;
+  group?: string;
   desc?: string;
   icon?: React.ReactNode;
   content: React.ReactNode;
@@ -105,23 +106,35 @@ export function ContinuousSectionModalLayout<T extends string = string>({
       {/* ------------------------------------------------------------- */}
       <div className="hidden md:flex w-full flex-1 overflow-hidden">
         {/* Left Navigation Sidebar */}
-        <div className="w-44 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2 flex flex-col gap-1 shrink-0">
-          {sections.map((sec) => {
+        <div className="w-44 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2 flex flex-col gap-0.5 shrink-0 overflow-y-auto">
+          {sections.map((sec, idx) => {
             const isActive = activeDesktopId === sec.id;
+            const prevGroup = idx > 0 ? sections[idx - 1].group : undefined;
+            const showGroupHeader = Boolean(sec.group && sec.group !== prevGroup);
             return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => onSelectDesktopId(sec.id)}
-                className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
-                  isActive
-                    ? "bg-accent text-accent-contrast shadow-2xs"
-                    : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
-                }`}
-              >
-                {sec.icon && <span className="shrink-0">{sec.icon}</span>}
-                <span className="truncate">{sec.label}</span>
-              </button>
+              <React.Fragment key={sec.id}>
+                {showGroupHeader && (
+                  <div
+                    className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none ${
+                      idx === 0 ? "pt-1" : "pt-3"
+                    }`}
+                  >
+                    {sec.group}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onSelectDesktopId(sec.id)}
+                  className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
+                    isActive
+                      ? "bg-accent text-accent-contrast shadow-2xs"
+                      : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  {sec.icon && <span className="shrink-0">{sec.icon}</span>}
+                  <span className="truncate">{sec.label}</span>
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
@@ -161,25 +174,41 @@ export function ContinuousSectionModalLayout<T extends string = string>({
             <div className="px-3 py-1.5 text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
               Jump to Section
             </div>
-            {sections.map((sec) => {
+            {sections.map((sec, idx) => {
               const isSelected = sec.id === mobileActiveId;
+              const prevGroup = idx > 0 ? sections[idx - 1].group : undefined;
+              const showGroupHeader = Boolean(
+                sec.group && sec.group !== prevGroup,
+              );
               return (
-                <DropdownMenu.Item
-                  key={sec.id}
-                  label={
-                    <div className="flex items-center justify-between w-full">
-                      <span>{sec.label}</span>
-                      {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[var(--accent)] ml-2" />
-                      )}
+                <React.Fragment key={sec.id}>
+                  {showGroupHeader && (
+                    <div
+                      className={`px-3 pb-1 text-[9px] font-semibold uppercase tracking-wider text-[var(--text-subtle)] ${
+                        idx === 0
+                          ? "pt-1"
+                          : "mt-1 pt-2 border-t border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      {sec.group}
                     </div>
-                  }
-                  icon={sec.icon}
-                  onSelect={() => scrollToSection(sec.id)}
-                  className={
-                    isSelected ? "font-semibold text-[var(--accent)]" : ""
-                  }
-                />
+                  )}
+                  <DropdownMenu.Item
+                    label={
+                      <div className="flex items-center justify-between w-full">
+                        <span>{sec.label}</span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-[var(--accent)] ml-2" />
+                        )}
+                      </div>
+                    }
+                    icon={sec.icon}
+                    onSelect={() => scrollToSection(sec.id)}
+                    className={
+                      isSelected ? "font-semibold text-[var(--accent)]" : ""
+                    }
+                  />
+                </React.Fragment>
               );
             })}
           </DropdownMenu>

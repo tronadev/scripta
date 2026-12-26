@@ -1,5 +1,4 @@
 import React from "react";
-import { Check } from "lucide-react";
 
 export interface CardPickerOption<T extends string | number> {
   id: T;
@@ -27,8 +26,8 @@ export function CardPicker<T extends string | number>({
       : columns === 2
         ? "grid-cols-1 sm:grid-cols-2"
         : columns === 4
-          ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4"
-          : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3";
+          ? "grid-cols-2 md:grid-cols-4"
+          : "grid-cols-2 md:grid-cols-3";
 
   return (
     <div className={`grid ${gridColClass} gap-2.5`}>
@@ -50,9 +49,9 @@ export function CardPicker<T extends string | number>({
                 {opt.icon}
                 <span>{opt.label}</span>
               </div>
-              {isSelected && (
+              {/*{isSelected && (
                 <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-              )}
+              )}*/}
             </div>
             {opt.description && (
               <span className="text-[10px] text-[var(--text-subtle)] leading-snug">

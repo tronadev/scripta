@@ -20,11 +20,15 @@ export interface StorageQuotaSummary {
 }
 
 const PYODIDE_CACHE_NAME = "pyodide-cdn-cache";
+const MERMAID_CACHE_NAME = "mermaid-engine-cache";
+const LATEX_CACHE_NAME = "latex-katex-cache";
+const CODEMIRROR_LANGS_CACHE_NAME = "codemirror-langs-cache";
 
 interface ResourceDefinition {
   id: ResourceGroupId;
   name: string;
   description: string;
+  cacheName?: string;
   matches: (cacheName: string, url: string) => boolean;
 }
 
@@ -34,6 +38,7 @@ const RESOURCE_DEFINITIONS: ResourceDefinition[] = [
     name: "Python WASM (Pyodide)",
     description:
       "In-browser Python runtime & standard library cached from CDN for offline execution.",
+    cacheName: PYODIDE_CACHE_NAME,
     matches: (cacheName, url) =>
       cacheName === PYODIDE_CACHE_NAME ||
       url.includes("cdn.jsdelivr.net/pyodide"),
@@ -43,22 +48,28 @@ const RESOURCE_DEFINITIONS: ResourceDefinition[] = [
     name: "Mermaid & Diagram Engines",
     description:
       "Diagram parser, ELK, Dagre, and Cytoscape layout engines for flowcharts & graphs.",
-    matches: (_cacheName, url) =>
+    cacheName: MERMAID_CACHE_NAME,
+    matches: (cacheName, url) =>
+      cacheName === MERMAID_CACHE_NAME ||
       /(?:mermaid|elk-|cytoscape|dagre|cose-bilkent|diagram)/i.test(url),
   },
   {
     id: "latex",
     name: "LaTeX & KaTeX Fonts",
     description:
-      "KaTeX math typesetting engine and academic font files (.woff2, .woff, .ttf).",
-    matches: (_cacheName, url) => /(?:katex|latexadapter)/i.test(url),
+      "KaTeX math typesetting engine and academic .woff2 font files.",
+    cacheName: LATEX_CACHE_NAME,
+    matches: (cacheName, url) =>
+      cacheName === LATEX_CACHE_NAME || /(?:katex|latexadapter)/i.test(url),
   },
   {
     id: "codemirror-langs",
     name: "CodeMirror Language Packs",
     description:
       "On-demand syntax highlighters (Python, LaTeX, JS/TS, HTML, CSS, JSON, Markdown).",
-    matches: (_cacheName, url) =>
+    cacheName: CODEMIRROR_LANGS_CACHE_NAME,
+    matches: (cacheName, url) =>
+      cacheName === CODEMIRROR_LANGS_CACHE_NAME ||
       /(?:@codemirror\/lang-|codemirror\/lang-|\/lang-[a-z]+-|legacy-modes|stex)/i.test(
         url,
       ),
@@ -171,12 +182,12 @@ export async function clearResourceGroup(
 
   let removedCount = 0;
 
-  if (groupId === "pyodide") {
+  if (def.cacheName) {
     try {
-      const cache = await window.caches.open(PYODIDE_CACHE_NAME);
+      const cache = await window.caches.open(def.cacheName);
       const keys = await cache.keys();
       removedCount += keys.length;
-      await window.caches.delete(PYODIDE_CACHE_NAME);
+      await window.caches.delete(def.cacheName);
     } catch {
       // Ignore if cache doesn't exist
     }
@@ -185,7 +196,7 @@ export async function clearResourceGroup(
   try {
     const cacheNames = await window.caches.keys();
     for (const cacheName of cacheNames) {
-      if (groupId === "pyodide" && cacheName === PYODIDE_CACHE_NAME) {
+      if (def.cacheName && cacheName === def.cacheName) {
         continue;
       }
       const cache = await window.caches.open(cacheName);

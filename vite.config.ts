@@ -25,6 +25,37 @@ function generateVersionJsonPlugin(): Plugin {
   };
 }
 
+/**
+ * Strips legacy .woff and .ttf @font-face fallbacks from KaTeX CSS so only
+ * modern .woff2 fonts are emitted into dist/assets/ (~798 KB smaller build).
+ */
+function stripLegacyKatexFontsPlugin(): Plugin {
+  return {
+    name: "strip-legacy-katex-fonts",
+    enforce: "pre",
+    transform(code, id) {
+      const cleanId = id.split("?")[0];
+      if (!cleanId.includes("katex") || !cleanId.endsWith(".css")) {
+        return null;
+      }
+      const next = code
+        .replace(/,\s*url\([^)]*KaTeX_[^)]+\.woff\)\s*format\("woff"\)/g, "")
+        .replace(
+          /,\s*url\([^)]*KaTeX_[^)]+\.ttf\)\s*format\("truetype"\)/g,
+          "",
+        );
+      return next === code ? null : { code: next, map: null };
+    },
+  };
+}
+
+const MERMAID_RUNTIME_REGEX =
+  /\/assets\/(?:.*Diagram-|.*diagram-|mermaid|elk-|cytoscape|cose-bilkent|dagre|graphlib|rough\.esm|chunk-|.*-definition-|swimlanes|railroad|wardley|treemap|treeView|radar|packet|pie-|gitGraph-|info-|architecture-|eventmodeling|MermaidAdapter-|MermaidExportMenu-|mermaidExportService-)/i;
+const LATEX_RUNTIME_REGEX = /\/assets\/(?:katex|KaTeX_|LatexAdapter-)/i;
+const CODEMIRROR_LANG_RUNTIME_REGEX = /\/assets\/(?:lang-|stex-)/i;
+const OPTIONAL_ASSET_RUNTIME_REGEX =
+  /(?:\/assets\/InsertCharacterModal-|\/data\/special-characters\.json)/i;
+
 // https://vite.dev/config/
 export default defineConfig({
   build: {
@@ -39,10 +70,29 @@ export default defineConfig({
           ) {
             return "react-vendor";
           }
+          if (id.includes("node_modules/@codemirror/lang-javascript/")) {
+            return "lang-javascript";
+          }
+          if (id.includes("node_modules/@codemirror/lang-markdown/")) {
+            return "lang-markdown";
+          }
+          if (id.includes("node_modules/@codemirror/lang-html/")) {
+            return "lang-html";
+          }
+          if (id.includes("node_modules/@codemirror/lang-css/")) {
+            return "lang-css";
+          }
+          if (id.includes("node_modules/@codemirror/lang-json/")) {
+            return "lang-json";
+          }
+          if (id.includes("node_modules/@codemirror/lang-python/")) {
+            return "lang-python";
+          }
+          if (id.includes("node_modules/@codemirror/legacy-modes/")) {
+            return "lang-legacy";
+          }
           if (
-            (id.includes("node_modules/@codemirror/") &&
-              !id.includes("node_modules/@codemirror/lang-") &&
-              !id.includes("node_modules/@codemirror/legacy-modes")) ||
+            id.includes("node_modules/@codemirror/") ||
             id.includes("node_modules/codemirror/")
           ) {
             return "codemirror-vendor";
@@ -61,6 +111,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    stripLegacyKatexFontsPlugin(),
     generateVersionJsonPlugin(),
     VitePWA({
       registerType: "autoUpdate",
@@ -86,7 +137,42 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globIgnores: [
+          "**/assets/*Diagram-*.js",
+          "**/assets/*diagram-*.js",
+          "**/assets/mermaid*.js",
+          "**/assets/elk-*.js",
+          "**/assets/cytoscape*.js",
+          "**/assets/cose-bilkent*.js",
+          "**/assets/dagre*.js",
+          "**/assets/graphlib*.js",
+          "**/assets/rough*.js",
+          "**/assets/chunk-*.js",
+          "**/assets/*-definition-*.js",
+          "**/assets/swimlanes*.js",
+          "**/assets/railroad*.js",
+          "**/assets/wardley*.js",
+          "**/assets/treemap*.js",
+          "**/assets/treeView*.js",
+          "**/assets/radar*.js",
+          "**/assets/packet*.js",
+          "**/assets/pie-*.js",
+          "**/assets/gitGraph-*.js",
+          "**/assets/info-*.js",
+          "**/assets/architecture-*.js",
+          "**/assets/eventmodeling*.js",
+          "**/assets/MermaidAdapter-*.js",
+          "**/assets/MermaidExportMenu-*.js",
+          "**/assets/mermaidExportService-*.js",
+          "**/assets/katex*.js",
+          "**/assets/LatexAdapter-*.{js,css}",
+          "**/assets/KaTeX_*.woff2",
+          "**/assets/lang-*.js",
+          "**/assets/stex-*.js",
+          "**/assets/InsertCharacterModal-*.js",
+          "**/data/special-characters.json",
+        ],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/pyodide\/.*/i,
@@ -95,7 +181,63 @@ export default defineConfig({
               cacheName: "pyodide-cdn-cache",
               expiration: {
                 maxEntries: 30,
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: MERMAID_RUNTIME_REGEX,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mermaid-engine-cache",
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: LATEX_RUNTIME_REGEX,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "latex-katex-cache",
+              expiration: {
+                maxEntries: 40,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: CODEMIRROR_LANG_RUNTIME_REGEX,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "codemirror-langs-cache",
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: OPTIONAL_ASSET_RUNTIME_REGEX,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "optional-assets-cache",
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {
                 statuses: [0, 200],

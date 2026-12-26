@@ -58,11 +58,17 @@ describe("resourceStorageService", () => {
         { url: "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js", size: 50000 },
         { url: "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.asm.wasm", size: 0, opaque: true },
       ],
+      "mermaid-engine-cache": [
+        { url: "https://localhost/assets/elk-abc.js", size: 1450000 },
+      ],
+      "latex-katex-cache": [
+        { url: "https://localhost/assets/katex-xyz.js", size: 258000 },
+      ],
+      "codemirror-langs-cache": [
+        { url: "https://localhost/assets/lang-python-111.js", size: 12000 },
+      ],
       "workbox-precache-v2": [
         { url: "https://localhost/assets/index-123.js", size: 240000 },
-        { url: "https://localhost/assets/elk-abc.js", size: 1450000 },
-        { url: "https://localhost/assets/katex-xyz.js", size: 258000 },
-        { url: "https://localhost/assets/lang-python-111.js", size: 12000 },
       ],
     });
 

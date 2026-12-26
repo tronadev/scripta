@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from "react";
+import "katex/dist/katex.min.css";
 import type { PreviewAdapterProps } from "./types";
 import { compileLatexToHtml } from "../services/latexCompilerService";
 import { FileText } from "lucide-react";

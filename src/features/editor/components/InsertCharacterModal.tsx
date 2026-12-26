@@ -1,13 +1,21 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Search, Sparkles, Copy, Check, CornerDownLeft } from "lucide-react";
+import {
+  Search,
+  Sparkles,
+  Copy,
+  Check,
+  CornerDownLeft,
+  Loader2,
+  AlertCircle,
+} from "lucide-react";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { SearchableFilterDropdown } from "../../../shared/components/SearchableFilterDropdown";
 import type { SearchableFilterItem } from "../../../shared/components/SearchableFilterDropdown";
-import {
-  SPECIAL_CHARACTERS,
-  getUniqueCategories,
+import { loadSpecialCharacters } from "../../../core/data/specialCharacters";
+import type {
+  SpecialCharacterCatalog,
+  SpecialCharacterItem,
 } from "../../../core/data/specialCharacters";
-import type { SpecialCharacterItem } from "../../../core/data/specialCharacters";
 
 interface InsertCharacterModalProps {
   isOpen: boolean;
@@ -20,17 +28,45 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
   onClose,
   onInsert,
 }) => {
-  const categories = useMemo(() => getUniqueCategories(), []);
+  const [catalog, setCatalog] = useState<SpecialCharacterCatalog | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+
+  const categories = useMemo(() => catalog?.categories ?? [], [catalog]);
+  const allCharacters = useMemo(() => catalog?.items ?? [], [catalog]);
   const firstCategoryName = categories[0]?.name ?? "All";
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState<string>(firstCategoryName);
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [selectedChar, setSelectedChar] = useState<SpecialCharacterItem | null>(
     null,
   );
   const [displayLimit, setDisplayLimit] = useState<number>(60);
+
+  const isLoading = isOpen && !catalog && !loadError;
+
+  useEffect(() => {
+    if (!isOpen || catalog || loadError) return;
+    let active = true;
+
+    loadSpecialCharacters()
+      .then((loaded) => {
+        if (!active) return;
+        setCatalog(loaded);
+        setSelectedCategory(loaded.categories[0]?.name ?? "All");
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setLoadError(
+          err instanceof Error ? err.message : "Failed to load character catalog.",
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, catalog, loadError, retryToken]);
 
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +108,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
   // Filter characters based on search query and selected category
   const filteredCharacters = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return SPECIAL_CHARACTERS.filter((item) => {
+    return allCharacters.filter((item) => {
       const matchCat =
         selectedCategory === "All" || item.category === selectedCategory;
       if (!matchCat) return false;
@@ -86,7 +122,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [searchQuery, selectedCategory]);
+  }, [allCharacters, searchQuery, selectedCategory]);
 
   // Slice characters for rendering (lazy rendering / infinite scrolling)
   const visibleCharacters = useMemo(() => {
@@ -194,7 +230,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
       maxWidthClass="max-w-4xl"
       badge={
         <span className="text-[10px] px-2 py-0.5 rounded-sm bg-[var(--accent)]/15 text-[var(--accent)] font-medium">
-          {SPECIAL_CHARACTERS.length} Characters
+          {allCharacters.length} Characters
         </span>
       }
       footer={
@@ -255,7 +291,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
           selectedId={selectedCategory}
           onSelect={handleCategoryChange}
           allOptionLabel="All Categories"
-          allCount={SPECIAL_CHARACTERS.length}
+          allCount={allCharacters.length}
           searchPlaceholder="Search category..."
         />
       </div>
@@ -266,7 +302,26 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto min-h-0 divide-y divide-[var(--border-subtle)]"
       >
-        {filteredCharacters.length === 0 ? (
+        {isLoading ? (
+          <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
+            <span>Loading Unicode character catalog...</span>
+          </div>
+        ) : loadError ? (
+          <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[var(--status-danger-text)] px-4 text-center">
+            <AlertCircle className="w-5 h-5" />
+            <span>{loadError}</span>
+            <button
+              onClick={() => {
+                setLoadError(null);
+                setRetryToken((t) => t + 1);
+              }}
+              className="px-3 py-1.5 rounded-sm border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        ) : filteredCharacters.length === 0 ? (
           <div className="py-16 text-center text-xs text-[var(--text-muted)]">
             No special characters found matching your search.
           </div>

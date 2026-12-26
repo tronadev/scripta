@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Columns,
+  Columns2,
   Eye,
   FoldVertical,
   FolderTree,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEditorStore } from "../../../features/tabs/store";
 import { useSettingsStore } from "../../../features/settings/store/settingsStore";
+import { useSplitEditorStore } from "../../../features/editor/store/splitEditorStore";
 import { ThemeMenuItems } from "../../../features/settings/components/ThemeMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useFullscreen } from "../../../shared/hooks/useFullscreen";
@@ -29,6 +31,8 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
 }) => {
   const previewMode = useEditorStore((s) => s.previewMode);
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
+  const isSplitEditorOpen = useSplitEditorStore((s) => s.isSplitEditorOpen);
+  const toggleSplitEditor = useSplitEditorStore((s) => s.toggleSplitEditor);
   const settings = useSettingsStore((s) => s.settings);
   const setFontSize = useSettingsStore((s) => s.setFontSize);
   const resetFontSize = useSettingsStore((s) => s.resetFontSize);
@@ -52,20 +56,42 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
         <DropdownMenu.Item
           label="Split Editor & Preview"
           commandId="view.splitMode"
-          onSelect={() => setPreviewMode("split")}
-          checked={previewMode === "split"}
+          onSelect={() => {
+            useSplitEditorStore.getState().closeSplitEditor();
+            setPreviewMode("split");
+          }}
+          checked={!isSplitEditorOpen && previewMode === "split"}
         />
         <DropdownMenu.Item
           label="Editor Only"
           commandId="view.editorOnly"
-          onSelect={() => setPreviewMode("editor-only")}
-          checked={previewMode === "editor-only"}
+          onSelect={() => {
+            useSplitEditorStore.getState().closeSplitEditor();
+            setPreviewMode("editor-only");
+          }}
+          checked={!isSplitEditorOpen && previewMode === "editor-only"}
         />
         <DropdownMenu.Item
           label="Preview Only"
           commandId="view.previewOnly"
-          onSelect={() => setPreviewMode("preview-only")}
-          checked={previewMode === "preview-only"}
+          onSelect={() => {
+            useSplitEditorStore.getState().closeSplitEditor();
+            setPreviewMode("preview-only");
+          }}
+          checked={!isSplitEditorOpen && previewMode === "preview-only"}
+        />
+        <DropdownMenu.Separator />
+        <DropdownMenu.Item
+          label="Split Editor (Side by Side)"
+          icon={<Columns2 className="w-3.5 h-3.5" />}
+          checked={isSplitEditorOpen}
+          onSelect={() => {
+            const state = useEditorStore.getState();
+            const fallback =
+              state.tabs.find((t) => t.id !== state.activeTabId)?.id ??
+              state.activeTabId;
+            toggleSplitEditor(fallback);
+          }}
         />
       </DropdownMenu.Sub>
 

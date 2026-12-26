@@ -4,6 +4,7 @@ import {
   PinOff,
   Lock,
   Unlock,
+  Columns2,
   FolderSymlink,
   X,
   XCircle,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
+import { useSplitEditorStore } from "../../editor/store/splitEditorStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import type { FileTab, TabBarPosition } from "../../../core/types/file.types";
@@ -142,7 +144,16 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         />
       )}
 
-      {/* 5. Move to Workspace Submenu */}
+      {/* 5. Open in Split Editor */}
+      <ContextMenu.Item
+        label="Open in Split Editor"
+        icon={<Columns2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+        onSelect={() => {
+          useSplitEditorStore.getState().openSplitEditor(tab.id);
+        }}
+      />
+
+      {/* 6. Move to Workspace Submenu */}
       <ContextMenu.Sub
         label="Move to Workspace"
         icon={

@@ -3,7 +3,8 @@ import { useEditorStore } from "./features/tabs/store";
 import { MenuBar } from "./app/layout/MenuBar";
 import { Toolbar } from "./features/editor/components/Toolbar";
 import { TabBar } from "./features/tabs/components/TabBar";
-import { CodeEditor } from "./features/editor/components/CodeEditor";
+import { SplitEditorWorkspace } from "./features/editor/components/SplitEditorWorkspace";
+import { useSplitEditorStore } from "./features/editor/store/splitEditorStore";
 import { PreviewPanel } from "./features/preview/components/PreviewPanel";
 import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
@@ -117,6 +118,7 @@ export const App: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
   const setPreviewRatio = useSettingsStore((s) => s.setPreviewRatio);
+  const isSplitEditorOpen = useSplitEditorStore((s) => s.isSplitEditorOpen);
 
   // External file watcher state & actions
   const externalAlert = useEditorStore((s) => s.externalAlert);
@@ -255,18 +257,10 @@ export const App: React.FC = () => {
         <main className="flex-1 overflow-hidden relative">
           {activeTab ? (
             <SplitPane
-              left={
-                <CodeEditor
-                  key={activeTab.id}
-                  tabId={activeTab.id}
-                  initialContent={activeTab.content}
-                  content={activeTab.content}
-                  language={activeTab.language}
-                />
-              }
+              left={<SplitEditorWorkspace activeTab={activeTab} />}
               right={<PreviewPanel tab={activeTab} />}
-              previewMode={previewMode}
-              showPreview={Boolean(showPreview)}
+              previewMode={isSplitEditorOpen ? "editor-only" : previewMode}
+              showPreview={Boolean(showPreview) && !isSplitEditorOpen}
               initialRatio={previewRatio}
               onRatioChange={setPreviewRatio}
             />

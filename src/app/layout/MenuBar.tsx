@@ -25,7 +25,7 @@ export const MenuBar: React.FC = () => {
   return (
     <div
       style={{ zIndex: Z_INDEX.MENUBAR }}
-      className="h-7 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 flex items-center gap-1 text-xs select-none text-[var(--text-muted)] shrink-0 relative overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-none"
+      className="h-7 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 flex items-center gap-1 text-xs select-none text-[var(--text-main)]/85 shrink-0 relative overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-none"
     >
       <FileMenu triggerClass={triggerClass} editorCmds={editorCmds} />
       <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
@@ -74,7 +74,7 @@ export const MenuBar: React.FC = () => {
           trigger={
             <button
               type="button"
-              className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-xs text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
             >
               <Heart className="w-3.5 h-3.5 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
               <span>Donate</span>

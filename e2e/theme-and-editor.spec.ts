@@ -25,8 +25,8 @@ test.describe("Theme switching & CodeMirror dynamic compartments", () => {
     await openMenuItem(page, "View", "Appearance", "Light Theme");
     await expect(page.locator("html")).toHaveClass(/light/);
 
-    // Zoom in
-    await openMenuItem(page, "View", /^Zoom In/i);
+    // Increase font size
+    await openMenuItem(page, "View", /^Increase Font Size/i);
 
     // Switch back to Dark theme
     await openMenuItem(page, "View", "Appearance", "Dark Theme");

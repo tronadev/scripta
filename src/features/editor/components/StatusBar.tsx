@@ -30,20 +30,18 @@ export const StatusBar: React.FC = () => {
     <div className="h-6 bg-[var(--bg-statusbar)] border-t border-[var(--border-color)] px-3 flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] select-none shrink-0 font-mono">
       {/* Trái: Vị trí con trỏ và kích thước văn bản */}
       <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span>
-            Ln :{" "}
+            Ln{" "}
             <strong className="text-[var(--text-main)]">
               {cursorPos.line}
             </strong>
-          </span>
-          <span>
-            Col :{" "}
+            , Col{" "}
             <strong className="text-[var(--text-main)]">{cursorPos.col}</strong>
           </span>
           {cursorPos.selectedChars > 0 && (
             <span className="text-[var(--accent-yellow)] font-medium">
-              Sel : {cursorPos.selectedChars}
+              (Sel {cursorPos.selectedChars})
             </span>
           )}
         </div>
@@ -52,17 +50,17 @@ export const StatusBar: React.FC = () => {
 
         <div className="hidden sm:flex items-center gap-3">
           <span>
-            Lines :{" "}
+            Lines{" "}
             <strong className="text-[var(--text-main)]">{linesCount}</strong>
           </span>
           <span>
-            Length :{" "}
+            Length{" "}
             <strong className="text-[var(--text-main)]">
               {charsCount.toLocaleString()}
             </strong>
           </span>
           <span>
-            Size :{" "}
+            Size{" "}
             <strong className="text-[var(--text-main)]">
               {formatByteSize(byteSize)}
             </strong>

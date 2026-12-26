@@ -9,8 +9,8 @@ import {
   RotateCcw,
   SlidersHorizontal,
   UnfoldVertical,
-  ZoomIn,
-  ZoomOut,
+  AArrowDown,
+  AArrowUp,
 } from "lucide-react";
 import { useEditorStore } from "../../../features/tabs/store";
 import { useSettingsStore } from "../../../features/settings/store/settingsStore";
@@ -165,14 +165,14 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
       <DropdownMenu.Separator />
 
       <DropdownMenu.Item
-        label="Zoom In"
-        icon={<ZoomIn className="w-3.5 h-3.5" />}
+        label="Increase Font Size"
+        icon={<AArrowUp className="w-3.5 h-3.5" />}
         commandId="view.zoomIn"
         onSelect={() => setFontSize(2)}
       />
       <DropdownMenu.Item
-        label="Zoom Out"
-        icon={<ZoomOut className="w-3.5 h-3.5" />}
+        label="Decrease Font Size"
+        icon={<AArrowDown className="w-3.5 h-3.5" />}
         commandId="view.zoomOut"
         onSelect={() => setFontSize(-2)}
       />

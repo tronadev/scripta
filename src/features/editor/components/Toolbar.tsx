@@ -7,8 +7,8 @@ import {
   Search,
   Undo2,
   Redo2,
-  ZoomIn,
-  ZoomOut,
+  AArrowUp,
+  AArrowDown,
   Columns2,
   FileCode,
   Eye,
@@ -197,17 +197,17 @@ export const Toolbar: React.FC = () => {
         <button
           onClick={() => setFontSize(1)}
           className="toolbar-btn"
-          title="Zoom Text In"
+          title="Increase Font Size"
         >
-          <ZoomIn className="w-4 h-4 text-[var(--text-muted)]" />
+          <AArrowUp className="w-4 h-4 text-[var(--text-muted)]" />
         </button>
 
         <button
           onClick={() => setFontSize(-1)}
           className="toolbar-btn"
-          title="Zoom Text Out"
+          title="Decrease Font Size"
         >
-          <ZoomOut className="w-4 h-4 text-[var(--text-muted)]" />
+          <AArrowDown className="w-4 h-4 text-[var(--text-muted)]" />
         </button>
 
         <div className="w-[1px] h-5 bg-[var(--border-color)] mx-1" />
@@ -333,6 +333,8 @@ export const Toolbar: React.FC = () => {
           </DropdownMenu>
         </div>
 
+        <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
+
         {/* Bookmarks Dropdown Button (Desktop) */}
         {activeTab && (
           <DropdownMenu
@@ -379,6 +381,8 @@ export const Toolbar: React.FC = () => {
           </button>
         )}
 
+        <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
+
         {/* Workspace Quick Switcher Dropdown (Desktop) */}
         <div className="hidden md:flex items-center">
           <DropdownMenu
@@ -386,8 +390,9 @@ export const Toolbar: React.FC = () => {
             alignGutter
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal"
+                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal border border-[var(--border-color)] bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-tab-hover)]"
                 title={`Active Workspace: ${activeWorkspace?.name || "Workspace"}${activeWorkspace?.lastSyncedAt ? " (Synced to Cloud)" : ""}`}
+                aria-label={`Workspace: ${activeWorkspace?.name || "Workspace"}`}
               >
                 <div className="relative flex items-center shrink-0">
                   <Folder
@@ -433,6 +438,8 @@ export const Toolbar: React.FC = () => {
             <WorkspaceFolderSyncMenuItems />
           </DropdownMenu>
         </div>
+
+        <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
 
         {/* Theme Dropdown Menu (Desktop) */}
         <div className="hidden md:block">

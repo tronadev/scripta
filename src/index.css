@@ -493,6 +493,19 @@
   color: var(--text-highlight);
 }
 
+/* Markdown Preview Typography */
+.markdown-preview {
+  --tw-prose-bullets: var(--text-main);
+  --tw-prose-counters: var(--text-main);
+}
+
+.markdown-preview > p,
+.markdown-preview > ul,
+.markdown-preview > ol,
+.markdown-preview > blockquote {
+  max-width: 90ch;
+}
+
 /* Lists */
 .markdown-preview ul {
   list-style-type: disc !important;
@@ -516,14 +529,27 @@
   line-height: 1.6;
 }
 
+.markdown-preview ul > li::marker,
+.markdown-preview ol > li::marker {
+  color: var(--text-main);
+}
+
 .markdown-preview ul ul {
   list-style-type: circle !important;
   margin-top: 0.25rem;
   margin-bottom: 0.25rem;
 }
 
+.markdown-preview ul ul > li::marker {
+  color: var(--text-muted);
+}
+
 .markdown-preview ul ul ul {
   list-style-type: square !important;
+}
+
+.markdown-preview ul ul ul > li::marker {
+  color: var(--text-muted);
 }
 
 /* Blockquotes, Code, Tables */

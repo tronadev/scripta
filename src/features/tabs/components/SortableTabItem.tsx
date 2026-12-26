@@ -167,12 +167,16 @@ export const SortableTabItem: React.FC<SortableTabItemProps> = ({
           ? `h-[34px] w-full rounded border-l-2 ${
               isActive
                 ? "bg-[var(--bg-tab-active)] text-[var(--text-highlight)] border-[var(--accent)] font-medium shadow-2xs"
-                : "bg-[var(--bg-tab-inactive)]/50 text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] border-transparent"
+                : tab.isModified
+                  ? "bg-[var(--bg-tab-inactive)]/50 text-[var(--text-main)] font-medium hover:bg-[var(--bg-tab-hover)] border-transparent"
+                  : "bg-[var(--bg-tab-inactive)]/50 text-[var(--text-main)]/75 hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] border-transparent"
             }`
           : `h-[28px] min-w-[140px] max-w-[220px] flex-1 md:flex-initial rounded-t border-t-2 ${
               isActive
                 ? "bg-[var(--bg-tab-active)] text-[var(--text-highlight)] border-[var(--accent)] font-medium shadow-2xs"
-                : "bg-[var(--bg-tab-inactive)] text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] border-transparent"
+                : tab.isModified
+                  ? "bg-[var(--bg-tab-inactive)] text-[var(--text-main)] font-medium hover:bg-[var(--bg-tab-hover)] border-transparent"
+                  : "bg-[var(--bg-tab-inactive)] text-[var(--text-main)]/75 hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] border-transparent"
             }`
       }`}
     >
@@ -230,7 +234,11 @@ export const SortableTabItem: React.FC<SortableTabItemProps> = ({
               e.stopPropagation();
               onClose(tab);
             }}
-            className="w-4 h-4 rounded flex items-center justify-center text-[var(--text-subtle)] hover:text-white hover:bg-[var(--accent-red)] transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100 md:pointer-events-none md:group-hover:pointer-events-auto"
+            className={`w-4 h-4 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-[var(--accent-red)] transition-all opacity-100 ${
+              isActive
+                ? "md:opacity-80 md:hover:opacity-100 md:pointer-events-auto"
+                : "md:opacity-0 md:group-hover:opacity-100 md:pointer-events-none md:group-hover:pointer-events-auto"
+            }`}
             title="Close tab (Alt+W)"
           >
             <X className="w-3 h-3" />

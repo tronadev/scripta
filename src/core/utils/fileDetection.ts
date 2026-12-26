@@ -1,4 +1,8 @@
 import type { SupportedLanguage, PreviewType } from "../types/file.types";
+import {
+  LANGUAGE_REGISTRY,
+  resolveLanguageByExtension,
+} from "../languages/languageRegistry";
 
 export function detectLanguageFromFilename(filename: string): {
   language: SupportedLanguage;
@@ -10,125 +14,13 @@ export function detectLanguageFromFilename(filename: string): {
   }
 
   const ext = filename.substring(dotIdx + 1).toLowerCase();
-
-  switch (ext) {
-    case "md":
-    case "markdown":
-      return { language: "markdown", previewType: "markdown" };
-
-    case "mmd":
-    case "mermaid":
-      return { language: "mermaid", previewType: "mermaid" };
-
-    case "svg":
-      return { language: "svg", previewType: "svg" };
-
-    case "png":
-    case "jpg":
-    case "jpeg":
-    case "gif":
-    case "webp":
-    case "bmp":
-    case "ico":
-      return { language: "plaintext", previewType: "image" };
-
-    case "js":
-    case "jsx":
-    case "mjs":
-    case "cjs":
-      return { language: "javascript", previewType: "console" };
-
-    case "ts":
-    case "tsx":
-    case "mts":
-    case "cts":
-      return { language: "typescript", previewType: "console" };
-
-    case "html":
-    case "htm":
-      return { language: "html", previewType: "html" };
-
-    case "css":
-    case "scss":
-    case "less":
-      return { language: "css", previewType: "css" };
-
-    case "json":
-      return { language: "json", previewType: "json" };
-
-    case "csv":
-    case "tsv":
-      return { language: "csv", previewType: "csv" };
-
-    case "tex":
-    case "latex":
-    case "sty":
-    case "cls":
-      return { language: "latex", previewType: "latex" };
-
-    case "py":
-      return { language: "python", previewType: "console" };
-
-    case "xml":
-      return { language: "xml", previewType: "none" };
-
-    case "yml":
-    case "yaml":
-      return { language: "yaml", previewType: "none" };
-
-    case "sql":
-      return { language: "sql", previewType: "none" };
-
-    case "txt":
-    case "text":
-    case "log":
-    case "ini":
-    case "conf":
-      return { language: "plaintext", previewType: "text" };
-
-    default:
-      // Mở file có extension không nằm trong danh sách -> other
-      return { language: "other", previewType: "none" };
-  }
+  return resolveLanguageByExtension(ext);
 }
 
 export function getDefaultExtensionForLanguage(
   lang: SupportedLanguage,
 ): string {
-  switch (lang) {
-    case "markdown":
-      return "md";
-    case "javascript":
-      return "js";
-    case "typescript":
-      return "ts";
-    case "html":
-      return "html";
-    case "css":
-      return "css";
-    case "json":
-      return "json";
-    case "csv":
-      return "csv";
-    case "python":
-      return "py";
-    case "svg":
-      return "svg";
-    case "mermaid":
-      return "mmd";
-    case "xml":
-      return "xml";
-    case "yaml":
-      return "yml";
-    case "sql":
-      return "sql";
-    case "latex":
-      return "tex";
-    case "plaintext":
-    case "other":
-    default:
-      return "txt";
-  }
+  return LANGUAGE_REGISTRY[lang]?.defaultExtension ?? "txt";
 }
 
 export function replaceFileExtension(filename: string, newExt: string): string {
@@ -142,32 +34,7 @@ export function replaceFileExtension(filename: string, newExt: string): string {
 export function getPreviewTypeForLanguage(
   lang: SupportedLanguage,
 ): PreviewType {
-  switch (lang) {
-    case "markdown":
-      return "markdown";
-    case "mermaid":
-      return "mermaid";
-    case "svg":
-      return "svg";
-    case "html":
-      return "html";
-    case "plaintext":
-      return "text";
-    case "javascript":
-    case "typescript":
-    case "python":
-      return "console";
-    case "json":
-      return "json";
-    case "css":
-      return "css";
-    case "csv":
-      return "csv";
-    case "latex":
-      return "latex";
-    default:
-      return "none";
-  }
+  return LANGUAGE_REGISTRY[lang]?.defaultPreviewType ?? "none";
 }
 
 export function formatByteSize(bytes: number): string {

@@ -45,10 +45,12 @@ export interface TabsSlice {
   togglePinTab: (id: string) => void;
   toggleLockTab: (id: string) => void;
   renameTab: (id: string, newName: string) => void;
-  moveTabToWorkspace: (
-    tabId: string,
-    targetWorkspaceId: string,
-  ) => Promise<void>;
+  extractTab: (tabId: string) => FileTab | null;
+  hydrateSession: (
+    tabs: FileTab[],
+    activeTabId: string | null,
+    tabGroups?: TabGroup[],
+  ) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
   setActiveTab: (id: string) => void;
   updateTabContent: (id: string, content: string) => void;

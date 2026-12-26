@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import type { FileTab, TabBarPosition } from "../../../core/types/file.types";
 import { TAB_BAR_POSITION_OPTIONS } from "../../../core/constants/tabBarPositions";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
@@ -47,7 +48,6 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const closeAllTabsWithPrompt = useEditorStore(
     (s) => s.closeAllTabsWithPrompt,
   );
-  const moveTabToWorkspace = useEditorStore((s) => s.moveTabToWorkspace);
   const tabBarPosition = useEditorStore((s) => s.settings.tabBarPosition);
   const updateSettings = useEditorStore((s) => s.updateSettings);
   const tabGroups = useEditorStore((s) => s.tabGroups);
@@ -158,7 +158,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               key={ws.id}
               label={ws.name}
               onSelect={() => {
-                void moveTabToWorkspace(tab.id, ws.id);
+                void workspaceCoordinator.moveTabToWorkspace(tab.id, ws.id);
               }}
             />
           ))

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { EditorState, Compartment, type Extension } from "@codemirror/state";
+import { EditorState, Compartment } from "@codemirror/state";
 import {
   EditorView,
   keymap,
@@ -26,7 +26,6 @@ import { oneDark } from "@codemirror/theme-one-dark";
 import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorStore } from "../../tabs/store";
 import { useEditorView } from "../context/useEditorView";
-import * as cmd from "../../../core/utils/editorCommands";
 import { searchMarksField } from "../services/searchService";
 import {
   bookmarkStateField,
@@ -61,70 +60,10 @@ const getSystemPrefersDark = (): boolean =>
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
     : false;
 
-const languageExtensionCache = new Map<SupportedLanguage, Extension>();
-
-async function loadLanguageExtension(
-  lang: SupportedLanguage,
-): Promise<Extension> {
-  const cached = languageExtensionCache.get(lang);
-  if (cached) return cached;
-
-  let ext: Extension = [];
-  switch (lang) {
-    case "javascript": {
-      const { javascript } = await import("@codemirror/lang-javascript");
-      ext = javascript({ jsx: true, typescript: false });
-      break;
-    }
-    case "typescript": {
-      const { javascript } = await import("@codemirror/lang-javascript");
-      ext = javascript({ jsx: true, typescript: true });
-      break;
-    }
-    case "markdown": {
-      const { markdown } = await import("@codemirror/lang-markdown");
-      ext = markdown();
-      break;
-    }
-    case "html":
-    case "svg":
-    case "xml": {
-      const { html } = await import("@codemirror/lang-html");
-      ext = html();
-      break;
-    }
-    case "css": {
-      const { css } = await import("@codemirror/lang-css");
-      ext = css();
-      break;
-    }
-    case "json": {
-      const { json } = await import("@codemirror/lang-json");
-      ext = json();
-      break;
-    }
-    case "python": {
-      const { python } = await import("@codemirror/lang-python");
-      ext = python();
-      break;
-    }
-    case "latex": {
-      const [{ StreamLanguage }, { stex }] = await Promise.all([
-        import("@codemirror/language"),
-        import("@codemirror/legacy-modes/mode/stex"),
-      ]);
-      ext = StreamLanguage.define(stex);
-      break;
-    }
-    case "csv":
-    default:
-      ext = [];
-      break;
-  }
-
-  languageExtensionCache.set(lang, ext);
-  return ext;
-}
+import {
+  getCachedLanguageCodeMirrorExtension,
+  loadLanguageCodeMirrorExtension,
+} from "../../../core/languages/languageRegistry";
 
 export const CodeEditor: React.FC<CodeEditorProps> = ({
   tabId,
@@ -170,10 +109,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const updateCursorPos = useEditorStore((s) => s.updateCursorPos);
   const updateTabBookmarks = useEditorStore((s) => s.updateTabBookmarks);
-  const saveCurrentTab = useEditorStore((s) => s.saveCurrentTab);
-  const openFileAction = useEditorStore((s) => s.openFileAction);
-  const toggleSearch = useEditorStore((s) => s.toggleSearch);
-  const createTab = useEditorStore((s) => s.createTab);
 
   const themeMode = useEditorStore((s) => s.settings.theme);
   const fontSize = useEditorStore((s) => s.settings.fontSize);
@@ -192,48 +127,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    // Custom hotkey listener in editor
-    const customShortcuts = keymap.of([
-      {
-        key: "Mod-s",
-        run: () => {
-          flushDoc();
-          saveCurrentTab();
-          return true;
-        },
-      },
-      {
-        key: "Mod-o",
-        run: () => {
-          openFileAction();
-          return true;
-        },
-      },
-      {
-        key: "Mod-f",
-        run: () => {
-          toggleSearch(true);
-          return true;
-        },
-      },
-      {
-        key: "Mod-n",
-        run: () => {
-          createTab();
-          return true;
-        },
-      },
-      { key: "Alt-d", run: cmd.duplicateLine },
-      { key: "Alt-Shift-l", run: cmd.deleteLine },
-      { key: "Alt-ArrowUp", run: cmd.cmMoveLineUp },
-      { key: "Alt-ArrowDown", run: cmd.cmMoveLineDown },
-      { key: "Alt-j", run: cmd.joinLines },
-      { key: "Alt-/", run: cmd.cmToggleComment },
-      { key: "Alt-Shift-/", run: cmd.cmToggleBlockComment },
-      { key: "Alt-Shift-u", run: cmd.toUpperCase },
-      { key: "Alt-u", run: cmd.toLowerCase },
-      indentWithTab,
-    ]);
+    // Editor-local keymap (application shortcuts are dispatched via global Command Bus)
+    const customShortcuts = keymap.of([indentWithTab]);
 
     // Listener to update content, cursor, and bookmarks
     const updateListener = EditorView.updateListener.of((update) => {
@@ -314,7 +209,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         customShortcuts,
         keymap.of([...defaultKeymap, ...historyKeymap]),
-        compartments.language.of(languageExtensionCache.get(language) ?? []),
+        compartments.language.of(getCachedLanguageCodeMirrorExtension(language)),
         compartments.theme.of(isDarkMode ? oneDark : []),
         compartments.fontSize.of(baseTheme),
         compartments.wrapping.of(lineWrapping ? EditorView.lineWrapping : []),
@@ -398,7 +293,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   // Update language dynamically without recreating state
   useEffect(() => {
     let isCancelled = false;
-    void loadLanguageExtension(language).then((ext) => {
+    void loadLanguageCodeMirrorExtension(language).then((ext) => {
       if (!isCancelled && viewRef.current) {
         viewRef.current.dispatch({
           effects: compartments.language.reconfigure(ext),

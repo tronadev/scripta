@@ -7,8 +7,64 @@ import {
 } from "../../../core/utils/cryptoUtils";
 import type { CloudStorageAdapter, StorageItem } from "../types/storage.types";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
 import { formatDateTime } from "../../../core/utils/dateUtils";
+
+export type ConflictResolution = "cancel" | "overwrite" | "copy";
+
+export type WorkspaceConflictResolver = (
+  existingWs: WorkspaceSession,
+  incomingWs: WorkspaceSession,
+) => Promise<ConflictResolution>;
+
+const defaultConflictResolver: WorkspaceConflictResolver = async (
+  existingWs,
+  workspaceData,
+) => {
+  const localUpdated = formatDateTime(existingWs.updatedAt);
+  const localLastSynced = existingWs.lastSyncedAt
+    ? formatDateTime(existingWs.lastSyncedAt)
+    : "Never";
+  const remoteUpdated = formatDateTime(workspaceData.updatedAt);
+  const remoteTabsCount = workspaceData.tabs.length;
+  const localTabsCount = existingWs.tabs.length;
+
+  const compareMessage = [
+    `A workspace "${existingWs.name}" already exists locally on this machine.`,
+    "",
+    "⚖️ Version Comparison:",
+    `• Local Version:`,
+    `   - Name: ${existingWs.name}`,
+    `   - Tabs: ${localTabsCount} ${localTabsCount === 1 ? "tab" : "tabs"}`,
+    `   - Last modified: ${localUpdated}`,
+    `   - Last synced: ${localLastSynced}`,
+    "",
+    `• Cloud Version (Restoring):`,
+    `   - Name: ${workspaceData.name}`,
+    `   - Tabs: ${remoteTabsCount} ${remoteTabsCount === 1 ? "tab" : "tabs"}`,
+    `   - Last modified: ${remoteUpdated}`,
+    "",
+    "Restoring will overwrite your current local version unless you choose to create a new copy.",
+  ].join("\n");
+
+  const confirmResult = (await dialog.confirm({
+    title: "Workspace Conflict Detected",
+    message: compareMessage,
+    confirmText: "Restore & Overwrite",
+    cancelText: "Cancel",
+    variant: "warning",
+    checkbox: {
+      label: "Restore as a new copy instead of overwriting",
+      defaultChecked: false,
+    },
+  })) as ConfirmResult;
+
+  if (!confirmResult || !confirmResult.confirmed) {
+    return "cancel";
+  }
+  return confirmResult.checked ? "copy" : "overwrite";
+};
 
 export interface SyncedWorkspaceFileInfo {
   name: string; // Clean display name (e.g. "Default 1")
@@ -222,6 +278,7 @@ export class WorkspaceSyncService {
     adapter: CloudStorageAdapter,
     filePath: string,
     password?: string,
+    resolveConflict: WorkspaceConflictResolver = defaultConflictResolver,
   ): Promise<WorkspaceSession | null> {
     const rawContent = await adapter.readFile(filePath);
 
@@ -269,51 +326,17 @@ export class WorkspaceSyncService {
     );
 
     if (existingWs) {
-      const localUpdated = formatDateTime(existingWs.updatedAt);
-      const localLastSynced = existingWs.lastSyncedAt
-        ? formatDateTime(existingWs.lastSyncedAt)
-        : "Never";
-      const remoteUpdated = formatDateTime(workspaceData.updatedAt);
-      const remoteTabsCount = workspaceData.tabs.length;
-      const localTabsCount = existingWs.tabs.length;
+      const resolution = await resolveConflict(existingWs, workspaceData);
 
-      const compareMessage = [
-        `A workspace "${existingWs.name}" already exists locally on this machine.`,
-        "",
-        "⚖️ Version Comparison:",
-        `• Local Version:`,
-        `   - Name: ${existingWs.name}`,
-        `   - Tabs: ${localTabsCount} ${localTabsCount === 1 ? "tab" : "tabs"}`,
-        `   - Last modified: ${localUpdated}`,
-        `   - Last synced: ${localLastSynced}`,
-        "",
-        `• Cloud Version (Restoring):`,
-        `   - Name: ${workspaceData.name}`,
-        `   - Tabs: ${remoteTabsCount} ${remoteTabsCount === 1 ? "tab" : "tabs"}`,
-        `   - Last modified: ${remoteUpdated}`,
-        "",
-        "Restoring will overwrite your current local version unless you choose to create a new copy.",
-      ].join("\n");
-
-      const confirmResult = (await dialog.confirm({
-        title: "Workspace Conflict Detected",
-        message: compareMessage,
-        confirmText: "Restore & Overwrite",
-        cancelText: "Cancel",
-        variant: "warning",
-        checkbox: {
-          label: "Restore as a new copy instead of overwriting",
-          defaultChecked: false,
-        },
-      })) as ConfirmResult;
-
-      if (!confirmResult || !confirmResult.confirmed) {
-        return null; // User cancelled restore operation
+      if (resolution === "cancel") {
+        return null;
       }
 
-      // If user checked "Restore as a new copy"
-      if (confirmResult.checked) {
-        return await store.applyWorkspaceSession(workspaceData, true);
+      if (resolution === "copy") {
+        return await workspaceCoordinator.applyWorkspaceSession(
+          workspaceData,
+          true,
+        );
       }
 
       // Overwrite: Ensure we keep existing ID if it matched by name
@@ -321,11 +344,14 @@ export class WorkspaceSyncService {
         ...workspaceData,
         id: existingWs.id,
       };
-      return await store.applyWorkspaceSession(sessionToApply, false);
+      return await workspaceCoordinator.applyWorkspaceSession(
+        sessionToApply,
+        false,
+      );
     }
 
     // New workspace (no local conflict)
-    return await store.applyWorkspaceSession(workspaceData, false);
+    return await workspaceCoordinator.applyWorkspaceSession(workspaceData, false);
   }
 
   /**

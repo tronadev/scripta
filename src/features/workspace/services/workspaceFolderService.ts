@@ -9,6 +9,7 @@ import {
 } from "../../../core/utils/idbStorage";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { useEditorStore } from "../../tabs/store";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
 
@@ -310,7 +311,7 @@ class WorkspaceFolderService {
     };
 
     // Apply to store and persist
-    await useWorkspaceStore.getState().applyWorkspaceSession(workspace, false);
+    await workspaceCoordinator.applyWorkspaceSession(workspace, false);
     await saveFolderHandle(workspaceId, dirHandle);
 
     // Update folderLinkedAt/folderName in IDB after applyWorkspaceSession

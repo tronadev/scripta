@@ -3,6 +3,7 @@ import { FolderOpen, FolderDown, HardDrive, Cloud } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { workspaceFolderService } from "../services/workspaceFolderService";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { useUiStore } from "../../../app/store/uiStore";
 
 export interface WorkspaceFolderSyncMenuItemsProps {
   onAfterSelect?: () => void;
@@ -76,7 +77,7 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
         label="Cloud Sync & Backup..."
         commandId="workspace.cloudSync"
         onSelect={() => {
-          window.dispatchEvent(new CustomEvent("open-cloud-sync-modal"));
+          useUiStore.getState().openModal("cloudSync");
           onAfterSelect?.();
         }}
       />

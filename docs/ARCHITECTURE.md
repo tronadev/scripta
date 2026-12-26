@@ -1,60 +1,75 @@
 # 🏗️ Scripta System Architecture
 
-## 1. Architectural Philosophy: Feature-First & Clean Separation
+## 1. Architectural Philosophy: Feature-First & One-Way Dependency Flow
 
-Scripta follows a **Feature-First** architecture designed for modularity, maintainability, and clean domain isolation:
+Scripta follows a **Feature-First** architecture layered with **Application Coordinators**, **Command Bus**, **Declarative Registries**, and **Domain Persistence Repositories**:
 
 ```text
 src/
-├── app/                  # Application Shell & Top Menu Layout
-├── core/                 # Shared Domain Types, Storage Layer, Utilities
+├── app/                  # Application Shell, MenuBar, UI Store, Coordinators, Command Wiring
+│   ├── commands/         # useAppCommands (registers handlers on core commandBus)
+│   ├── coordinators/     # workspaceCoordinator, tabLifecycleCoordinator (cross-store orchestration)
+│   ├── layout/           # MenuBar, DonateMenuItems
+│   └── store/            # useUiStore (centralized modal & transient UI state)
+├── core/                 # Cross-cutting infrastructure & pure domain contracts
+│   ├── commands/         # Command definitions (registry), keybindingStore, commandBus
+│   ├── constants/        # App metadata, limits, themes, icons
+│   ├── languages/        # Declarative LANGUAGE_REGISTRY (OCP single source of truth)
+│   ├── persistence/      # Repository interfaces (DIP) + IndexedDB adapters (idb/)
+│   ├── types/            # Shared domain types
+│   └── utils/            # Encoding, crypto, file detection, print, backward-compat idb facade
 ├── features/
-│   ├── editor/           # CodeMirror 6 Engine, Toolbar, Status Bar, Find & Replace
-│   ├── preview/          # Markdown, Mermaid Diagrams, Raw SVG & Image Viewer
-│   ├── tabs/             # Tab Bar, Unsaved Indicators, Multi-tab State
-│   └── file-system/      # Native File System Access API & Browser Fallbacks
-└── shared/               # Reusable Components (SplitPane, Buttons, Modals)
+│   ├── editor/           # CodeMirror 6 (per-instance compartments), Toolbar, StatusBar, Search, Bookmarks
+│   ├── file-system/      # File System Access API, file watcher, recent files
+│   ├── preview/          # 12 lazy Preview Adapters (Markdown, Mermaid, LaTeX, CSV, JSON, HTML, CSS, SVG, Image, Console, Text, None)
+│   ├── scripts/          # Web Worker automation engine & script/function manager
+│   ├── settings/         # Preferences, Shortcut Mapper, themes, PWA updates, resource storage
+│   ├── storage/          # Cloud Sync adapters (GitHub, Dropbox) & E2EE workspace sync
+│   ├── tabs/             # Multi-tab & Tab Groups state (pure domain store + File I/O + Watcher)
+│   └── workspace/        # Pure Workspace CRUD store & local folder sync
+└── shared/               # Generic reusable UI primitives & imperative dialog host
 ```
 
 ---
 
-## 2. Data Flow & State Management
+## 2. Dependency Direction & Decoupling
 
 ```mermaid
-graph TD
-    User([User Interaction]) --> Actions[Zustand Store Actions]
-    Actions --> State[Zustand State]
-    State --> UI[React UI Components]
-    State -->|Debounced Auto-Save (1s)| IDB[(IndexedDB Session Store)]
-    IDB -.->|Restore on Startup| State
-    Actions -->|Native Read / Write| FS[(Local File System API)]
-    FS --> State
+flowchart TD
+    UI["UI Layer (MenuBar, Toolbar, Modals, Editor, Preview)"] --> CB["Command Bus & useUiStore"]
+    UI --> COORD["Application Coordinators (workspaceCoordinator, tabLifecycleCoordinator)"]
+    CB --> COORD
+    CB --> STORES["Domain Stores (useEditorStore, useWorkspaceStore, useScriptStore)"]
+    COORD --> STORES
+    COORD --> DIALOG["Dialog Confirmation Port (dialogStore)"]
+    STORES --> REG["Registries (LANGUAGE_REGISTRY, PreviewAdapterRegistry)"]
+    STORES --> REPO["Persistence Repositories (src/core/persistence/)"]
+    REPO --> IDB["IndexedDB (TextEditorDB v7)"]
 ```
 
-- **Zustand (`src/features/tabs/store.ts`)**: Central state orchestrator for active tabs, modified flags, preview modes, and editor settings.
-- **IndexedDB (`idb`)**: Persists tabs and in-memory unsaved changes across browser reloads or unexpected crash recovery.
-- **File System Access API (`src/features/file-system/data/fileSystemApi.ts`)**:
-  - Direct local disk operations (`showOpenFilePicker`, `showSaveFilePicker`) for Chromium browsers.
-  - Transparent HTML5 `<input type="file">` and Blob download fallback for legacy or unsupported browsers.
+Key architectural invariants:
+- **Zero circular dependency between `tabs` and `workspace`**: `sessionHelpers` notifies registered listeners on debounced auto-save; `workspaceCoordinator` subscribes from `src/app/` and orchestrates switching, creating, deleting, and moving tabs via public actions (`hydrateSession`, `extractTab`).
+- **Unified Command Bus & UI Store**: `COMMANDS` defines metadata/default shortcuts; `commandBus` dispatches execution handlers; `useGlobalShortcuts` reads `COMMANDS` dynamically; `useUiStore` manages all modal visibility (no `window.dispatchEvent("open-*-modal")` events).
+- **Single Source of Truth for Shortcuts**: Duplicate hardcoded shortcuts were removed from `CodeEditor.tsx` so `useKeybindingStore` governs every binding.
+- **Open/Closed Language Registry**: Adding a language requires adding one `LanguageDescriptor` entry in `src/core/languages/languageRegistry.ts`.
+- **Dependency Inversion for Persistence**: `src/core/persistence/types.ts` defines repository interfaces per domain (`ISessionRepository`, `ISettingsRepository`, `IWorkspaceRepository`, `IScriptRepository`, `IRecentFilesRepository`, `ICloudAuthRepository`, `IFolderHandleRepository`), backed by modular IndexedDB implementations under `src/core/persistence/idb/`.
 
 ---
 
 ## 3. Code Editing Engine (CodeMirror 6)
 
-- Built on modular dynamic **Compartments**:
-  - `languageCompartment`: On-the-fly syntax switching across Markdown, TypeScript, JavaScript, HTML, CSS, JSON, Python, SVG, etc.
-  - `themeCompartment`: Seamless switching between **One Dark** and Light themes.
-  - `fontSizeCompartment` & `wrappingCompartment`: Dynamic font scaling and line wrapping.
-- Hooks into `EditorView.updateListener` to emit real-time cursor positioning (`Ln`, `Col`, `Sel`) to the classic status bar without full component re-mounts.
+- Uses **per-instance `Compartment`s** stored inside component state (`language`, `theme`, `fontSize`, `wrapping`, `lineNumbers`, `whitespace`, `editable`) — ready for future multi-pane Split Editor.
+- Reacts automatically to OS theme changes when `theme === "system"` via `useSyncExternalStore`.
+- Lazy-loads syntax grammars on demand from `LANGUAGE_REGISTRY`.
+- Hooks into `EditorView.updateListener` to emit debounced document sync (300ms) and cursor metrics (`Ln`, `Col`, `Sel`).
 
 ---
 
 ## 4. Real-time File Viewing Engine (Live Preview)
 
-- **Markdown**: High-performance AST generation with `marked`, sanitized against XSS using `DOMPurify`.
-- **Mermaid Diagrams**: Embedded ```mermaid code blocks and standalone `.mmd` files dynamically render into interactive SVG diagrams.
-- **Vector SVG**: Live vector rendering with smooth zoom controls.
-- **Image Viewer**: Binary image decoding (`.png`, `.jpg`, `.webp`, `.gif`, `.bmp`) with pan and zoom capabilities.
+- 12 lazy-loaded adapters registered in `src/features/preview/adapters/registry.ts`:
+  - **Markdown** (`marked` + `DOMPurify`), **Mermaid** (`mermaid` v12 with pan/zoom/export), **LaTeX** (`katex` + `DOMPurify`), **CSV/TSV** (custom RFC-4180 parser + decoration rules + merge view), **JSON** (tree/table/raw), **HTML/CSS**, **SVG**, **Image**, **Python Console** (Pyodide WASM with offline cache & retry recovery), **Text**, and **None**.
+- Soft performance thresholds (`checkPreviewThreshold`) pause live split rendering for oversized files to keep typing smooth.
 
 ---
 
@@ -62,4 +77,4 @@ graph TD
 
 - Configured via `vite-plugin-pwa` using Workbox `generateSW`.
 - Pre-caches core JavaScript chunks, web fonts, stylesheets, and SVG icons.
-- Fully operational without network connectivity once installed.
+- Runtime `CacheFirst` caching (30 days) for Pyodide WASM assets from jsDelivr.

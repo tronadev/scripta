@@ -16,10 +16,8 @@ import {
   encodeString,
   type SupportedEncoding,
 } from "../../../core/utils/encodingUtils";
-import { saveWorkspace } from "../../../core/utils/idbStorage";
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { usePreviewSessionStore } from "../../preview/store/previewSessionStore";
-import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
 import { createInitialTab, debouncedSaveSession } from "./sessionHelpers";
 import type { EditorSliceCreator, TabsSlice } from "./types";
@@ -475,10 +473,10 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     }
   },
 
-  moveTabToWorkspace: async (tabId: string, targetWorkspaceId: string) => {
-    const { tabs, activeTabId } = get();
+  extractTab: (tabId: string) => {
+    const { tabs, activeTabId, tabGroups } = get();
     const tabToMove = tabs.find((t) => t.id === tabId);
-    if (!tabToMove) return;
+    if (!tabToMove) return null;
 
     const remainingTabs = tabs.filter((t) => t.id !== tabId);
     let nextActiveId = activeTabId;
@@ -491,29 +489,40 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
         nextActiveId = freshTab.id;
       }
     }
+    const nextGroups = pruneEmptyTabGroups(remainingTabs, tabGroups);
     const nextRecent = (get().recentTabIds || []).filter((id) => id !== tabId);
     set({
       tabs: remainingTabs,
+      tabGroups: nextGroups,
       activeTabId: nextActiveId,
       recentTabIds: nextRecent,
     });
-    debouncedSaveSession(remainingTabs, nextActiveId);
+    debouncedSaveSession(remainingTabs, nextActiveId, nextGroups);
+    return tabToMove;
+  },
 
-    const wsStore = useWorkspaceStore.getState();
-    const targetWs = wsStore.workspaces.find((w) => w.id === targetWorkspaceId);
-    if (targetWs) {
-      const updatedTargetWs = {
-        ...targetWs,
-        updatedAt: Date.now(),
-        tabs: [...targetWs.tabs, tabToMove],
-      };
-      await saveWorkspace(updatedTargetWs);
-      useWorkspaceStore.setState({
-        workspaces: wsStore.workspaces.map((w) =>
-          w.id === targetWorkspaceId ? updatedTargetWs : w,
-        ),
-      });
-    }
+  hydrateSession: (tabs: FileTab[], activeTabId: string | null, tabGroups = []) => {
+    const restoredTabs: FileTab[] = tabs.map((t) => ({
+      ...t,
+      isModified: t.content !== t.savedContent,
+    }));
+    const nextGroups = pruneEmptyTabGroups(restoredTabs, tabGroups);
+    const resolvedActiveId =
+      activeTabId && restoredTabs.some((t) => t.id === activeTabId)
+        ? activeTabId
+        : (restoredTabs[0]?.id ?? null);
+    const targetTab = restoredTabs.find((t) => t.id === resolvedActiveId);
+    set({
+      tabs: restoredTabs,
+      tabGroups: nextGroups,
+      activeTabId: resolvedActiveId,
+      recentTabIds: resolvedActiveId ? [resolvedActiveId] : [],
+      activeCursorPos: targetTab?.cursorPos || {
+        line: 1,
+        col: 1,
+        selectedChars: 0,
+      },
+    });
   },
 
   setActiveTab: (id: string) => {

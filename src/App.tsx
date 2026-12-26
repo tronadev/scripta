@@ -7,16 +7,14 @@ import { CodeEditor } from "./features/editor/components/CodeEditor";
 import { PreviewPanel } from "./features/preview/components/PreviewPanel";
 import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
-import type { SettingsCategory } from "./features/settings/components/PreferencesModal";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
-import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
 import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
+import { workspaceCoordinator } from "./app/coordinators/workspaceCoordinator";
 import { initSystemThemeListener } from "./features/settings/services/themeService";
 import {
   checkForUpdates,
   shouldPerformAutoCheck,
 } from "./features/settings/services/updateService";
-import type { ScriptMetadata } from "./features/scripts/types/script.types";
 import { FileCode2 } from "lucide-react";
 import { GlobalDialogHost } from "./shared/dialog/GlobalDialogHost";
 import { EmptyState } from "./shared/components/EmptyState";
@@ -24,6 +22,8 @@ import { useEditorCommands } from "./features/editor/hooks/useEditorCommands";
 import { useGlobalShortcuts } from "./features/editor/hooks/useGlobalShortcuts";
 import { useFileDrop } from "./features/editor/hooks/useFileDrop";
 import { FileDropOverlay } from "./features/editor/components/FileDropOverlay";
+import { useUiStore } from "./app/store/uiStore";
+import { useAppCommands } from "./app/commands/useAppCommands";
 
 const MobileTabDrawer = lazy(() =>
   import("./features/tabs/components/MobileTabDrawer").then((m) => ({
@@ -136,23 +136,14 @@ export const App: React.FC = () => {
   );
   const clearExternalAlert = useEditorStore((s) => s.clearExternalAlert);
 
-  const [isShortcutMapperOpen, setIsShortcutMapperOpen] = useState(false);
-  const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
-  const [preferencesCategory, setPreferencesCategory] =
-    useState<SettingsCategory>("general");
-  const [isScriptManagerOpen, setIsScriptManagerOpen] = useState(false);
-  const [isInsertCharacterOpen, setIsInsertCharacterOpen] = useState(false);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [isInstallAppOpen, setIsInstallAppOpen] = useState(false);
-  const [isMobileTabDrawerOpen, setIsMobileTabDrawerOpen] = useState(false);
-  const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
-  const [isWorkspaceInfoOpen, setIsWorkspaceInfoOpen] = useState(false);
-  const [isTabInfoOpen, setIsTabInfoOpen] = useState(false);
-  const [isGoToOpen, setIsGoToOpen] = useState(false);
-  const [runningScript, setRunningScript] = useState<ScriptMetadata | null>(
-    null,
-  );
+  // Centralized UI modal state
+  const openModals = useUiStore((s) => s.openModals);
+  const preferencesCategory = useUiStore((s) => s.preferencesCategory);
+  const runningScript = useUiStore((s) => s.runningScript);
+  const openModal = useUiStore((s) => s.openModal);
+  const closeModal = useUiStore((s) => s.closeModal);
+  const openScriptRunner = useUiStore((s) => s.openScriptRunner);
+  const closeScriptRunner = useUiStore((s) => s.closeScriptRunner);
 
   const editorCmds = useEditorCommands();
   const initScriptStore = useScriptStore((s) => s.initScriptStore);
@@ -172,71 +163,30 @@ export const App: React.FC = () => {
     handleDrop,
   } = useFileDrop(handleInsertDroppedText);
 
-  useGlobalShortcuts({
-    editorCmds,
-    onOpenGoTo: useCallback(() => setIsGoToOpen(true), []),
-    onOpenShortcutMapper: useCallback(() => setIsShortcutMapperOpen(true), []),
-    onOpenPreferences: useCallback(() => setIsPreferencesOpen(true), []),
-    onOpenScriptManager: useCallback(() => setIsScriptManagerOpen(true), []),
-    onOpenInsertCharacter: useCallback(
-      () => setIsInsertCharacterOpen(true),
-      [],
-    ),
-    onOpenTabInfo: useCallback(() => setIsTabInfoOpen(true), []),
-    onOpenWorkspaceInfo: useCallback(() => setIsWorkspaceInfoOpen(true), []),
-  });
+  useAppCommands(editorCmds);
+  useGlobalShortcuts();
 
   // Init store, load session, and check automated updates
   useEffect(() => {
     const cleanupSystemTheme = initSystemThemeListener();
 
-    const handleOpenCloudSync = () => setIsCloudSyncOpen(true);
-    const handleOpenWorkspaceInfo = () => setIsWorkspaceInfoOpen(true);
-    const handleOpenPreferencesModal = (e: Event) => {
-      const customEvent = e as CustomEvent<{ category?: SettingsCategory }>;
-      if (customEvent.detail?.category) {
-        setPreferencesCategory(customEvent.detail.category);
-      }
-      setIsPreferencesOpen(true);
-    };
-
-    window.addEventListener("open-cloud-sync-modal", handleOpenCloudSync);
-    window.addEventListener(
-      "open-workspace-info-modal",
-      handleOpenWorkspaceInfo,
-    );
-    window.addEventListener(
-      "open-preferences-modal",
-      handleOpenPreferencesModal,
-    );
-
     const initApp = async () => {
       await initStore();
       await initScriptStore();
-      await useWorkspaceStore.getState().initWorkspaces();
+      await workspaceCoordinator.init();
       await initCloudStatus();
 
       // Automated update check based on interval settings
       if (shouldPerformAutoCheck()) {
         const updateInfo = await checkForUpdates();
         if (updateInfo.hasUpdate) {
-          // Open the update center if a new version is detected
-          setIsUpdateModalOpen(true);
+          useUiStore.getState().openModal("appUpdate");
         }
       }
     };
     void initApp();
     return () => {
       cleanupSystemTheme();
-      window.removeEventListener("open-cloud-sync-modal", handleOpenCloudSync);
-      window.removeEventListener(
-        "open-workspace-info-modal",
-        handleOpenWorkspaceInfo,
-      );
-      window.removeEventListener(
-        "open-preferences-modal",
-        handleOpenPreferencesModal,
-      );
     };
   }, [initStore, initScriptStore, initCloudStatus]);
 
@@ -274,27 +224,12 @@ export const App: React.FC = () => {
       className="h-screen w-screen flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
     >
       {/* 1. Top Menu Bar */}
-      <MenuBar
-        onOpenShortcutMapper={() => setIsShortcutMapperOpen(true)}
-        onOpenPreferences={() => setIsPreferencesOpen(true)}
-        onOpenScriptManager={() => setIsScriptManagerOpen(true)}
-        onOpenInsertCharacter={() => setIsInsertCharacterOpen(true)}
-        onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenInstallApp={() => setIsInstallAppOpen(true)}
-        onRunScript={(script) => setRunningScript(script)}
-        onOpenWorkspaceInfo={() => setIsWorkspaceInfoOpen(true)}
-        onOpenTabInfo={() => setIsTabInfoOpen(true)}
-        onOpenGoTo={() => setIsGoToOpen(true)}
-      />
+      <MenuBar />
 
       {/* 2. Main Toolbar */}
       {settings.showToolbar && <Toolbar />}
 
-      {/* 3. Horizontal Tab Bar
-          - Always rendered on desktop if tabBarPosition === 'top'
-          - On mobile (<md), if tabBarPosition is 'left' or 'right', render horizontal bar as a compact top bar with drawer button
-      */}
+      {/* 3. Horizontal Tab Bar */}
       {settings.showTabBar && (
         <div
           className={
@@ -303,21 +238,19 @@ export const App: React.FC = () => {
         >
           <TabBar
             orientation="horizontal"
-            onOpenDrawer={() => setIsMobileTabDrawerOpen(true)}
+            onOpenDrawer={() => openModal("mobileTabDrawer")}
           />
         </div>
       )}
 
-      {/* 4. Outer Content Container (Handles Left/Right TabBar on desktop + Center Workspace) */}
+      {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* TabBar on Left (Outermost Sidebar - Hidden on mobile) */}
         {settings.showTabBar && settings.tabBarPosition === "left" && (
           <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
             <TabBar orientation="vertical" />
           </div>
         )}
 
-        {/* Editor & Preview Workspace */}
         <main className="flex-1 overflow-hidden relative">
           {activeTab ? (
             <SplitPane
@@ -354,7 +287,6 @@ export const App: React.FC = () => {
           )}
 
           <Suspense fallback={null}>
-            {/* External File Alert Modal */}
             {externalAlert && (
               <ExternalFileAlertModal
                 alert={externalAlert}
@@ -366,120 +298,107 @@ export const App: React.FC = () => {
               />
             )}
 
-            {/* Shortcut Mapper Dialog */}
-            {isShortcutMapperOpen && (
+            {openModals.shortcutMapper && (
               <ShortcutMapperModal
-                isOpen={isShortcutMapperOpen}
-                onClose={() => setIsShortcutMapperOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("shortcutMapper")}
               />
             )}
 
-            {/* Preferences Modal */}
-            {isPreferencesOpen && (
+            {openModals.preferences && (
               <PreferencesModal
-                isOpen={isPreferencesOpen}
-                onClose={() => setIsPreferencesOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("preferences")}
                 initialCategory={preferencesCategory}
                 onOpenShortcutMapper={() => {
-                  setIsPreferencesOpen(false);
-                  setIsShortcutMapperOpen(true);
+                  closeModal("preferences");
+                  openModal("shortcutMapper");
                 }}
-                onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+                onOpenUpdateModal={() => openModal("appUpdate")}
               />
             )}
 
-            {/* App Update & Cache Control Modal */}
-            {isUpdateModalOpen && (
+            {openModals.appUpdate && (
               <AppUpdateModal
-                isOpen={isUpdateModalOpen}
-                onClose={() => setIsUpdateModalOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("appUpdate")}
               />
             )}
 
-            {/* About Application Modal */}
-            {isAboutOpen && (
+            {openModals.about && (
               <AboutModal
-                isOpen={isAboutOpen}
-                onClose={() => setIsAboutOpen(false)}
-                onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+                isOpen={true}
+                onClose={() => closeModal("about")}
+                onOpenUpdateModal={() => openModal("appUpdate")}
               />
             )}
 
-            {/* Install App (PWA) Modal */}
-            {isInstallAppOpen && (
+            {openModals.installApp && (
               <InstallAppModal
-                isOpen={isInstallAppOpen}
-                onClose={() => setIsInstallAppOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("installApp")}
               />
             )}
 
-            {/* Cloud Sync & Encryption Modal */}
-            {isCloudSyncOpen && (
+            {openModals.cloudSync && (
               <CloudSyncModal
-                isOpen={isCloudSyncOpen}
-                onClose={() => setIsCloudSyncOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("cloudSync")}
               />
             )}
 
-            {/* Workspace Information Modal */}
-            {isWorkspaceInfoOpen && (
+            {openModals.workspaceInfo && (
               <WorkspaceInfoModal
-                isOpen={isWorkspaceInfoOpen}
-                onClose={() => setIsWorkspaceInfoOpen(false)}
-                onOpenCloudSync={() => setIsCloudSyncOpen(true)}
+                isOpen={true}
+                onClose={() => closeModal("workspaceInfo")}
+                onOpenCloudSync={() => openModal("cloudSync")}
               />
             )}
 
-            {/* Tab Information Modal */}
-            {isTabInfoOpen && (
+            {openModals.tabInfo && (
               <TabInfoModal
-                isOpen={isTabInfoOpen}
+                isOpen={true}
                 tab={activeTab ?? null}
-                onClose={() => setIsTabInfoOpen(false)}
+                onClose={() => closeModal("tabInfo")}
               />
             )}
 
-            {/* Script Manager Modal */}
-            {isScriptManagerOpen && (
+            {openModals.scriptManager && (
               <ScriptManagerModal
-                isOpen={isScriptManagerOpen}
-                onClose={() => setIsScriptManagerOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("scriptManager")}
                 onRunScript={(script) => {
-                  setIsScriptManagerOpen(false);
-                  setRunningScript(script);
+                  closeModal("scriptManager");
+                  openScriptRunner(script);
                 }}
               />
             )}
 
-            {/* Script Run Modal */}
             {runningScript && (
               <ScriptRunModal
                 script={runningScript}
-                isOpen={Boolean(runningScript)}
-                onClose={() => setRunningScript(null)}
+                isOpen={true}
+                onClose={closeScriptRunner}
               />
             )}
 
-            {/* Insert Character Modal */}
-            {isInsertCharacterOpen && (
+            {openModals.insertCharacter && (
               <InsertCharacterModal
-                isOpen={isInsertCharacterOpen}
-                onClose={() => setIsInsertCharacterOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("insertCharacter")}
                 onInsert={(char) => editorCmds.insertText(char)}
               />
             )}
 
-            {/* Go To Line/Offset/Bookmark Modal */}
-            {isGoToOpen && (
+            {openModals.goTo && (
               <GoToModal
-                isOpen={isGoToOpen}
-                onClose={() => setIsGoToOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("goTo")}
                 editorCmds={editorCmds}
               />
             )}
           </Suspense>
 
-          {/* Drag & Drop Dual-Zone Visual Overlay */}
           {isDragOver && (
             <FileDropOverlay
               activeFileName={activeTab?.name}
@@ -490,7 +409,6 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {/* TabBar on Right (Outermost Sidebar - Hidden on mobile) */}
         {settings.showTabBar && settings.tabBarPosition === "right" && (
           <div className="hidden md:block w-60 border-l border-[var(--border-color)] h-full shrink-0">
             <TabBar orientation="vertical" />
@@ -498,21 +416,15 @@ export const App: React.FC = () => {
         )}
       </div>
 
-      {/* 5. Status Bar */}
       {settings.showStatusBar && <StatusBar />}
 
       <Suspense fallback={null}>
-        {/* 6. Find & Replace Floating Draggable Dialog */}
         {hasOpenedSearch && <FindReplaceModal />}
-
-        {/* 7. Global Dialog Host (Imperative Promise-based alert, confirm, prompt) */}
         <GlobalDialogHost />
-
-        {/* 8. Mobile Tab Drawer (Sliding vertical tab drawer for mobile) */}
-        {isMobileTabDrawerOpen && (
+        {openModals.mobileTabDrawer && (
           <MobileTabDrawer
-            isOpen={isMobileTabDrawerOpen}
-            onClose={() => setIsMobileTabDrawerOpen(false)}
+            isOpen={true}
+            onClose={() => closeModal("mobileTabDrawer")}
           />
         )}
       </Suspense>

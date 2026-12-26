@@ -1,0 +1,245 @@
+import type { Extension } from "@codemirror/state";
+import type { PreviewType, SupportedLanguage } from "../types/file.types";
+
+export interface LanguageDescriptor {
+  id: SupportedLanguage;
+  label: string;
+  extensions: string[];
+  defaultExtension: string;
+  defaultPreviewType: PreviewType;
+  showInMenu?: boolean;
+  loadCodeMirrorExtension?: () => Promise<Extension>;
+}
+
+const loadJsExtension = async (typescript: boolean): Promise<Extension> => {
+  const { javascript } = await import("@codemirror/lang-javascript");
+  return javascript({ jsx: true, typescript });
+};
+
+const loadHtmlExtension = async (): Promise<Extension> => {
+  const { html } = await import("@codemirror/lang-html");
+  return html();
+};
+
+/**
+ * Single declarative source of truth for supported languages (OCP).
+ * To add a new language, register its descriptor here.
+ */
+export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
+  {
+    markdown: {
+      id: "markdown",
+      label: "MARKDOWN",
+      extensions: ["md", "markdown"],
+      defaultExtension: "md",
+      defaultPreviewType: "markdown",
+      showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { markdown } = await import("@codemirror/lang-markdown");
+        return markdown();
+      },
+    },
+    csv: {
+      id: "csv",
+      label: "CSV / TSV",
+      extensions: ["csv", "tsv"],
+      defaultExtension: "csv",
+      defaultPreviewType: "csv",
+      showInMenu: true,
+    },
+    html: {
+      id: "html",
+      label: "HTML",
+      extensions: ["html", "htm"],
+      defaultExtension: "html",
+      defaultPreviewType: "html",
+      showInMenu: true,
+      loadCodeMirrorExtension: loadHtmlExtension,
+    },
+    javascript: {
+      id: "javascript",
+      label: "JAVASCRIPT",
+      extensions: ["js", "jsx", "mjs", "cjs"],
+      defaultExtension: "js",
+      defaultPreviewType: "console",
+      showInMenu: true,
+      loadCodeMirrorExtension: () => loadJsExtension(false),
+    },
+    typescript: {
+      id: "typescript",
+      label: "TYPESCRIPT",
+      extensions: ["ts", "tsx", "mts", "cts"],
+      defaultExtension: "ts",
+      defaultPreviewType: "console",
+      showInMenu: true,
+      loadCodeMirrorExtension: () => loadJsExtension(true),
+    },
+    css: {
+      id: "css",
+      label: "CSS",
+      extensions: ["css", "scss", "less"],
+      defaultExtension: "css",
+      defaultPreviewType: "css",
+      showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { css } = await import("@codemirror/lang-css");
+        return css();
+      },
+    },
+    json: {
+      id: "json",
+      label: "JSON",
+      extensions: ["json"],
+      defaultExtension: "json",
+      defaultPreviewType: "json",
+      showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { json } = await import("@codemirror/lang-json");
+        return json();
+      },
+    },
+    python: {
+      id: "python",
+      label: "PYTHON",
+      extensions: ["py"],
+      defaultExtension: "py",
+      defaultPreviewType: "console",
+      showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { python } = await import("@codemirror/lang-python");
+        return python();
+      },
+    },
+    svg: {
+      id: "svg",
+      label: "SVG",
+      extensions: ["svg"],
+      defaultExtension: "svg",
+      defaultPreviewType: "svg",
+      showInMenu: true,
+      loadCodeMirrorExtension: loadHtmlExtension,
+    },
+    mermaid: {
+      id: "mermaid",
+      label: "MERMAID",
+      extensions: ["mmd", "mermaid"],
+      defaultExtension: "mmd",
+      defaultPreviewType: "mermaid",
+      showInMenu: true,
+    },
+    latex: {
+      id: "latex",
+      label: "LATEX",
+      extensions: ["tex", "latex", "sty", "cls"],
+      defaultExtension: "tex",
+      defaultPreviewType: "latex",
+      showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const [{ StreamLanguage }, { stex }] = await Promise.all([
+          import("@codemirror/language"),
+          import("@codemirror/legacy-modes/mode/stex"),
+        ]);
+        return StreamLanguage.define(stex);
+      },
+    },
+    xml: {
+      id: "xml",
+      label: "XML",
+      extensions: ["xml"],
+      defaultExtension: "xml",
+      defaultPreviewType: "none",
+      showInMenu: false,
+      loadCodeMirrorExtension: loadHtmlExtension,
+    },
+    yaml: {
+      id: "yaml",
+      label: "YAML",
+      extensions: ["yml", "yaml"],
+      defaultExtension: "yml",
+      defaultPreviewType: "none",
+      showInMenu: false,
+    },
+    sql: {
+      id: "sql",
+      label: "SQL",
+      extensions: ["sql"],
+      defaultExtension: "sql",
+      defaultPreviewType: "none",
+      showInMenu: false,
+    },
+    plaintext: {
+      id: "plaintext",
+      label: "PLAIN TEXT",
+      extensions: ["txt", "text", "log", "ini", "conf"],
+      defaultExtension: "txt",
+      defaultPreviewType: "text",
+      showInMenu: true,
+    },
+    other: {
+      id: "other",
+      label: "OTHER...",
+      extensions: [],
+      defaultExtension: "txt",
+      defaultPreviewType: "none",
+      showInMenu: true,
+    },
+  };
+
+const IMAGE_EXTENSIONS = new Set([
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "bmp",
+  "ico",
+]);
+
+const EXTENSION_LOOKUP = new Map<string, LanguageDescriptor>();
+for (const descriptor of Object.values(LANGUAGE_REGISTRY)) {
+  for (const ext of descriptor.extensions) {
+    EXTENSION_LOOKUP.set(ext.toLowerCase(), descriptor);
+  }
+}
+
+export function resolveLanguageByExtension(ext: string): {
+  language: SupportedLanguage;
+  previewType: PreviewType;
+} {
+  const normalized = ext.toLowerCase();
+  if (IMAGE_EXTENSIONS.has(normalized)) {
+    return { language: "plaintext", previewType: "image" };
+  }
+  const matched = EXTENSION_LOOKUP.get(normalized);
+  if (matched) {
+    return {
+      language: matched.id,
+      previewType: matched.defaultPreviewType,
+    };
+  }
+  return { language: "other", previewType: "none" };
+}
+
+export function getMenuLanguageDescriptors(): LanguageDescriptor[] {
+  return Object.values(LANGUAGE_REGISTRY).filter((d) => d.showInMenu);
+}
+
+const codeMirrorExtensionCache = new Map<SupportedLanguage, Extension>();
+
+export async function loadLanguageCodeMirrorExtension(
+  lang: SupportedLanguage,
+): Promise<Extension> {
+  const cached = codeMirrorExtensionCache.get(lang);
+  if (cached) return cached;
+
+  const loader = LANGUAGE_REGISTRY[lang]?.loadCodeMirrorExtension;
+  const ext: Extension = loader ? await loader() : [];
+  codeMirrorExtensionCache.set(lang, ext);
+  return ext;
+}
+
+export function getCachedLanguageCodeMirrorExtension(
+  lang: SupportedLanguage,
+): Extension {
+  return codeMirrorExtensionCache.get(lang) ?? [];
+}

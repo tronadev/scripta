@@ -7,7 +7,8 @@ import { WorkspaceFolderSyncMenuItems } from "../../features/workspace/component
 import { ThemeMenuItems } from "../../features/settings/components/ThemeMenuItems";
 import { BookmarkMenuItems } from "../../features/editor/components/BookmarkMenuItems";
 import { RenameTabMenuItem } from "../../features/tabs/components/RenameTabMenuItem";
-import type { ScriptMetadata } from "../../features/scripts/types/script.types";
+import { useUiStore } from "../store/uiStore";
+import { workspaceCoordinator } from "../coordinators/workspaceCoordinator";
 import { DropdownMenu } from "../../shared/components/DropdownMenu";
 import { Z_INDEX } from "../../core/constants/zIndex";
 import { useEditorCommands } from "../../features/editor/hooks/useEditorCommands";
@@ -64,33 +65,9 @@ import { ConvertCaseMenuItems } from "../../features/editor/components/ConvertCa
 import { LANGUAGE_OPTIONS } from "../../core/constants/languages";
 import { SampleFilesMenuItems } from "../../features/editor/components/SampleFilesMenuItems";
 
-export interface MenuBarProps {
-  onOpenPreferences?: () => void;
-  onOpenShortcutMapper?: () => void;
-  onOpenScriptManager?: () => void;
-  onOpenInsertCharacter?: () => void;
-  onOpenUpdateModal?: () => void;
-  onOpenAbout?: () => void;
-  onOpenInstallApp?: () => void;
-  onRunScript?: (script: ScriptMetadata) => void;
-  onOpenWorkspaceInfo?: () => void;
-  onOpenTabInfo?: () => void;
-  onOpenGoTo?: () => void;
-}
-
-export const MenuBar: React.FC<MenuBarProps> = ({
-  onOpenPreferences,
-  onOpenShortcutMapper,
-  onOpenScriptManager,
-  onOpenInsertCharacter,
-  onOpenUpdateModal,
-  onOpenAbout,
-  onOpenInstallApp,
-  onRunScript,
-  onOpenWorkspaceInfo,
-  onOpenTabInfo,
-  onOpenGoTo,
-}) => {
+export const MenuBar: React.FC = () => {
+  const openModal = useUiStore((s) => s.openModal);
+  const openScriptRunner = useUiStore((s) => s.openScriptRunner);
   const createTab = useEditorStore((s) => s.createTab);
   const openFileAction = useEditorStore((s) => s.openFileAction);
   const recentFiles = useEditorStore((s) => s.recentFiles);
@@ -109,7 +86,6 @@ export const MenuBar: React.FC<MenuBarProps> = ({
   );
   const togglePinTab = useEditorStore((s) => s.togglePinTab);
   const toggleLockTab = useEditorStore((s) => s.toggleLockTab);
-  const moveTabToWorkspace = useEditorStore((s) => s.moveTabToWorkspace);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const toggleSearch = useEditorStore((s) => s.toggleSearch);
@@ -216,7 +192,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             label="Tab Information..."
             commandId="file.tabInfo"
             icon={<Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
-            onSelect={() => onOpenTabInfo?.()}
+            onSelect={() => openModal("tabInfo")}
           />
         )}
 
@@ -280,7 +256,10 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                     key={ws.id}
                     label={ws.name}
                     onSelect={() =>
-                      void moveTabToWorkspace(activeTab.id, ws.id)
+                      void workspaceCoordinator.moveTabToWorkspace(
+                        activeTab.id,
+                        ws.id,
+                      )
                     }
                   />
                 ))
@@ -304,7 +283,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           icon={<Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />}
           alignGutter
         >
-          <WorkspaceMenuItems onOpenWorkspaceInfo={onOpenWorkspaceInfo} />
+          <WorkspaceMenuItems />
         </DropdownMenu.Sub>
 
         {/* Folder & Cloud Sync Submenu */}
@@ -364,7 +343,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
         <DropdownMenu.Item
           label="Go to..."
           commandId="edit.goTo"
-          onSelect={() => onOpenGoTo?.()}
+          onSelect={() => openModal("goTo")}
         />
         <DropdownMenu.Separator />
 
@@ -506,7 +485,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           <DropdownMenu.Item
             label="Character..."
             commandId="edit.insertCharacter"
-            onSelect={() => onOpenInsertCharacter?.()}
+            onSelect={() => openModal("insertCharacter")}
           />
           <DropdownMenu.Item
             label="Toggle Unicode Hex"
@@ -660,7 +639,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           label="Script Manager..."
           icon={<Code2 className="w-3.5 h-3.5" />}
           commandId="scripts.manager"
-          onSelect={() => onOpenScriptManager?.()}
+          onSelect={() => openModal("scriptManager")}
         />
         {scripts.length > 0 && (
           <>
@@ -701,7 +680,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                           icon={
                             <Play className="w-3 h-3 text-[var(--accent)]" />
                           }
-                          onSelect={() => onRunScript?.(sc)}
+                          onSelect={() => openScriptRunner(sc)}
                         />
                       ))}
                     </DropdownMenu.Sub>
@@ -713,7 +692,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
                       key={sc.id}
                       label={sc.name}
                       icon={<Play className="w-3 h-3 text-[var(--accent)]" />}
-                      onSelect={() => onRunScript?.(sc)}
+                      onSelect={() => openScriptRunner(sc)}
                     />
                   ))}
                 </>
@@ -792,12 +771,12 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           <DropdownMenu.Item
             label="Preferences..."
             commandId="settings.preferences"
-            onSelect={() => onOpenPreferences?.()}
+            onSelect={() => openModal("preferences")}
           />
           <DropdownMenu.Item
             label="Shortcut Mapper..."
             commandId="settings.shortcutMapper"
-            onSelect={() => onOpenShortcutMapper?.()}
+            onSelect={() => openModal("shortcutMapper")}
           />
         </DropdownMenu>
 
@@ -823,12 +802,12 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             icon={
               <Download className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
             }
-            onSelect={() => onOpenInstallApp?.()}
+            onSelect={() => openModal("installApp")}
           />
           <DropdownMenu.Item
             label="Check for Updates..."
             icon={<Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />}
-            onSelect={onOpenUpdateModal}
+            onSelect={() => openModal("appUpdate")}
           />
           <DropdownMenu.Item
             label="View Changelog"
@@ -860,7 +839,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           <DropdownMenu.Item
             label={`About ${APP_NAME}...`}
             icon={<Info className="w-3.5 h-3.5 text-[var(--accent)]" />}
-            onSelect={() => onOpenAbout?.()}
+            onSelect={() => openModal("about")}
           />
         </DropdownMenu>
       </div>
@@ -877,7 +856,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               type="button"
               className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
             >
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
+              <Heart className="w-3.5 h-3.5 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
               <span>Donate</span>
             </button>
           }
@@ -911,7 +890,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             label="Preferences..."
             icon={<SettingsIcon className="w-3.5 h-3.5 text-[var(--accent)]" />}
             commandId="settings.preferences"
-            onSelect={() => onOpenPreferences?.()}
+            onSelect={() => openModal("preferences")}
           />
           <DropdownMenu.Item
             label="Shortcut Mapper..."
@@ -919,7 +898,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               <Keyboard className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
             }
             commandId="settings.shortcutMapper"
-            onSelect={() => onOpenShortcutMapper?.()}
+            onSelect={() => openModal("shortcutMapper")}
           />
 
           <DropdownMenu.Separator />
@@ -1013,12 +992,12 @@ export const MenuBar: React.FC<MenuBarProps> = ({
               icon={
                 <Download className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
               }
-              onSelect={() => onOpenInstallApp?.()}
+              onSelect={() => openModal("installApp")}
             />
             <DropdownMenu.Item
               label="Check for Updates..."
               icon={<Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />}
-              onSelect={onOpenUpdateModal}
+              onSelect={() => openModal("appUpdate")}
             />
             <DropdownMenu.Item
               label="View Changelog"
@@ -1056,7 +1035,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
             <DropdownMenu.Item
               label={`About ${APP_NAME}...`}
               icon={<Info className="w-3.5 h-3.5 text-[var(--accent)]" />}
-              onSelect={() => onOpenAbout?.()}
+              onSelect={() => openModal("about")}
             />
           </DropdownMenu.Sub>
 
@@ -1064,7 +1043,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({
           <DropdownMenu.Sub
             label="Donate"
             icon={
-              <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
+              <Heart className="w-3.5 h-3.5 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
             }
             alignGutter
           >

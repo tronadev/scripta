@@ -18,6 +18,8 @@ import {
   type UpdateCheckResult,
 } from "../services/updateService";
 
+import { useUiStore } from "../../../app/store/uiStore";
+
 interface AppUpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -46,22 +48,18 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
     }
   }, []);
 
+  const appUpdateRefreshToken = useUiStore((s) => s.appUpdateRefreshToken);
+
   useEffect(() => {
     if (!isOpen) return;
     const timer = setTimeout(() => {
       void runCheck();
     }, 0);
 
-    const handleRefresh = () => {
-      void runCheck();
-    };
-    window.addEventListener("open-app-update-modal", handleRefresh);
-
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("open-app-update-modal", handleRefresh);
     };
-  }, [isOpen, runCheck]);
+  }, [isOpen, appUpdateRefreshToken, runCheck]);
 
   const handleForceUpdate = async () => {
     setClearing(true);

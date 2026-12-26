@@ -5,7 +5,6 @@ import type {
 } from "../../../core/types/file.types";
 import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
 import { saveSessionTabs, saveSettings } from "../../../core/utils/idbStorage";
-import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 
 export const DEFAULT_SETTINGS: EditorSettings = {
   theme: "dark",
@@ -54,6 +53,23 @@ export function debouncedSaveSettings(settings: EditorSettings): void {
   }, 500);
 }
 
+type SessionPersistListener = () => void;
+const sessionPersistListeners = new Set<SessionPersistListener>();
+
+/**
+ * Registers a listener invoked after debounced session persistence completes.
+ * Allows application coordinators (e.g. WorkspaceCoordinator) to sync without
+ * introducing a circular dependency from tabs to workspace.
+ */
+export function registerSessionPersistListener(
+  listener: SessionPersistListener,
+): () => void {
+  sessionPersistListeners.add(listener);
+  return () => {
+    sessionPersistListeners.delete(listener);
+  };
+}
+
 let saveSessionTimeout: ReturnType<typeof setTimeout> | null = null;
 export function cancelPendingSessionSave(): void {
   if (saveSessionTimeout) {
@@ -70,7 +86,9 @@ export function debouncedSaveSession(
   if (saveSessionTimeout) clearTimeout(saveSessionTimeout);
   saveSessionTimeout = setTimeout(() => {
     void saveSessionTabs(tabs, activeTabId, tabGroups);
-    void useWorkspaceStore.getState().saveCurrentWorkspaceState();
+    for (const listener of sessionPersistListeners) {
+      listener();
+    }
   }, 1000);
 }
 

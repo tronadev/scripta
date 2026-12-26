@@ -1,3 +1,5 @@
+import { useUiStore } from "../../app/store/uiStore";
+
 /**
  * Developer console bridge interface.
  * Exposes safe debugging & testing commands on `window.__SCRIPTA__` in development mode.
@@ -68,7 +70,8 @@ export function initDevConsoleBridge(): void {
     updates: {
       mock: (version = "1.2.0", buildTime = Date.now()) => {
         devMockVersion = { version, buildTime };
-        window.dispatchEvent(new CustomEvent("open-app-update-modal"));
+        useUiStore.getState().triggerAppUpdateRefresh();
+        useUiStore.getState().openModal("appUpdate");
         console.info(
           `%c[Scripta Dev]%c Mocked update to v${version}. Please open app update modal to see the mock update.`,
           "color: #10b981; font-weight: bold",
@@ -77,7 +80,8 @@ export function initDevConsoleBridge(): void {
       },
       reset: () => {
         devMockVersion = null;
-        window.dispatchEvent(new CustomEvent("open-app-update-modal"));
+        useUiStore.getState().triggerAppUpdateRefresh();
+        useUiStore.getState().openModal("appUpdate");
         console.info(
           `%c[Scripta Dev]%c Reset mock update to server version.`,
           "color: #10b981; font-weight: bold",
@@ -85,7 +89,7 @@ export function initDevConsoleBridge(): void {
         );
       },
       openModal: () => {
-        window.dispatchEvent(new CustomEvent("open-app-update-modal"));
+        useUiStore.getState().openModal("appUpdate");
       },
     },
   };

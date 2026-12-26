@@ -4,6 +4,7 @@ import type { FileTab } from "../../../core/types/file.types";
 import type { ThresholdCheckResult } from "../../../core/constants/previewLimits";
 import { formatBytes } from "../../../core/constants/previewLimits";
 import { useEditorStore } from "../../tabs/store";
+import { useUiStore } from "../../../app/store/uiStore";
 
 interface PreviewThresholdFallbackProps {
   tab: FileTab;
@@ -17,11 +18,7 @@ export const PreviewThresholdFallback: React.FC<
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
 
   const handleOpenPreferences = () => {
-    window.dispatchEvent(
-      new CustomEvent("open-preferences-modal", {
-        detail: { category: "preview" },
-      }),
-    );
+    useUiStore.getState().openModal("preferences", { category: "preview" });
   };
 
   const isLinesExceeded = checkResult.lineCount > checkResult.maxLines;

@@ -11,6 +11,7 @@ import {
   HardDrive,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import {
   promptCreateWorkspace,
   promptDeleteWorkspace,
@@ -18,21 +19,19 @@ import {
 import { workspaceFolderService } from "../services/workspaceFolderService";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { dialog } from "../../../shared/dialog/dialogStore";
+import { useUiStore } from "../../../app/store/uiStore";
 
 export interface WorkspaceMenuItemsProps {
   onAfterSelect?: () => void;
-  onOpenWorkspaceInfo?: () => void;
 }
 
 const isFSASupported = "showDirectoryPicker" in window;
 
 export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
   onAfterSelect,
-  onOpenWorkspaceInfo,
 }) => {
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const switchWorkspace = useWorkspaceStore((s) => s.switchWorkspace);
 
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
@@ -110,7 +109,7 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
               </div>
             }
             onSelect={() => {
-              void switchWorkspace(ws.id);
+              void workspaceCoordinator.switchWorkspace(ws.id);
               onAfterSelect?.();
             }}
           />
@@ -137,13 +136,7 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
             label="View Information"
             commandId="workspace.info"
             onSelect={() => {
-              if (onOpenWorkspaceInfo) {
-                onOpenWorkspaceInfo();
-              } else {
-                window.dispatchEvent(
-                  new CustomEvent("open-workspace-info-modal"),
-                );
-              }
+              useUiStore.getState().openModal("workspaceInfo");
               onAfterSelect?.();
             }}
           />

@@ -1,12 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
+const renderMermaidDiagramMock = vi.hoisted(() => vi.fn());
+
 vi.mock("../../../../core/utils/idbStorage", () => ({
   saveSettings: vi.fn().mockResolvedValue(undefined),
   loadSettings: vi.fn().mockResolvedValue(null),
 }));
 
+vi.mock("../../services/mermaidExportService", () => ({
+  renderMermaidDiagram: renderMermaidDiagramMock,
+  exportSvgToFile: vi.fn(),
+  exportSvgToRaster: vi.fn(),
+}));
+
+import { act } from "@testing-library/react";
 import { MarkdownAdapter } from "../MarkdownAdapter";
+import { useSettingsStore } from "../../../settings/store/settingsStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
 function makeMarkdownTab(content: string): FileTab {
@@ -84,5 +94,57 @@ describe("MarkdownAdapter", () => {
 
     const link = screen.getByText("Click Me");
     expect(link.getAttribute("href")).toBeNull();
+  });
+
+  it("re-renders embedded Mermaid diagrams immediately when app theme changes in auto mode", async () => {
+    renderMermaidDiagramMock.mockImplementation(
+      async (_code: string, _configuredTheme: string, appTheme: string) => ({
+        svg: `<svg data-testid="mermaid-svg" data-theme="${appTheme}"><text>${appTheme}</text></svg>`,
+      }),
+    );
+
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, theme: "light", mermaidTheme: "auto" },
+    }));
+
+    const md = "```mermaid\nflowchart TD\nA-->B\n```";
+    render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("mermaid-svg")).toHaveAttribute(
+        "data-theme",
+        "light",
+      );
+    });
+
+    // Switch app theme light -> dark: existing rendered wrapper must re-render immediately
+    act(() => {
+      useSettingsStore.setState((s) => ({
+        settings: { ...s.settings, theme: "dark" },
+      }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("mermaid-svg")).toHaveAttribute(
+        "data-theme",
+        "dark",
+      );
+    });
+
+    // Switch app theme dark -> light again
+    act(() => {
+      useSettingsStore.setState((s) => ({
+        settings: { ...s.settings, theme: "light" },
+      }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("mermaid-svg")).toHaveAttribute(
+        "data-theme",
+        "light",
+      );
+    });
+
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(3);
   });
 });

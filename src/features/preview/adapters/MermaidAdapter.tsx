@@ -4,7 +4,8 @@ import type { MermaidTheme } from "../../../core/types/file.types";
 import { Copy, Check, Workflow } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
-import { applyMermaidTheme } from "../services/mermaidExportService";
+import { renderMermaidDiagram } from "../services/mermaidExportService";
+import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
 import { MermaidExportMenu } from "../components/MermaidExportMenu";
 import { PreviewZoomControls } from "../components/PreviewZoomControls";
 import { EmptyState } from "../../../shared/components/EmptyState";
@@ -70,43 +71,55 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
   const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
   const appTheme = useSettingsStore((s) => s.settings.theme);
+  const systemPrefersDark = useSystemPrefersDark();
+  const effectiveAppTheme =
+    appTheme === "system" ? (systemPrefersDark ? "dark" : "light") : appTheme;
+  const lastRenderedContentRef = useRef<string | null>(null);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
 
   const rawContent = tab.content || "";
   const isEmpty = !rawContent.trim();
 
-  // Debounced render with stale-while-error preservation
+  // Render immediately on theme change, debounced on content edits (stale-while-error)
   useEffect(() => {
     if (isEmpty) {
       return;
     }
 
     let isCancelled = false;
+    const isThemeOnlyChange = lastRenderedContentRef.current === rawContent;
+    const delayMs = isThemeOnlyChange ? 0 : 250;
+
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          const mermaid = await applyMermaidTheme(mermaidTheme, appTheme);
-          const id = `mermaid-standalone-${Date.now()}`;
-          const { svg } = await mermaid.render(id, rawContent);
+          const { svg } = await renderMermaidDiagram(
+            rawContent,
+            mermaidTheme,
+            effectiveAppTheme,
+            "mermaid-standalone",
+          );
+          lastRenderedContentRef.current = rawContent;
           if (!isCancelled) {
             setSvgContent(svg);
             setRenderError(null);
           }
         } catch (e: unknown) {
+          lastRenderedContentRef.current = rawContent;
           const errMsg = e instanceof Error ? e.message : String(e);
           if (!isCancelled) {
             setRenderError(errMsg || "Invalid Mermaid Syntax");
           }
         }
       })();
-    }, 250);
+    }, delayMs);
 
     return () => {
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [rawContent, isEmpty, mermaidTheme, appTheme]);
+  }, [rawContent, isEmpty, mermaidTheme, effectiveAppTheme]);
 
   const handleCopySvg = useCallback(async () => {
     if (!svgContent) return;

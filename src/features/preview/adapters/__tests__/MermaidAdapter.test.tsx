@@ -12,9 +12,11 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 }));
 
 vi.mock("../../services/mermaidExportService", () => ({
-  applyMermaidTheme: vi.fn().mockResolvedValue({
-    render: renderMock,
-  }),
+  renderMermaidDiagram: (
+    code: string,
+    configuredTheme?: string,
+    appTheme?: string,
+  ) => renderMock(code, configuredTheme, appTheme),
   exportMermaidAsSvg: vi.fn(),
   exportMermaidAsPng: vi.fn(),
 }));

@@ -20,7 +20,10 @@ export function resolveMermaidTheme(
 
   // When 'auto', follow application or OS theme
   if (appTheme === "system") {
-    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+        : true;
     return isDark ? "dark" : "default";
   }
 
@@ -43,6 +46,31 @@ export async function applyMermaidTheme(
     fontFamily: "var(--font-sans)",
   });
   return mermaid;
+}
+
+let mermaidRenderQueue: Promise<unknown> = Promise.resolve();
+let mermaidRenderSeq = 0;
+
+/**
+ * Serializes Mermaid initialize + render so concurrent renders or rapid theme
+ * switches never overwrite each other's global Mermaid theme configuration.
+ */
+export function renderMermaidDiagram(
+  code: string,
+  configuredTheme: MermaidTheme = "auto",
+  appTheme: ThemeMode = "dark",
+  prefix = "mermaid",
+): Promise<{ svg: string }> {
+  const run = async (): Promise<{ svg: string }> => {
+    const mermaid = await applyMermaidTheme(configuredTheme, appTheme);
+    const id = `${prefix}-${++mermaidRenderSeq}`;
+    const { svg } = await mermaid.render(id, code);
+    return { svg };
+  };
+
+  const task = mermaidRenderQueue.then(run, run);
+  mermaidRenderQueue = task.catch(() => {});
+  return task;
 }
 
 /**

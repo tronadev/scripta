@@ -25,7 +25,8 @@ import {
   CardPicker,
   type CardPickerOption,
 } from "../../../../shared/components/CardPicker";
-import { applyMermaidTheme } from "../../../preview/services/mermaidExportService";
+import { renderMermaidDiagram } from "../../../preview/services/mermaidExportService";
+import { useSystemPrefersDark } from "../../../preview/hooks/useSystemPrefersDark";
 import { JSON_THEMES } from "../../../../core/constants/jsonThemes";
 import { APP_NAME } from "../../../../core/constants/app";
 import { DataTable } from "../../../preview/components/DataTable";
@@ -143,6 +144,10 @@ export const PreviewTab: React.FC = () => {
   const [renderError, setRenderError] = useState<string | null>(null);
   const renderSeqRef = useRef<number>(0);
 
+  const systemPrefersDark = useSystemPrefersDark();
+  const effectiveAppTheme =
+    appTheme === "system" ? (systemPrefersDark ? "dark" : "light") : appTheme;
+
   useEffect(() => {
     let isCancelled = false;
     const currentSeq = ++renderSeqRef.current;
@@ -150,9 +155,12 @@ export const PreviewTab: React.FC = () => {
     async function renderSampleDiagram() {
       setRenderError(null);
       try {
-        const mermaid = await applyMermaidTheme(currentMermaidTheme, appTheme);
-        const uniqueId = `mermaid-pref-preview-${currentSeq}`;
-        const { svg } = await mermaid.render(uniqueId, SAMPLE_MERMAID);
+        const { svg } = await renderMermaidDiagram(
+          SAMPLE_MERMAID,
+          currentMermaidTheme,
+          effectiveAppTheme,
+          `mermaid-pref-preview-${currentSeq}`,
+        );
         if (!isCancelled && currentSeq === renderSeqRef.current) {
           setPreviewSvg(svg);
         }
@@ -170,7 +178,7 @@ export const PreviewTab: React.FC = () => {
     return () => {
       isCancelled = true;
     };
-  }, [currentMermaidTheme, appTheme]);
+  }, [currentMermaidTheme, effectiveAppTheme]);
 
   const jsonColors = JSON_THEMES[currentJsonTheme] || JSON_THEMES.default;
 

@@ -33,6 +33,10 @@ describe("SettingSelect", () => {
     await user.click(trigger);
     expect(screen.getByText("Large")).toBeInTheDocument();
 
+    const activeItem = screen.getByRole("menuitem", { name: /100%/i });
+    expect(activeItem).toHaveAttribute("aria-current", "true");
+    expect(activeItem).not.toHaveTextContent("✓");
+
     await user.click(screen.getByRole("menuitem", { name: /125%/i }));
     expect(onChange).toHaveBeenCalledWith(125);
   });

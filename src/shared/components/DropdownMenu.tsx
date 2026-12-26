@@ -50,6 +50,8 @@ export interface DropdownMenuItemProps {
   commandId?: CommandId;
   /** Optional checkbox state: true shows a checkmark indicator, false reserves space or omits. */
   checked?: boolean;
+  /** Optional active-selection highlight (accent tint + left indicator bar) without replacing the icon with a checkmark. */
+  selected?: boolean;
   /** Whether the item is disabled. Disabled items are non-interactive with reduced opacity. */
   disabled?: boolean;
   /** Whether the item triggers a destructive action (styles text in red accent). */
@@ -96,6 +98,7 @@ export const DropdownMenuItem: React.FC<DropdownMenuItemProps> = ({
   shortcut,
   commandId,
   checked,
+  selected = false,
   disabled = false,
   danger = false,
   title,
@@ -114,15 +117,18 @@ export const DropdownMenuItem: React.FC<DropdownMenuItemProps> = ({
   return (
     <button
       role="menuitem"
+      aria-current={selected ? "true" : undefined}
       disabled={disabled}
       title={title}
       onClick={handleClick}
-      className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors select-none ${
+      className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors select-none border-l-2 ${
         disabled
-          ? "opacity-40 cursor-not-allowed text-[var(--text-muted)]"
+          ? "opacity-40 cursor-not-allowed text-[var(--text-muted)] border-transparent"
           : danger
-            ? "text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] cursor-pointer"
-            : "text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] cursor-pointer"
+            ? "text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] cursor-pointer border-transparent"
+            : selected
+              ? "bg-[var(--accent)]/12 text-[var(--accent)] font-semibold border-[var(--accent)] cursor-pointer"
+              : "text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] cursor-pointer border-transparent"
       } ${className}`}
     >
       <div className="flex items-center gap-2 min-w-0 pr-2 truncate">
@@ -306,9 +312,11 @@ export function DropdownMenu({
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [menuPos, setMenuPos] = useState<{
-    top: number;
+    top?: number;
+    bottom?: number;
     left?: number;
     right?: number;
+    maxHeight?: number;
   } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -326,14 +334,26 @@ export function DropdownMenu({
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const isRight = align === "right";
+      const viewportMargin = 8;
+      const spaceBelow = window.innerHeight - rect.bottom - viewportMargin;
+      const spaceAbove = rect.top - viewportMargin;
+      const shouldFlipUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+
       setMenuPos({
-        top: rect.bottom + 2,
+        top: shouldFlipUp ? undefined : rect.bottom + 2,
+        bottom: shouldFlipUp
+          ? window.innerHeight - rect.top + 2
+          : undefined,
         left: isRight
           ? undefined
           : Math.max(4, Math.min(rect.left, window.innerWidth - 240)),
         right: isRight
           ? Math.max(4, window.innerWidth - rect.right)
           : undefined,
+        maxHeight: Math.max(
+          120,
+          Math.min(320, shouldFlipUp ? spaceAbove : spaceBelow),
+        ),
       });
     }
   }, [align]);
@@ -378,8 +398,17 @@ export function DropdownMenu({
       }
     };
     document.addEventListener("pointerdown", handleClickOutside);
-    return () =>
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
       document.removeEventListener("pointerdown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown, true);
+    };
   }, [isOpen, close, useTopDialog]);
 
   return (
@@ -449,11 +478,13 @@ export function DropdownMenu({
                 style={{
                   position: "fixed",
                   top: menuPos?.top,
+                  bottom: menuPos?.bottom,
                   left: menuPos?.left,
                   right: menuPos?.right,
+                  maxHeight: menuPos?.maxHeight,
                   zIndex: Z_INDEX.DROPDOWN_PORTAL,
                 }}
-                className={`min-w-[190px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${className}`}
+                className={`min-w-[190px] overflow-y-auto scrollbar-thin py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${className}`}
               >
                 {children}
               </div>

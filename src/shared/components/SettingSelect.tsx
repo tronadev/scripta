@@ -79,20 +79,18 @@ export function SettingSelect<T extends string | number = string>({
       {disabled ? (
         triggerButton
       ) : (
-        <DropdownMenu align={align} alignGutter={true} trigger={triggerButton}>
+        <DropdownMenu align={align} alignGutter={false} trigger={triggerButton}>
           {options.map((opt) => {
             const isSelected = opt.value === value;
             return (
               <DropdownMenu.Item
                 key={String(opt.value)}
                 label={opt.label}
+                icon={opt.icon}
                 shortcut={opt.hint}
-                checked={isSelected}
+                selected={isSelected}
                 disabled={opt.disabled}
                 onSelect={() => onChange(opt.value)}
-                className={
-                  isSelected ? "font-semibold text-[var(--accent)]" : ""
-                }
               />
             );
           })}

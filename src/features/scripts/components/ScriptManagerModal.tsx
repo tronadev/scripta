@@ -211,7 +211,9 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     return map;
   }, [scripts]);
 
-  const templateCategories = useMemo(() => {
+  const templateCategories = useMemo<
+    Array<{ value: string; label: string; icon?: React.ReactNode }>
+  >(() => {
     const cats = Array.from(
       new Set(BUILTIN_TEMPLATES_V2.map((entry) => entry.category)),
     );

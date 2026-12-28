@@ -1,7 +1,7 @@
 # 💻 Development & Extension Guide
 
 ## 1. Environment Requirements
-- **Node.js**: >= 20.x (Node 22+ or 24+ recommended)
+- **Node.js**: >= 22.12 (Node 24 recommended)
 - **Package Manager**: `pnpm` >= 10.x (Repository uses `pnpm@12.3.4`)
 
 ---

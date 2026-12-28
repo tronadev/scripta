@@ -145,7 +145,7 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 ### Prerequisites
 
-- **Node.js**: `v20.x` or higher (`Node 22+` recommended)
+- **Node.js**: `v22.12+` or higher (`Node 24` recommended)
 - **Package Manager**: `pnpm >= 9.x` (`pnpm 12` used)
 
 ### Installation

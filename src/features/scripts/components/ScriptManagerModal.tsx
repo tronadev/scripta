@@ -202,6 +202,15 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     return entries.sort((a, b) => a.order - b.order);
   }, [folders, folderFilter, scriptsByFolder, searchQuery]);
 
+  const addedCountByName = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of scripts) {
+      const key = s.name.trim().toLowerCase();
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  }, [scripts]);
+
   const templateCategories = useMemo(() => {
     const cats = Array.from(
       new Set(BUILTIN_TEMPLATES_V2.map((entry) => entry.category)),
@@ -696,59 +705,89 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                       const items = BUILTIN_TEMPLATES_V2.filter(
                         (entry) => entry.category === cat.value,
                       );
+                      const missing = items.filter(
+                        (entry) =>
+                          !addedCountByName.has(
+                            entry.template.name.trim().toLowerCase(),
+                          ),
+                      );
+                      const allAdded = missing.length === 0;
                       return (
                         <DropdownMenu.Item
                           key={cat.value}
-                          label={`${cat.label} (${items.length})`}
+                          label={
+                            allAdded
+                              ? `${cat.label} (all added)`
+                              : `${cat.label} (${items.length - missing.length}/${items.length})`
+                          }
                           icon={cat.icon}
+                          disabled={allAdded}
                           onSelect={async () => {
                             const folderMap = Object.fromEntries(
-                              items.map((e) => [e.template.id, e.category]),
+                              missing.map((e) => [e.template.id, e.category]),
                             );
                             await addTemplates(
-                              items.map((e) => e.template),
+                              missing.map((e) => e.template),
                               "keep-template-group",
                               folderMap,
                             );
                             showScriptNotification({
                               variant: "success",
-                              message: `Added ${items.length} templates to "${cat.label}".`,
+                              message: `Added ${missing.length} new template${missing.length !== 1 ? "s" : ""} to "${cat.label}".`,
                             });
                           }}
                         />
                       );
                     })}
                   <DropdownMenu.Separator />
-                  <DropdownMenu.Item
-                    label={`All Categories (${BUILTIN_TEMPLATES_V2.length})`}
-                    icon={
-                      <FolderPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    }
-                    onSelect={async () => {
-                      const folderMap = Object.fromEntries(
-                        BUILTIN_TEMPLATES_V2.map((e) => [
-                          e.template.id,
-                          e.category,
-                        ]),
-                      );
-                      await addTemplates(
-                        BUILTIN_TEMPLATES_V2.map((e) => e.template),
-                        "keep-template-group",
-                        folderMap,
-                      );
-                      showScriptNotification({
-                        variant: "success",
-                        message: `Added all ${BUILTIN_TEMPLATES_V2.length} templates into category folders.`,
-                      });
-                    }}
-                  />
+                  {(() => {
+                    const missingAll = BUILTIN_TEMPLATES_V2.filter(
+                      (entry) =>
+                        !addedCountByName.has(
+                          entry.template.name.trim().toLowerCase(),
+                        ),
+                    );
+                    const allAdded = missingAll.length === 0;
+                    return (
+                      <DropdownMenu.Item
+                        label={
+                          allAdded
+                            ? "All Categories (all added)"
+                            : `All Categories (+${missingAll.length} missing)`
+                        }
+                        icon={
+                          <FolderPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        }
+                        disabled={allAdded}
+                        onSelect={async () => {
+                          const folderMap = Object.fromEntries(
+                            missingAll.map((e) => [e.template.id, e.category]),
+                          );
+                          await addTemplates(
+                            missingAll.map((e) => e.template),
+                            "keep-template-group",
+                            folderMap,
+                          );
+                          showScriptNotification({
+                            variant: "success",
+                            message: `Added ${missingAll.length} new template${missingAll.length !== 1 ? "s" : ""} into category folders.`,
+                          });
+                        }}
+                      />
+                    );
+                  })()}
                 </DropdownMenu>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 pr-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {filteredTemplates.map(({ template, category, emoji }) => (
+                {filteredTemplates.map(({ template, category, emoji }) => {
+                  const addedCount =
+                    addedCountByName.get(template.name.trim().toLowerCase()) ??
+                    0;
+                  const isAdded = addedCount > 0;
+                  return (
                   <div
                     key={template.id}
                     className="flex flex-col gap-2 p-3 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)] hover:border-[var(--border-color)] transition-colors"
@@ -760,6 +799,18 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                             {emoji}
                           </span>
                           <span className="truncate">{template.name}</span>
+                          {isAdded && (
+                            <span
+                              className="px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none rounded-sm border shrink-0"
+                              style={{
+                                backgroundColor: "var(--status-success-bg)",
+                                borderColor: "var(--status-success-border)",
+                                color: "var(--status-success-text)",
+                              }}
+                            >
+                              {addedCount > 1 ? `Added ×${addedCount}` : "Added"}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[0.625rem] uppercase tracking-wider text-[var(--text-subtle)]">
                           {TEMPLATE_CATEGORY_EMOJIS[category]}{" "}
@@ -774,9 +825,14 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                           />
                         )}
                         <SplitButton
-                        label="Add"
+                        variant={isAdded ? "secondary" : "primary"}
+                        label={isAdded ? "Add again" : "Add"}
                         icon={<Plus className="w-3 h-3" />}
-                        title={`Add to "${category}"`}
+                        title={
+                          isAdded
+                            ? `Already in My Scripts — add another copy to "${category}"`
+                            : `Add to "${category}"`
+                        }
                         menuTitle="Choose destination folder"
                         menuAriaLabel={`Add options for ${template.name}`}
                         onClick={async () => {
@@ -876,7 +932,8 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                       {template.description}
                     </p>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

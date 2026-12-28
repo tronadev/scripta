@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from "react";
 import {
   Code2,
   Download,
+  FilePlus2,
+  Folder,
   FolderPlus,
   Plus,
   Search,
@@ -23,6 +25,8 @@ import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { SettingSelect } from "../../../shared/components/SettingSelect";
 import { EmptyState } from "../../../shared/components/EmptyState";
+import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { SplitButton } from "../../../shared/components/SplitButton";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { ScriptCard } from "./ScriptCard";
 import { ScriptFolderSection } from "./ScriptFolderSection";
@@ -60,7 +64,12 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     UserScript | null | "new"
   >(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [draggedFolderId, setDraggedFolderId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [dropTargetFolderId, setDropTargetFolderId] = useState<string | null>(
+    null,
+  );
+  const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const scripts = useScriptStore((s) => s.scripts);
@@ -76,6 +85,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
   const createFolder = useScriptStore((s) => s.createFolder);
   const renameFolder = useScriptStore((s) => s.renameFolder);
   const deleteFolder = useScriptStore((s) => s.deleteFolder);
+  const reorderTopLevel = useScriptStore((s) => s.reorderTopLevel);
   const addTemplates = useScriptStore((s) => s.addTemplates);
   const exportBundle = useScriptStore((s) => s.exportBundle);
   const importBundle = useScriptStore((s) => s.importBundle);
@@ -138,6 +148,42 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     return { map, ungrouped };
   }, [folders, filteredScripts]);
 
+  const topLevelEntries = useMemo(() => {
+    type TopLevelEntry =
+      | { kind: "folder"; id: string; order: number; folder: ScriptFolder }
+      | { kind: "script"; id: string; order: number; script: UserScript };
+
+    const entries: TopLevelEntry[] = [];
+    const folderIds = new Set(folders.map((f) => f.id));
+
+    for (const folder of folders) {
+      if (folderFilter !== "all" && folderFilter !== folder.id) continue;
+      const items = scriptsByFolder.map.get(folder.id) ?? [];
+      if (searchQuery.trim() && items.length === 0) continue;
+      entries.push({
+        kind: "folder",
+        id: folder.id,
+        order: folder.order,
+        folder,
+      });
+    }
+
+    if (folderFilter === "all" || folderFilter === "ungrouped") {
+      for (const sc of scriptsByFolder.ungrouped) {
+        if (!sc.folderId || !folderIds.has(sc.folderId)) {
+          entries.push({
+            kind: "script",
+            id: sc.id,
+            order: sc.order,
+            script: sc,
+          });
+        }
+      }
+    }
+
+    return entries.sort((a, b) => a.order - b.order);
+  }, [folders, folderFilter, scriptsByFolder, searchQuery]);
+
   const templateCategories = useMemo(() => {
     const cats = Array.from(
       new Set(BUILTIN_TEMPLATES_V2.map((entry) => entry.category)),
@@ -168,7 +214,10 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
   const handleClose = () => {
     setEditingScript(null);
     setDraggedId(null);
+    setDraggedFolderId(null);
     setDropTargetId(null);
+    setDropTargetFolderId(null);
+    setActiveSlotIndex(null);
     onClose();
   };
 
@@ -324,8 +373,104 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     const sourceId = draggedId || e.dataTransfer.getData("text/plain");
     setDraggedId(null);
     setDropTargetId(null);
+    setActiveSlotIndex(null);
     if (!sourceId) return;
     await moveScriptToFolder(sourceId, folderId);
+  };
+
+  const getAllTopLevelRefs = (): Array<{
+    kind: "folder" | "script";
+    id: string;
+    order: number;
+  }> => {
+    const folderIds = new Set(folders.map((f) => f.id));
+    const all: Array<{ kind: "folder" | "script"; id: string; order: number }> =
+      [
+        ...folders.map((f) => ({
+          kind: "folder" as const,
+          id: f.id,
+          order: f.order,
+        })),
+        ...scripts
+          .filter((s) => !s.folderId || !folderIds.has(s.folderId))
+          .map((s) => ({
+            kind: "script" as const,
+            id: s.id,
+            order: s.order,
+          })),
+      ];
+    return all.sort((a, b) => a.order - b.order);
+  };
+
+  const handleFolderDropReorder = async (
+    e: React.DragEvent,
+    targetFolderId: string,
+  ) => {
+    const sourceFolderId =
+      draggedFolderId || e.dataTransfer.getData("application/x-scripta-folder");
+    setDraggedFolderId(null);
+    setDropTargetFolderId(null);
+    setActiveSlotIndex(null);
+    if (!sourceFolderId || sourceFolderId === targetFolderId) return;
+
+    const ordered = getAllTopLevelRefs().map(({ kind, id }) => ({ kind, id }));
+    const fromIdx = ordered.findIndex(
+      (entry) => entry.kind === "folder" && entry.id === sourceFolderId,
+    );
+    const toIdx = ordered.findIndex(
+      (entry) => entry.kind === "folder" && entry.id === targetFolderId,
+    );
+    if (fromIdx < 0 || toIdx < 0) return;
+
+    const [moved] = ordered.splice(fromIdx, 1);
+    ordered.splice(toIdx, 0, moved);
+    await reorderTopLevel(ordered);
+  };
+
+  const handleDropAtTopLevelSlot = async (
+    e: React.DragEvent,
+    slotIndex: number,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const isFolder = e.dataTransfer.types.includes(
+      "application/x-scripta-folder",
+    );
+    const sourceId = isFolder
+      ? draggedFolderId ||
+        e.dataTransfer.getData("application/x-scripta-folder")
+      : draggedId || e.dataTransfer.getData("text/plain");
+
+    setDraggedId(null);
+    setDraggedFolderId(null);
+    setDropTargetId(null);
+    setDropTargetFolderId(null);
+    setActiveSlotIndex(null);
+
+    if (!sourceId) return;
+
+    const visibleAnchor = topLevelEntries[slotIndex];
+    const ordered = getAllTopLevelRefs().map(({ kind, id }) => ({ kind, id }));
+
+    const kind: "folder" | "script" = isFolder ? "folder" : "script";
+    const existingIdx = ordered.findIndex(
+      (entry) => entry.kind === kind && entry.id === sourceId,
+    );
+    if (existingIdx >= 0) {
+      ordered.splice(existingIdx, 1);
+    }
+
+    let insertAt = ordered.length;
+    if (visibleAnchor) {
+      const anchorIdx = ordered.findIndex(
+        (entry) =>
+          entry.kind === visibleAnchor.kind && entry.id === visibleAnchor.id,
+      );
+      if (anchorIdx >= 0) insertAt = anchorIdx;
+    }
+
+    ordered.splice(insertAt, 0, { kind, id: sourceId });
+    await reorderTopLevel(ordered);
   };
 
   const handleMoveStep = async (scriptId: string, delta: -1 | 1) => {
@@ -337,13 +482,14 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     await reorderScripts(ids);
   };
 
-  const renderScriptCard = (sc: UserScript) => {
+  const renderScriptCard = (sc: UserScript, embedded = false) => {
     const globalIndex = scripts.findIndex((s) => s.id === sc.id);
     return (
       <ScriptCard
         key={sc.id}
         script={sc}
         folders={folders}
+        embedded={embedded}
         isDragging={draggedId === sc.id}
         isDropTarget={dropTargetId === sc.id && draggedId !== sc.id}
         canMoveUp={globalIndex > 0}
@@ -385,10 +531,8 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     <ModalWrapper
       isOpen={isOpen}
       onClose={handleClose}
-      maxWidthClass={showEditor ? "max-w-6xl" : "max-w-4xl"}
-      containerHeightClass={
-        showEditor ? "h-[88vh]" : "h-auto min-h-[26rem] max-h-[85vh]"
-      }
+      maxWidthClass={showEditor ? "max-w-7xl" : "max-w-5xl"}
+      containerHeightClass={showEditor ? "h-[90vh]" : "h-[85vh]"}
       icon={<Code2 className="w-4 h-4" />}
       title={
         editingScript
@@ -438,7 +582,11 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
         ) : undefined
       }
     >
-      <div className="flex-1 min-h-0 flex flex-col p-4 overflow-hidden">
+      <div
+        className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
+          showEditor ? "p-0" : "p-2.5"
+        }`}
+      >
         {editingScript ? (
           <ScriptEditorView
             script={editingScript === "new" ? undefined : editingScript}
@@ -490,8 +638,12 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                           {category} • {template.target}
                         </div>
                       </div>
-                      <button
-                        type="button"
+                      <SplitButton
+                        label="Add"
+                        icon={<Plus className="w-3 h-3" />}
+                        title={`Add to "${category}"`}
+                        menuTitle="Choose destination folder"
+                        menuAriaLabel={`Add options for ${template.name}`}
                         onClick={async () => {
                           await addTemplates(
                             [template],
@@ -500,14 +652,89 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                           );
                           showScriptNotification({
                             variant: "success",
-                            message: `Added template "${template.name}" to ${category}.`,
+                            message: `Added "${template.name}" to ${category}.`,
                           });
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem] font-semibold rounded-sm bg-[var(--accent)] text-[var(--text-on-accent)] hover:brightness-110 cursor-pointer shrink-0"
                       >
-                        <Plus className="w-3 h-3" />
-                        <span>Add</span>
-                      </button>
+                        <DropdownMenu.Item
+                          label={`Add to "${category}"`}
+                          icon={
+                            <Folder className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          }
+                          onSelect={async () => {
+                            await addTemplates(
+                              [template],
+                              "keep-template-group",
+                              { [template.id]: category },
+                            );
+                            showScriptNotification({
+                              variant: "success",
+                              message: `Added "${template.name}" to ${category}.`,
+                            });
+                          }}
+                        />
+                        <DropdownMenu.Item
+                          label="Add as Standalone"
+                          icon={<FilePlus2 className="w-3.5 h-3.5" />}
+                          onSelect={async () => {
+                            await addTemplates([template], null);
+                            showScriptNotification({
+                              variant: "success",
+                              message: `Added "${template.name}" as standalone.`,
+                            });
+                          }}
+                        />
+                        {folders.length > 0 && (
+                          <>
+                            <DropdownMenu.Separator />
+                            {folders.map((folder) => (
+                              <DropdownMenu.Item
+                                key={folder.id}
+                                label={folder.name}
+                                icon={
+                                  <Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
+                                }
+                                onSelect={async () => {
+                                  await addTemplates([template], folder.id);
+                                  showScriptNotification({
+                                    variant: "success",
+                                    message: `Added "${template.name}" to ${folder.name}.`,
+                                  });
+                                }}
+                              />
+                            ))}
+                          </>
+                        )}
+                        <DropdownMenu.Separator />
+                        <DropdownMenu.Item
+                          label="New Custom Folder..."
+                          icon={
+                            <FolderPlus className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
+                          }
+                          onSelect={async () => {
+                            const customName = await dialog.prompt({
+                              title: "Add Template to New Folder",
+                              message: `Create a folder for "${template.name}":`,
+                              initialValue: category,
+                              placeholder: "Folder name...",
+                              confirmText: "Create & Add",
+                              validate: (v) =>
+                                !v.trim()
+                                  ? "Folder name cannot be empty"
+                                  : null,
+                            });
+                            if (!customName?.trim()) return;
+                            const created = await createFolder(
+                              customName.trim(),
+                            );
+                            await addTemplates([template], created.id);
+                            showScriptNotification({
+                              variant: "success",
+                              message: `Added "${template.name}" to ${created.name}.`,
+                            });
+                          }}
+                        />
+                      </SplitButton>
                     </div>
                     <p className="text-[0.6875rem] text-[var(--text-muted)] leading-snug">
                       {template.description}
@@ -602,38 +829,97 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                 />
               ) : (
                 <>
-                  {folders
-                    .filter(
-                      (f) => folderFilter === "all" || folderFilter === f.id,
-                    )
-                    .map((folder) => {
-                      const items = scriptsByFolder.map.get(folder.id) ?? [];
-                      if (searchQuery.trim() && items.length === 0) return null;
-                      return (
-                        <ScriptFolderSection
-                          key={folder.id}
-                          folder={folder}
-                          count={items.length}
-                          isCollapsed={Boolean(collapsedFolderIds[folder.id])}
-                          onToggle={() => toggleFolderCollapse(folder.id)}
-                          onRename={(f) => void handleRenameFolder(f)}
-                          onDelete={(f, mode) =>
-                            void deleteFolder(f.id, mode)
-                          }
-                          onDropScript={(e, fid) =>
-                            void handleDropOnFolder(e, fid)
-                          }
-                        >
-                          {items.map(renderScriptCard)}
-                        </ScriptFolderSection>
-                      );
-                    })}
+                  {topLevelEntries.map((entry, idx) => {
+                    const isDraggingAny = Boolean(draggedId || draggedFolderId);
+                    const dropSlot = (slotIdx: number) => (
+                      <div
+                        onDragOver={(e) => {
+                          if (!isDraggingAny) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setActiveSlotIndex(slotIdx);
+                        }}
+                        onDragLeave={() => {
+                          setActiveSlotIndex((prev) =>
+                            prev === slotIdx ? null : prev,
+                          );
+                        }}
+                        onDrop={(e) => void handleDropAtTopLevelSlot(e, slotIdx)}
+                        className={`transition-all rounded-full ${
+                          isDraggingAny ? "h-2.5 my-0.5 flex items-center" : "h-0"
+                        }`}
+                      >
+                        {activeSlotIndex === slotIdx && (
+                          <div className="w-full h-0.5 rounded-full bg-[var(--accent)]" />
+                        )}
+                      </div>
+                    );
 
-                  {scriptsByFolder.ungrouped.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                      {scriptsByFolder.ungrouped.map(renderScriptCard)}
-                    </div>
-                  )}
+                    return (
+                      <React.Fragment key={`${entry.kind}-${entry.id}`}>
+                        {dropSlot(idx)}
+                        {entry.kind === "folder" ? (
+                          <ScriptFolderSection
+                            folder={entry.folder}
+                            count={
+                              (scriptsByFolder.map.get(entry.folder.id) ?? [])
+                                .length
+                            }
+                            isCollapsed={Boolean(
+                              collapsedFolderIds[entry.folder.id],
+                            )}
+                            isDragging={draggedFolderId === entry.folder.id}
+                            isDropTarget={
+                              dropTargetFolderId === entry.folder.id &&
+                              draggedFolderId !== entry.folder.id
+                            }
+                            onToggle={() =>
+                              toggleFolderCollapse(entry.folder.id)
+                            }
+                            onRename={(f) => void handleRenameFolder(f)}
+                            onDelete={(f, mode) =>
+                              void deleteFolder(f.id, mode)
+                            }
+                            onDropScript={(e, fid) =>
+                              void handleDropOnFolder(e, fid)
+                            }
+                            onFolderDragStart={(e, fid) => {
+                              setDraggedFolderId(fid);
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData(
+                                "application/x-scripta-folder",
+                                fid,
+                              );
+                            }}
+                            onFolderDragOver={(_, fid) =>
+                              setDropTargetFolderId(fid)
+                            }
+                            onFolderDragLeave={() =>
+                              setDropTargetFolderId((prev) =>
+                                prev === entry.folder.id ? null : prev,
+                              )
+                            }
+                            onFolderDrop={(e, fid) =>
+                              void handleFolderDropReorder(e, fid)
+                            }
+                            onFolderDragEnd={() => {
+                              setDraggedFolderId(null);
+                              setDropTargetFolderId(null);
+                              setActiveSlotIndex(null);
+                            }}
+                          >
+                            {(
+                              scriptsByFolder.map.get(entry.folder.id) ?? []
+                            ).map((sc) => renderScriptCard(sc, true))}
+                          </ScriptFolderSection>
+                        ) : (
+                          renderScriptCard(entry.script, false)
+                        )}
+                        {idx === topLevelEntries.length - 1 &&
+                          dropSlot(topLevelEntries.length)}
+                      </React.Fragment>
+                    );
+                  })}
                 </>
               )}
             </div>

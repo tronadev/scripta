@@ -56,11 +56,25 @@ describe("ScriptManagerModal", () => {
     await user.click(screen.getByRole("button", { name: /^Run$/i }));
     expect(onRunScript).toHaveBeenCalledWith(sampleScript);
 
-    // Switch to Templates tab
+    // Switch to Templates tab and verify split button dropdown options
     await user.click(screen.getByRole("radio", { name: "Templates" }));
     expect(screen.getByText("Text Formatter")).toBeInTheDocument();
 
-    // Switch to Stdlib API tab
+    await user.click(
+      screen.getByRole("button", { name: "Add options for Text Formatter" }),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: 'Add to "Text Processing"' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Add as Standalone" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "New Custom Folder..." }),
+    ).toBeInTheDocument();
+
+    // Close dropdown menu and switch to Stdlib API tab
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("radio", { name: "Stdlib API" }));
     expect(screen.getByText("slugify")).toBeInTheDocument();
     expect(screen.getByText("xorCipher")).toBeInTheDocument();
@@ -82,11 +96,11 @@ describe("ScriptManagerModal", () => {
     await user.click(screen.getByRole("button", { name: /New Script/i }));
     expect(screen.getByText("New Script")).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: "Config" }),
+      screen.getByRole("tab", { name: /Config/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: "Test Run" }),
+      screen.getByRole("tab", { name: /Test Run/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "JSON" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /JSON/i })).toBeInTheDocument();
   });
 });

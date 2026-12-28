@@ -66,7 +66,7 @@ test.describe("Workspaces isolation & Web Worker Script execution (v2)", () => {
     );
 
     // Dry-run test inside side-by-side Test Run tab
-    await page.getByRole("radio", { name: "Test Run" }).click();
+    await page.getByRole("tab", { name: /Test Run/i }).click();
     await page.getByRole("button", { name: /Run Test/i }).click();
     await expect(page.getByText("WORKER_E2E_SUCCESS").first()).toBeVisible({
       timeout: 10_000,

@@ -20,6 +20,8 @@ import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 export interface ScriptCardProps {
   script: UserScript;
   folders: ScriptFolder[];
+  /** When true, renders as a flat list row inside a folder container (no outer card border). */
+  embedded?: boolean;
   isDragging?: boolean;
   isDropTarget?: boolean;
   canMoveUp?: boolean;
@@ -50,6 +52,7 @@ const TARGET_LABELS: Record<UserScript["target"], string> = {
 export const ScriptCard: React.FC<ScriptCardProps> = ({
   script,
   folders,
+  embedded = false,
   isDragging = false,
   isDropTarget = false,
   canMoveUp = false,
@@ -81,14 +84,20 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`relative flex flex-col gap-1.5 px-3 py-2.5 rounded-sm border bg-[var(--bg-editor)] transition-colors ${
-        isDropTarget
-          ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
-          : "border-[var(--border-subtle)] hover:border-[var(--border-color)]"
+      className={`relative flex flex-col gap-0.5 px-3.5 py-1.5 transition-colors ${
+        embedded
+          ? isDropTarget
+            ? "bg-[var(--accent)]/10 ring-1 ring-inset ring-[var(--accent)]"
+            : "bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)]/45 pl-4"
+          : `rounded-md border bg-[var(--bg-editor)] ${
+              isDropTarget
+                ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
+                : "border-[var(--border-color)] hover:border-[var(--text-subtle)]"
+            }`
       } ${isDragging ? "opacity-40" : "opacity-100"}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           <span
             title="Drag to reorder"
             className="text-[var(--text-subtle)] hover:text-[var(--text-muted)] cursor-grab active:cursor-grabbing shrink-0"
@@ -120,6 +129,31 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
           {script.version && (
             <span className="text-[0.625rem] text-[var(--text-subtle)] shrink-0 hidden sm:inline">
               v{script.version}
+            </span>
+          )}
+
+          <span className="text-[0.625rem] px-1.5 py-px rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] shrink-0 hidden sm:inline">
+            {TARGET_LABELS[script.target]}
+          </span>
+
+          {script.inputs.length > 0 && (
+            <span className="text-[0.625rem] px-1.5 py-px rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] shrink-0 hidden sm:inline">
+              {script.inputs.length} input{script.inputs.length > 1 ? "s" : ""}
+            </span>
+          )}
+
+          {hasNetwork && (
+            <span
+              className="inline-flex items-center gap-0.5 text-[0.625rem] px-1.5 py-px rounded-sm border shrink-0"
+              style={{
+                backgroundColor: "var(--status-warning-bg)",
+                borderColor: "var(--status-warning-border)",
+                color: "var(--status-warning-text)",
+              }}
+              title="This script has opted in to network access (context.fetch)."
+            >
+              <Globe className="w-2.5 h-2.5" />
+              <span>Network</span>
             </span>
           )}
         </div>
@@ -222,37 +256,10 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
       </div>
 
       {script.description && (
-        <p className="text-[0.6875rem] text-[var(--text-muted)] line-clamp-1 pl-6">
+        <p className="text-[0.6875rem] text-[var(--text-muted)] truncate pl-5.5">
           {script.description}
         </p>
       )}
-
-      <div className="flex flex-wrap items-center gap-1.5 pl-6">
-        <span className="text-[0.625rem] px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]">
-          {TARGET_LABELS[script.target]}
-        </span>
-
-        {script.inputs.length > 0 && (
-          <span className="text-[0.625rem] px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]">
-            {script.inputs.length} input{script.inputs.length > 1 ? "s" : ""}
-          </span>
-        )}
-
-        {hasNetwork && (
-          <span
-            className="inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.5 rounded-sm border"
-            style={{
-              backgroundColor: "var(--status-warning-bg)",
-              borderColor: "var(--status-warning-border)",
-              color: "var(--status-warning-text)",
-            }}
-            title="This script has opted in to network access (context.fetch)."
-          >
-            <Globe className="w-2.5 h-2.5" />
-            <span>Network</span>
-          </span>
-        )}
-      </div>
     </div>
   );
 };

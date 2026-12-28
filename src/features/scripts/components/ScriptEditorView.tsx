@@ -3,12 +3,14 @@ import { javascript } from "@codemirror/lang-javascript";
 import { json } from "@codemirror/lang-json";
 import {
   BookOpen,
+  Braces,
   Check,
   Code2,
   Copy,
   Play,
   Plus,
   Save,
+  SlidersHorizontal,
   Square,
   Trash2,
   WrapText,
@@ -51,9 +53,9 @@ export interface ScriptEditorViewProps {
 type InspectorTab = "config" | "test" | "json";
 
 const INSPECTOR_TABS = [
-  { value: "config", label: "Config" },
-  { value: "test", label: "Test Run" },
-  { value: "json", label: "JSON" },
+  { value: "config", label: "Config", icon: SlidersHorizontal },
+  { value: "test", label: "Test Run", icon: Play },
+  { value: "json", label: "JSON", icon: Braces },
 ] as const;
 
 const TARGET_OPTIONS = [
@@ -460,12 +462,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   );
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3 text-[var(--text-main)]">
-      {/* Main 2-column IDE Workspace */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
+    <div className="flex flex-col h-full min-h-0 text-[var(--text-main)]">
+      {/* Main 2-column Fluent Flat Split Workspace */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:divide-x divide-y lg:divide-y-0 divide-[var(--border-color)] overflow-hidden">
         {/* Left: Code Editor Pane */}
-        <div className="flex flex-col min-h-[16rem] lg:min-h-0 border border-[var(--border-color)] rounded-sm bg-[var(--bg-editor)] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] shrink-0">
+        <div className="flex flex-col min-h-[16rem] lg:min-h-0 bg-[var(--bg-editor)] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3 h-9 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] shrink-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <Code2 className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
               <span className="text-[0.6875rem] font-semibold text-[var(--text-main)] truncate">
@@ -565,19 +567,36 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           )}
         </div>
 
-        {/* Right: 3-Tab Inspector */}
-        <div className="flex flex-col min-h-[16rem] lg:min-h-0 border border-[var(--border-color)] rounded-sm bg-[var(--bg-surface)] overflow-hidden">
-          <div className="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] shrink-0">
-            <SegmentedControl<InspectorTab>
-              size="sm"
-              options={INSPECTOR_TABS}
-              value={inspectorTab}
-              onChange={handleSwitchInspectorTab}
-              ariaLabel="Script inspector tabs"
-            />
+        {/* Right: 3-Tab Fluent Flat Inspector */}
+        <div className="flex flex-col min-h-[16rem] lg:min-h-0 bg-[var(--bg-surface)] overflow-hidden">
+          <div
+            role="tablist"
+            aria-label="Script inspector tabs"
+            className="flex items-stretch px-2 h-9 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] shrink-0"
+          >
+            {INSPECTOR_TABS.map(({ value, label, icon: Icon }) => {
+              const isSelected = inspectorTab === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSwitchInspectorTab(value)}
+                  className={`inline-flex items-center gap-1.5 px-3 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? "border-[var(--accent)] text-[var(--accent)]"
+                      : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-3">
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-3">
             {/* Tab 1: Config */}
             {inspectorTab === "config" && (
               <div className="flex flex-col gap-3">
@@ -961,8 +980,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         </div>
       </div>
 
-      {/* Footer Actions */}
-      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-color)] shrink-0">
+      {/* Flush Footer Actions */}
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[var(--bg-toolbar)] border-t border-[var(--border-color)] shrink-0">
         <span className="text-[0.6875rem] text-[var(--text-subtle)] hidden sm:inline">
           Tip: Press <kbd className="px-1 py-0.5 rounded bg-[var(--bg-editor)] border border-[var(--border-subtle)] font-mono">Ctrl+S</kbd> to save quickly.
         </span>

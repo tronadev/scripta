@@ -3,6 +3,7 @@ import React, { useRef } from "react";
 export interface SegmentedControlOption<T extends string | number = string> {
   value: T;
   label: string;
+  title?: string;
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   disabled?: boolean;
@@ -95,7 +96,7 @@ export function SegmentedControl<T extends string | number = string>({
             role="radio"
             aria-checked={isSelected}
             aria-label={opt.label}
-            title={iconOnly ? opt.label : undefined}
+            title={opt.title ?? (iconOnly ? opt.label : undefined)}
             tabIndex={isSelected ? 0 : -1}
             disabled={opt.disabled}
             onClick={() => !opt.disabled && onChange(opt.value)}

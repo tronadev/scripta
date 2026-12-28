@@ -14,11 +14,29 @@ const tabSizeOptions: readonly SegmentedControlOption<number>[] = [
   { value: 8, label: "8" },
 ];
 
+const AUTOCOMPLETE_DESCRIPTIONS: Record<AutocompleteMode, string> = {
+  smart: "Auto-suggest in code & Mermaid; press Ctrl+Space in Markdown/Text.",
+  manual: "Only open suggestions when you press Ctrl+Space.",
+  off: "Disable autocomplete suggestions in the main editor.",
+};
+
 const autocompleteModeOptions: readonly SegmentedControlOption<AutocompleteMode>[] =
   [
-    { value: "smart", label: "Smart" },
-    { value: "manual", label: "Manual" },
-    { value: "off", label: "Off" },
+    {
+      value: "smart",
+      label: "Smart",
+      title: AUTOCOMPLETE_DESCRIPTIONS.smart,
+    },
+    {
+      value: "manual",
+      label: "Manual",
+      title: AUTOCOMPLETE_DESCRIPTIONS.manual,
+    },
+    {
+      value: "off",
+      label: "Off",
+      title: AUTOCOMPLETE_DESCRIPTIONS.off,
+    },
   ];
 
 export const EditorTab: React.FC = () => {
@@ -88,7 +106,7 @@ export const EditorTab: React.FC = () => {
               Autocomplete
             </span>
             <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
-              Auto-suggest in code languages; press Ctrl+Space in prose or Manual mode.
+              {AUTOCOMPLETE_DESCRIPTIONS[settings.autocompleteMode ?? "smart"]}
             </span>
           </div>
 

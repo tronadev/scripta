@@ -181,8 +181,20 @@ describe("PreferencesModal", () => {
 
     await user.click(screen.getAllByRole("radio", { name: "Manual" })[0]);
     expect(useSettingsStore.getState().settings.autocompleteMode).toBe("manual");
+    expect(
+      screen.getAllByText("Only open suggestions when you press Ctrl+Space.")[0],
+    ).toBeInTheDocument();
+
+    const smartRadio = screen.getAllByRole("radio", { name: "Smart" })[0];
+    expect(smartRadio).toHaveAttribute(
+      "title",
+      "Auto-suggest in code & Mermaid; press Ctrl+Space in Markdown/Text.",
+    );
 
     await user.click(screen.getAllByRole("radio", { name: "Off" })[0]);
     expect(useSettingsStore.getState().settings.autocompleteMode).toBe("off");
+    expect(
+      screen.getAllByText("Disable autocomplete suggestions in the main editor.")[0],
+    ).toBeInTheDocument();
   });
 });

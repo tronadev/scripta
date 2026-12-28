@@ -9,6 +9,7 @@ export interface ScriptTemplateEntry {
 export const TEMPLATE_CATEGORY_EMOJIS: Record<string, string> = {
   "Text Processing": "📝",
   "Data Conversion": "🔄",
+  "Math & Numbers": "🧮",
   "Encoding & Security": "🔐",
   "Everyday Tools": "🧰",
 };
@@ -937,6 +938,369 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
 
   context.log("Applied", ruleLines.length, "rule(s),", totalReplacements, "replacement(s).");
   context.replaceCurrentTab(text);
+}`,
+  }),
+
+  // Math & Numbers (5)
+  makeTemplate("tpl_v2_base_converter", "Math & Numbers", "🔢", {
+    name: "Base Converter (BIN / OCT / DEC / HEX)",
+    description:
+      "Converts integers between binary, octal, decimal, and hexadecimal (supports BigInt).",
+    target: "selection",
+    inputs: [
+      {
+        name: "fromBase",
+        label: "From Base",
+        type: "dropdown",
+        options: ["10 (DEC)", "16 (HEX)", "2 (BIN)", "8 (OCT)"],
+        defaultValue: "10 (DEC)",
+      },
+      {
+        name: "toBase",
+        label: "To Base",
+        type: "dropdown",
+        options: ["16 (HEX)", "2 (BIN)", "10 (DEC)", "8 (OCT)"],
+        defaultValue: "16 (HEX)",
+      },
+    ],
+    sampleTest: {
+      input: "255",
+      inputs: { fromBase: "10 (DEC)", toBase: "16 (HEX)" },
+      output: "FF",
+    },
+    code: `async function run(inputs, context) {
+  const raw = (context.selectedText || context.currentTab?.content || "").trim();
+  if (!raw) throw new Error("Enter or select a number to convert.");
+
+  const from = parseInt(String(inputs.fromBase), 10) || 10;
+  const to = parseInt(String(inputs.toBase), 10) || 16;
+  const result = raw
+    .split(/\\r?\\n/)
+    .map((line) => (line.trim() ? context.utils.convertBase(line.trim(), from, to) : ""))
+    .join("\\n");
+
+  if (context.selectedText) {
+    context.replaceSelection(result);
+  } else {
+    context.createTab("base-converted.txt", result);
+  }
+}`,
+  }),
+  makeTemplate("tpl_v2_number_stats", "Math & Numbers", "📉", {
+    name: "Column Number Statistics",
+    description:
+      "Scans all numbers in the active tab and reports count, sum, average, min, max, and median (1-click).",
+    target: "tab",
+    inputs: [],
+    sampleTest: {
+      input: "10\n20\n30\n40",
+      output: "# Number Statistics\n\n- **Count:** 4\n- **Sum:** 100\n- **Average:** 25\n- **Min:** 10\n- **Max:** 40\n- **Median:** 25",
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No text found to analyze.");
+  const stats = context.utils.numberStats(context.targetText);
+  if (stats.count === 0) throw new Error("No numbers found in the active tab.");
+
+  const report = [
+    "# Number Statistics",
+    "",
+    "- **Count:** " + stats.count.toLocaleString(),
+    "- **Sum:** " + context.utils.formatNumber(stats.sum),
+    "- **Average:** " + context.utils.formatNumber(stats.avg),
+    "- **Min:** " + context.utils.formatNumber(stats.min),
+    "- **Max:** " + context.utils.formatNumber(stats.max),
+    "- **Median:** " + context.utils.formatNumber(stats.median),
+  ].join("\\n");
+
+  context.log("Analyzed", stats.count, "numbers.");
+  context.createTab("number-stats.md", report, { language: "markdown" });
+}`,
+  }),
+  makeTemplate("tpl_v2_bytes_formatter", "Math & Numbers", "💾", {
+    name: "Bytes Formatter (B / KB / MB / GB)",
+    description:
+      "Converts raw byte counts into human-readable file sizes line by line.",
+    target: "selection",
+    inputs: [
+      {
+        name: "decimals",
+        label: "Decimal Places",
+        type: "int",
+        defaultValue: 2,
+      },
+    ],
+    sampleTest: {
+      input: "1536\n1048576",
+      inputs: { decimals: 2 },
+      output: "1.5 KB\n1 MB",
+    },
+    code: `async function run(inputs, context) {
+  const source = (context.selectedText || context.currentTab?.content || "").trim();
+  if (!source) throw new Error("Select or enter byte values to format.");
+
+  const decimals = Math.max(0, Math.min(6, Number(inputs.decimals) ?? 2));
+  const result = source
+    .split(/\\r?\\n/)
+    .map((line) => (line.trim() ? context.utils.formatBytes(line.trim(), decimals) : ""))
+    .join("\\n");
+
+  if (context.selectedText) {
+    context.replaceSelection(result);
+  } else {
+    context.createTab("formatted-bytes.txt", result);
+  }
+}`,
+  }),
+  makeTemplate("tpl_v2_unit_converter", "Math & Numbers", "📐", {
+    name: "Unit Converter (Length / Mass / Temp)",
+    description:
+      "Converts length (mm..mi), mass (mg..lb), and temperature (c/f/k) values.",
+    target: "selection",
+    inputs: [
+      {
+        name: "fromUnit",
+        label: "From Unit (e.g. km, kg, c)",
+        type: "string",
+        defaultValue: "c",
+        required: true,
+      },
+      {
+        name: "toUnit",
+        label: "To Unit (e.g. mi, lb, f)",
+        type: "string",
+        defaultValue: "f",
+        required: true,
+      },
+    ],
+    sampleTest: {
+      input: "100",
+      inputs: { fromUnit: "c", toUnit: "f" },
+      output: "212",
+    },
+    code: `async function run(inputs, context) {
+  const raw = (context.selectedText || context.currentTab?.content || "").trim();
+  if (!raw) throw new Error("Select or enter a numeric value.");
+
+  const result = raw
+    .split(/\\r?\\n/)
+    .map((line) =>
+      line.trim()
+        ? String(context.utils.convertUnit(line.trim(), inputs.fromUnit, inputs.toUnit))
+        : "",
+    )
+    .join("\\n");
+
+  if (context.selectedText) {
+    context.replaceSelection(result);
+  } else {
+    context.createTab("converted-unit.txt", result);
+  }
+}`,
+  }),
+  makeTemplate("tpl_v2_roman_converter", "Math & Numbers", "🏛️", {
+    name: "Roman Numeral Converter",
+    description:
+      "Converts between integers (1–3999) and Roman numerals both ways (1-click).",
+    target: "selection",
+    inputs: [],
+    sampleTest: {
+      input: "2026",
+      output: "MMXXVI",
+    },
+    code: `async function run(inputs, context) {
+  const raw = (context.selectedText || context.currentTab?.content || "").trim();
+  if (!raw) throw new Error("Select or enter a number or Roman numeral.");
+
+  const result = raw
+    .split(/\\r?\\n/)
+    .map((line) => (line.trim() ? String(context.utils.romanConvert(line.trim())) : ""))
+    .join("\\n");
+
+  if (context.selectedText) {
+    context.replaceSelection(result);
+  } else {
+    context.createTab("roman-output.txt", result);
+  }
+}`,
+  }),
+
+  // Data Conversion (+2)
+  makeTemplate("tpl_v2_json_transform", "Data Conversion", "🗂️", {
+    name: "JSON Sort Keys / Flatten / Unflatten",
+    description:
+      "Sorts object keys recursively, flattens nested JSON to dot-notation, or expands it back.",
+    target: "tab",
+    inputs: [
+      {
+        name: "mode",
+        label: "Transform Mode",
+        type: "dropdown",
+        options: ["Sort Keys", "Flatten (dot-notation)", "Unflatten"],
+        defaultValue: "Sort Keys",
+      },
+    ],
+    sampleTest: {
+      input: '{"user":{"z":1,"a":2}}',
+      inputs: { mode: "Flatten (dot-notation)" },
+      output: '{\n  "user.z": 1,\n  "user.a": 2\n}',
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("Active tab has no JSON content.");
+
+  let output;
+  if (inputs.mode === "Flatten (dot-notation)") {
+    output = context.utils.jsonFlatten(context.targetText, ".");
+  } else if (inputs.mode === "Unflatten") {
+    output = context.utils.jsonUnflatten(context.targetText, ".");
+  } else {
+    output = context.utils.jsonSortKeys(context.targetText, 2);
+  }
+
+  context.createTab("transformed.json", output, { language: "json" });
+}`,
+  }),
+  makeTemplate("tpl_v2_query_string_json", "Data Conversion", "❓", {
+    name: "URL Query String ↔ JSON",
+    description:
+      "Parses URL query strings (?a=1&b=2) into JSON or serializes JSON objects back to query strings.",
+    target: "tab",
+    inputs: [
+      {
+        name: "mode",
+        label: "Direction",
+        type: "dropdown",
+        options: ["Query String → JSON", "JSON → Query String"],
+        defaultValue: "Query String → JSON",
+      },
+    ],
+    sampleTest: {
+      input: "?page=2&tag=js&tag=ts",
+      inputs: { mode: "Query String → JSON" },
+      output: '{\n  "page": "2",\n  "tag": [\n    "js",\n    "ts"\n  ]\n}',
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText.trim()) throw new Error("Active tab is empty.");
+
+  if (inputs.mode === "JSON → Query String") {
+    const qs = context.utils.toQueryString(context.targetText);
+    context.createTab("query-string.txt", qs);
+  } else {
+    const json = context.utils.parseQueryString(context.targetText);
+    context.createTab("query.json", json, { language: "json" });
+  }
+}`,
+  }),
+
+  // Encoding & Security (+3)
+  makeTemplate("tpl_v2_jwt_decoder", "Encoding & Security", "🪪", {
+    name: "JWT Decoder (Offline)",
+    description:
+      "Inspects a JWT token header and payload locally as formatted JSON (1-click, no signature check).",
+    target: "tab",
+    inputs: [],
+    sampleTest: {
+      input: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyXzEiLCJuYW1lIjoiQWRhIn0.sig",
+      output: '{\n  "header": {\n    "alg": "HS256"\n  },\n  "payload": {\n    "sub": "user_1",\n    "name": "Ada"\n  }\n}',
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText.trim()) throw new Error("Paste a JWT token to decode.");
+  const decoded = context.utils.decodeJwt(context.targetText);
+  context.createTab("jwt-decoded.json", decoded, { language: "json" });
+}`,
+  }),
+  makeTemplate("tpl_v2_hex_codec", "Encoding & Security", "🧱", {
+    name: "Text ↔ Hex Converter",
+    description:
+      "Encodes UTF-8 text into space-separated hex bytes or decodes hex back into text.",
+    target: "selection",
+    inputs: [
+      {
+        name: "mode",
+        label: "Action",
+        type: "dropdown",
+        options: ["Text → Hex", "Hex → Text"],
+        defaultValue: "Text → Hex",
+      },
+    ],
+    sampleTest: {
+      input: "Hi",
+      inputs: { mode: "Text → Hex" },
+      output: "48 69",
+    },
+    code: `async function run(inputs, context) {
+  const source = context.selectedText || context.currentTab?.content || "";
+  if (!source) throw new Error("No text available.");
+  const result = context.utils.toHex(source, inputs.mode === "Hex → Text");
+  if (context.selectedText) {
+    context.replaceSelection(result);
+  } else {
+    context.createTab("hex-output.txt", result);
+  }
+}`,
+  }),
+  makeTemplate("tpl_v2_hash_generator", "Encoding & Security", "🛡️", {
+    name: "Hash Generator (SHA-256 / SHA-512)",
+    description:
+      "Computes a cryptographic hex hash of the active tab or selection using Web Crypto API.",
+    target: "tab",
+    inputs: [
+      {
+        name: "algorithm",
+        label: "Algorithm",
+        type: "dropdown",
+        options: ["SHA-256", "SHA-512", "SHA-384", "SHA-1"],
+        defaultValue: "SHA-256",
+      },
+    ],
+    sampleTest: {
+      input: "hello",
+      inputs: { algorithm: "SHA-256" },
+      output: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No text found to hash.");
+  const hash = await context.utils.hashString(context.targetText, inputs.algorithm);
+  context.log(inputs.algorithm + ":", hash);
+  context.createTab("hash.txt", hash);
+}`,
+  }),
+
+  // Text Processing (+2)
+  makeTemplate("tpl_v2_remove_accents", "Text Processing", "🔤", {
+    name: "Remove Vietnamese Accents",
+    description:
+      "Strips Vietnamese and Unicode diacritics while keeping original spaces and capitalization (1-click).",
+    target: "selection",
+    inputs: [],
+    sampleTest: {
+      input: "Đường phố Hà Nội đẹp",
+      output: "Duong pho Ha Noi dep",
+    },
+    code: `async function run(inputs, context) {
+  const source = context.selectedText || context.currentTab?.content || "";
+  if (!source) throw new Error("No text found.");
+  const cleaned = context.utils.removeAccents(source);
+  if (context.selectedText) {
+    context.replaceSelection(cleaned);
+  } else {
+    context.replaceCurrentTab(cleaned);
+  }
+}`,
+  }),
+  makeTemplate("tpl_v2_strip_html", "Text Processing", "🧼", {
+    name: "Strip HTML Tags",
+    description:
+      "Removes HTML tags, <script>/<style> blocks, and common entities to extract plain text (1-click).",
+    target: "tab",
+    inputs: [],
+    sampleTest: {
+      input: "<p>Hello <b>Scripta</b> &amp; friends</p>",
+      output: "Hello Scripta & friends",
+    },
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No HTML content found.");
+  const plain = context.utils.stripHtml(context.targetText);
+  context.createTab("plain-text.txt", plain);
 }`,
   }),
 ];

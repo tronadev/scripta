@@ -3,6 +3,10 @@ export interface PyodideInterface {
   setStdout: (options: { batched: (msg: string) => void }) => void;
   setStderr: (options: { batched: (msg: string) => void }) => void;
   setStdin: (options: { stdin: () => string | null }) => void;
+  globals?: {
+    set: (key: string, value: unknown) => void;
+    delete?: (key: string) => void;
+  };
 }
 
 declare global {

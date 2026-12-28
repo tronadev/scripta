@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FilePlus,
   FolderOpen,
@@ -25,10 +25,8 @@ import {
   FoldVertical,
   UnfoldVertical,
   Share2,
-  FileText,
-  Copy,
-  Link,
   Check,
+  AlertCircle,
   Bookmark,
   FolderGit2,
 } from "lucide-react";
@@ -53,6 +51,7 @@ import {
   shareApp,
   copyAppLink,
 } from "../services/shareService";
+import { ShareMenuItems } from "./ShareMenuItems";
 import { ConvertCaseMenuItems } from "./ConvertCaseMenuItems";
 
 const LANGUAGE_DISPLAY_NAMES: Partial<Record<SupportedLanguage, string>> = {
@@ -85,40 +84,65 @@ export const Toolbar: React.FC = () => {
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
     () => new Set(),
   );
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<{
+    message: string;
+    success: boolean;
+  } | null>(null);
+  const shareFeedbackTimerRef = useRef<number | null>(null);
   const editorCmds = useEditorCommands();
 
-  const showShareFeedback = (msg: string) => {
-    setShareFeedback(msg);
-    setTimeout(() => {
-      setShareFeedback((prev) => (prev === msg ? null : prev));
+  useEffect(() => {
+    return () => {
+      if (shareFeedbackTimerRef.current !== null) {
+        window.clearTimeout(shareFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showShareFeedback = (message: string, success: boolean) => {
+    if (shareFeedbackTimerRef.current !== null) {
+      window.clearTimeout(shareFeedbackTimerRef.current);
+    }
+    setShareFeedback({ message, success });
+    shareFeedbackTimerRef.current = window.setTimeout(() => {
+      shareFeedbackTimerRef.current = null;
+      setShareFeedback(null);
     }, 2500);
   };
 
+  const getFreshActiveTab = () => {
+    const store = useEditorStore.getState();
+    store.flushCurrentTabContent?.();
+    const freshState = useEditorStore.getState();
+    return freshState.tabs.find((t) => t.id === freshState.activeTabId);
+  };
+
   const handleShareDocument = async () => {
-    if (!activeTab) return;
-    const res = await shareDocument(activeTab.name, activeTab.content);
+    const tab = getFreshActiveTab();
+    if (!tab) return;
+    const res = await shareDocument(tab.name, tab.content);
     if (res.action !== "cancelled") {
-      showShareFeedback(res.message);
+      showShareFeedback(res.message, res.success);
     }
   };
 
   const handleCopyDocumentContent = async () => {
-    if (!activeTab) return;
-    const res = await copyDocumentContent(activeTab.content);
-    showShareFeedback(res.message);
+    const tab = getFreshActiveTab();
+    if (!tab) return;
+    const res = await copyDocumentContent(tab.content);
+    showShareFeedback(res.message, res.success);
   };
 
   const handleShareApp = async () => {
     const res = await shareApp();
     if (res.action !== "cancelled") {
-      showShareFeedback(res.message);
+      showShareFeedback(res.message, res.success);
     }
   };
 
   const handleCopyAppLink = async () => {
     const res = await copyAppLink();
-    showShareFeedback(res.message);
+    showShareFeedback(res.message, res.success);
   };
 
   const createTab = useEditorStore((s) => s.createTab);
@@ -523,7 +547,7 @@ export const Toolbar: React.FC = () => {
                   {showCloudDot && (
                     <span
                       style={{ backgroundColor: cloudDotColor }}
-                      className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-1 ring-[var(--bg-toolbar)] ${
+                      className={`absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full ring-1 ring-[var(--bg-toolbar)] ${
                         syncRuntime?.phase === "syncing" ? "animate-pulse" : ""
                       }`}
                     />
@@ -545,8 +569,9 @@ export const Toolbar: React.FC = () => {
             align="right"
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs"
+                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs"
                 title={`Theme: ${theme.toUpperCase()}`}
+                aria-label={`Theme: ${theme.toUpperCase()}`}
               >
                 {theme === "dark" ? (
                   <Moon className="w-4 h-4 text-[var(--accent-purple)]" />
@@ -555,9 +580,6 @@ export const Toolbar: React.FC = () => {
                 ) : (
                   <Laptop className="w-4 h-4 text-[var(--accent-blue)]" />
                 )}
-                <span className="font-mono uppercase text-[0.6875rem] text-[var(--text-muted)]">
-                  {theme}
-                </span>
                 <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
@@ -576,7 +598,11 @@ export const Toolbar: React.FC = () => {
                 title="Share Document or App"
               >
                 {shareFeedback ? (
-                  <Check className="w-4 h-4 text-[var(--status-success-text)]" />
+                  shareFeedback.success ? (
+                    <Check className="w-4 h-4 text-[var(--status-success-text)]" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-[var(--status-danger-text)]" />
+                  )
                 ) : (
                   <Share2 className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--accent)]" />
                 )}
@@ -584,46 +610,31 @@ export const Toolbar: React.FC = () => {
               </button>
             }
           >
-            {activeTab && (
-              <>
-                <DropdownMenu.Item
-                  icon={
-                    <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
-                  }
-                  label={`Share "${activeTab.name || "Untitled"}"...`}
-                  onSelect={handleShareDocument}
-                />
-                <DropdownMenu.Item
-                  icon={
-                    <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                  }
-                  label="Copy Document Content"
-                  onSelect={handleCopyDocumentContent}
-                />
-                <DropdownMenu.Separator />
-              </>
-            )}
-            <DropdownMenu.Item
-              icon={
-                <Share2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-              }
-              label="Share Scripta App..."
-              onSelect={handleShareApp}
-            />
-            <DropdownMenu.Item
-              icon={<Link className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-              label="Copy App Link"
-              onSelect={handleCopyAppLink}
+            <ShareMenuItems
+              activeTabName={activeTab ? activeTab.name : undefined}
+              onShareDocument={handleShareDocument}
+              onCopyDocumentContent={handleCopyDocumentContent}
+              onShareApp={handleShareApp}
+              onCopyAppLink={handleCopyAppLink}
             />
           </DropdownMenu>
-
-          {/* Toast Notification Badge for Feedback */}
-          {shareFeedback && (
-            <div className="absolute right-0 -bottom-8 pointer-events-none whitespace-nowrap px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--accent)] text-[var(--accent)] text-[0.6875rem] shadow-lg animate-in fade-in zoom-in-95 duration-150 z-50">
-              {shareFeedback}
-            </div>
-          )}
         </div>
+
+        {/* Share/Copy Feedback Toast (Desktop & Mobile) */}
+        {shareFeedback && (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{ zIndex: Z_INDEX.WORKSPACE_FLOATING }}
+            className={`absolute right-2 -bottom-8 pointer-events-none whitespace-nowrap px-2 py-0.5 rounded border text-[0.6875rem] shadow-lg animate-in fade-in zoom-in-95 duration-150 ${
+              shareFeedback.success
+                ? "bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success-text)]"
+                : "bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]"
+            }`}
+          >
+            {shareFeedback.message}
+          </div>
+        )}
 
         {/* Mobile "More" Menu button */}
         <div className="md:hidden">
@@ -778,40 +789,16 @@ export const Toolbar: React.FC = () => {
 
             {/* Share Submenu (Mobile - at the bottom) */}
             <DropdownMenu.Sub
-              label={shareFeedback ? `Share (${shareFeedback})` : "Share"}
+              label="Share"
               icon={<Share2 className="w-3.5 h-3.5 text-[var(--accent)]" />}
               alignGutter
             >
-              {activeTab && (
-                <>
-                  <DropdownMenu.Item
-                    icon={
-                      <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    }
-                    label={`Share "${activeTab.name || "Untitled"}"...`}
-                    onSelect={handleShareDocument}
-                  />
-                  <DropdownMenu.Item
-                    icon={
-                      <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                    }
-                    label="Copy Document Content"
-                    onSelect={handleCopyDocumentContent}
-                  />
-                  <DropdownMenu.Separator />
-                </>
-              )}
-              <DropdownMenu.Item
-                icon={
-                  <Share2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-                }
-                label="Share Scripta App..."
-                onSelect={handleShareApp}
-              />
-              <DropdownMenu.Item
-                icon={<Link className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-                label="Copy App Link"
-                onSelect={handleCopyAppLink}
+              <ShareMenuItems
+                activeTabName={activeTab ? activeTab.name : undefined}
+                onShareDocument={handleShareDocument}
+                onCopyDocumentContent={handleCopyDocumentContent}
+                onShareApp={handleShareApp}
+                onCopyAppLink={handleCopyAppLink}
               />
             </DropdownMenu.Sub>
           </DropdownMenu>

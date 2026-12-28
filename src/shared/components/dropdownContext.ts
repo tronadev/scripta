@@ -14,3 +14,18 @@ export function useDropdown() {
   if (!ctx) throw new Error('Dropdown compound components must be inside DropdownMenu');
   return ctx;
 }
+
+export interface DropdownGroupContextValue {
+  openOnHover: boolean;
+  activeMenuId: string | null;
+  setActiveMenuId: (id: string | null) => void;
+  scheduleClose: (id: string) => void;
+  cancelClose: () => void;
+}
+
+export const DropdownGroupContext =
+  createContext<DropdownGroupContextValue | null>(null);
+
+export function useDropdownGroup() {
+  return useContext(DropdownGroupContext);
+}

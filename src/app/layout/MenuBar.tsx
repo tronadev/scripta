@@ -27,44 +27,46 @@ export const MenuBar: React.FC = () => {
       style={{ zIndex: Z_INDEX.MENUBAR }}
       className="h-7 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 flex items-center gap-1 text-xs select-none text-[var(--text-main)]/85 shrink-0 relative overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-none"
     >
-      <FileMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-      <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-      <ViewMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-      <ScriptsMenu triggerClass={triggerClass} />
+      <DropdownMenu.Group openOnHover>
+        <FileMenu triggerClass={triggerClass} editorCmds={editorCmds} />
+        <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
+        <ViewMenu triggerClass={triggerClass} editorCmds={editorCmds} />
+        <ScriptsMenu triggerClass={triggerClass} />
 
-      {/* Desktop-only Menus */}
-      <div className="hidden md:flex items-center gap-1">
-        <DropdownMenu
-          alignGutter
-          trigger={<span className={triggerClass}>Encoding</span>}
-        >
-          <EncodingMenuItems />
-        </DropdownMenu>
+        {/* Desktop-only Menus */}
+        <div className="hidden md:flex items-center gap-1">
+          <DropdownMenu
+            alignGutter
+            trigger={<span className={triggerClass}>Encoding</span>}
+          >
+            <EncodingMenuItems />
+          </DropdownMenu>
 
-        <DropdownMenu
-          trigger={<span className={triggerClass}>Syntax</span>}
-          scrollable
-        >
-          <LanguageMenuItems />
-        </DropdownMenu>
+          <DropdownMenu
+            trigger={<span className={triggerClass}>Syntax</span>}
+            scrollable
+          >
+            <LanguageMenuItems />
+          </DropdownMenu>
 
-        <DropdownMenu trigger={<span className={triggerClass}>Settings</span>}>
-          <DropdownMenu.Item
-            label="Preferences..."
-            commandId="settings.preferences"
-            onSelect={() => openModal("preferences")}
-          />
-          <DropdownMenu.Item
-            label="Shortcut Mapper..."
-            commandId="settings.shortcutMapper"
-            onSelect={() => openModal("shortcutMapper")}
-          />
-        </DropdownMenu>
+          <DropdownMenu trigger={<span className={triggerClass}>Settings</span>}>
+            <DropdownMenu.Item
+              label="Preferences..."
+              commandId="settings.preferences"
+              onSelect={() => openModal("preferences")}
+            />
+            <DropdownMenu.Item
+              label="Shortcut Mapper..."
+              commandId="settings.shortcutMapper"
+              onSelect={() => openModal("shortcutMapper")}
+            />
+          </DropdownMenu>
 
-        <DropdownMenu trigger={<span className={triggerClass}>Help</span>}>
-          <HelpMenuItems />
-        </DropdownMenu>
-      </div>
+          <DropdownMenu trigger={<span className={triggerClass}>Help</span>}>
+            <HelpMenuItems />
+          </DropdownMenu>
+        </div>
+      </DropdownMenu.Group>
 
       <div className="flex-1 min-w-2 shrink-0" />
 

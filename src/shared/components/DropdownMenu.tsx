@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
@@ -9,7 +9,9 @@ import { Z_INDEX } from "../../core/constants/zIndex";
 // ---------------------------------------------------------------------------
 import {
   DropdownContext,
+  DropdownGroupContext,
   useDropdown,
+  useDropdownGroup,
   type DropdownContextValue,
 } from "./dropdownContext";
 
@@ -37,6 +39,8 @@ export interface DropdownMenuProps {
   scrollable?: boolean;
   /** Optional maximum popup height in pixels when `scrollable` is true. */
   maxHeight?: number;
+  /** When true, opens the menu on desktop hover without requiring a click. */
+  openOnHover?: boolean;
   /**
    * When true, on mobile devices (<768px), the menu renders as a top-centered modal dialog
    * with a backdrop overlay instead of an anchored popup. Ideal for primary menubar items.
@@ -180,6 +184,29 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
   const [flipTop, setFlipTop] = useState(false);
   const itemRef = useRef<HTMLDivElement>(null);
   const subMenuRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const handleMouseEnter = useCallback(() => {
+    if (disabled) return;
+    clearCloseTimer();
+    setIsOpen(true);
+  }, [disabled, clearCloseTimer]);
+
+  const handleMouseLeave = useCallback(() => {
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsOpen(false);
+    }, 120);
+  }, [clearCloseTimer]);
+
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
   // Auto-flip if overflowing viewport edge on desktop
   useEffect(() => {
@@ -248,8 +275,8 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
     <div
       ref={itemRef}
       className={`relative group/sub ${className}`}
-      onMouseEnter={() => !disabled && setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div
         role="menuitem"
@@ -276,14 +303,19 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
 
       {isOpen && (
         <DropdownContext.Provider value={{ ...parentCtx, alignGutter }}>
+          {/* Transparent padding wrapper bridges the gap between parent and flyout so hover is never lost */}
           <div
             ref={subMenuRef}
-            role="menu"
-            className={`absolute z-50 min-w-[180px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${
+            className={`absolute z-50 ${
               flipTop ? "bottom-0" : "top-0"
-            } ${flipLeft ? "right-full mr-1" : "left-full ml-1"}`}
+            } ${flipLeft ? "right-full pr-1" : "left-full pl-1"}`}
           >
-            {children}
+            <div
+              role="menu"
+              className="min-w-[180px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in"
+            >
+              {children}
+            </div>
           </div>
         </DropdownContext.Provider>
       )}
@@ -317,10 +349,19 @@ export function DropdownMenu({
   className = "",
   scrollable = false,
   maxHeight,
+  openOnHover = false,
   topDialogOnMobile = false,
 }: DropdownMenuProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const menuId = useId();
+  const group = useDropdownGroup();
+  const [internalOpen, setInternalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const hoverTimerRef = useRef<number | null>(null);
+  const openedByHoverAtRef = useRef<number>(0);
+
+  const isOpen = group ? group.activeMenuId === menuId : internalOpen;
+  const hoverEnabled = (openOnHover || Boolean(group?.openOnHover)) && !isMobile;
+
   const [menuPos, setMenuPos] = useState<{
     top?: number;
     bottom?: number;
@@ -338,7 +379,55 @@ export function DropdownMenu({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const close = useCallback(() => setIsOpen(false), []);
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearHoverTimer, [clearHoverTimer]);
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      clearHoverTimer();
+      group?.cancelClose();
+      if (group) {
+        group.setActiveMenuId(next ? menuId : null);
+      } else {
+        setInternalOpen(next);
+      }
+    },
+    [group, menuId, clearHoverTimer],
+  );
+
+  const close = useCallback(() => setOpen(false), [setOpen]);
+
+  const handleHoverEnter = useCallback(() => {
+    if (!hoverEnabled) return;
+    clearHoverTimer();
+    if (!isOpen) {
+      openedByHoverAtRef.current = Date.now();
+    }
+    if (group) {
+      group.cancelClose();
+      group.setActiveMenuId(menuId);
+    } else {
+      setInternalOpen(true);
+    }
+  }, [hoverEnabled, isOpen, clearHoverTimer, group, menuId]);
+
+  const handleHoverLeave = useCallback(() => {
+    if (!hoverEnabled) return;
+    if (group) {
+      group.scheduleClose(menuId);
+    } else {
+      clearHoverTimer();
+      hoverTimerRef.current = window.setTimeout(() => {
+        setInternalOpen(false);
+      }, 140);
+    }
+  }, [hoverEnabled, group, menuId, clearHoverTimer]);
 
   const updatePosition = useCallback(() => {
     if (containerRef.current) {
@@ -429,15 +518,26 @@ export function DropdownMenu({
       <div
         ref={containerRef}
         className="relative inline-block text-left shrink-0"
+        onMouseEnter={handleHoverEnter}
+        onMouseLeave={handleHoverLeave}
       >
         <div
           role="button"
           tabIndex={0}
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => {
+            if (
+              isOpen &&
+              hoverEnabled &&
+              Date.now() - openedByHoverAtRef.current < 350
+            ) {
+              return;
+            }
+            setOpen(!isOpen);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setIsOpen((prev) => !prev);
+              setOpen(!isOpen);
             } else if (e.key === "Escape") {
               close();
             }
@@ -488,6 +588,8 @@ export function DropdownMenu({
               <div
                 ref={menuRef}
                 role="menu"
+                onMouseEnter={handleHoverEnter}
+                onMouseLeave={handleHoverLeave}
                 style={{
                   position: "fixed",
                   top: menuPos?.top,
@@ -511,8 +613,56 @@ export function DropdownMenu({
   );
 }
 
+export interface DropdownGroupProps {
+  children: ReactNode;
+  /** When true, desktop menus in this group open on hover and hand off smoothly to siblings. */
+  openOnHover?: boolean;
+}
+
+export function DropdownGroup({
+  children,
+  openOnHover = false,
+}: DropdownGroupProps) {
+  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleClose = useCallback(
+    (id: string) => {
+      cancelClose();
+      closeTimerRef.current = window.setTimeout(() => {
+        setActiveMenuId((current) => (current === id ? null : current));
+      }, 140);
+    },
+    [cancelClose],
+  );
+
+  useEffect(() => cancelClose, [cancelClose]);
+
+  return (
+    <DropdownGroupContext.Provider
+      value={{
+        openOnHover,
+        activeMenuId,
+        setActiveMenuId,
+        scheduleClose,
+        cancelClose,
+      }}
+    >
+      {children}
+    </DropdownGroupContext.Provider>
+  );
+}
+
 DropdownMenu.Item = DropdownMenuItem;
 DropdownMenu.Sub = DropdownMenuSub;
 DropdownMenu.Separator = DropdownMenuSeparator;
+DropdownMenu.Group = DropdownGroup;
 
 export default DropdownMenu;

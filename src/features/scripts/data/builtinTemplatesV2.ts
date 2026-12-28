@@ -3,13 +3,22 @@ import type { UserScript } from "../types/script.types";
 export interface ScriptTemplateEntry {
   template: UserScript;
   category: string;
+  emoji: string;
 }
+
+export const TEMPLATE_CATEGORY_EMOJIS: Record<string, string> = {
+  "Text Processing": "📝",
+  "Data Conversion": "🔄",
+  "Encoding & Security": "🔐",
+  "Everyday Tools": "🧰",
+};
 
 const BASE_TIME = 1710000000000;
 
 function makeTemplate(
   id: string,
   category: string,
+  emoji: string,
   spec: Omit<
     UserScript,
     "schemaVersion" | "id" | "folderId" | "order" | "createdAt" | "updatedAt"
@@ -17,6 +26,7 @@ function makeTemplate(
 ): ScriptTemplateEntry {
   return {
     category,
+    emoji,
     template: {
       schemaVersion: 2,
       id,
@@ -35,7 +45,7 @@ function makeTemplate(
 
 export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   // Text Processing
-  makeTemplate("tpl_v2_text_formatter", "Text Processing", {
+  makeTemplate("tpl_v2_text_formatter", "Text Processing", "✨", {
     name: "Text Formatter",
     description:
       "Trims, deduplicates, sorts, and optionally capitalizes lines.",
@@ -80,7 +90,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   context.createTab("Formatted Output", text);
 }`,
   }),
-  makeTemplate("tpl_v2_insert_separator", "Text Processing", {
+  makeTemplate("tpl_v2_insert_separator", "Text Processing", "➖", {
     name: "Insert Separator",
     description:
       "Inserts a custom delimiter after every character or word (undoable in selection).",
@@ -113,7 +123,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }
 }`,
   }),
-  makeTemplate("tpl_v2_markdown_table", "Text Processing", {
+  makeTemplate("tpl_v2_markdown_table", "Text Processing", "📊", {
     name: "Markdown Table Generator",
     description:
       "Converts CSV or delimiter-separated rows into a GitHub Markdown table.",
@@ -145,7 +155,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   context.createTab("table.md", table, { language: "markdown" });
 }`,
   }),
-  makeTemplate("tpl_v2_case_converter", "Text Processing", {
+  makeTemplate("tpl_v2_case_converter", "Text Processing", "🔠", {
     name: "Case Converter",
     description:
       "Converts selection into UPPERCASE, lowercase, Title Case, camelCase, snake_case, or kebab-case.",
@@ -180,7 +190,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }
 }`,
   }),
-  makeTemplate("tpl_v2_line_filter", "Text Processing", {
+  makeTemplate("tpl_v2_line_filter", "Text Processing", "🔍", {
     name: "Line Filter (Regex)",
     description: "Filters lines matching or excluding a regular expression.",
     target: "tab",
@@ -208,7 +218,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }),
 
   // Data Conversion
-  makeTemplate("tpl_v2_csv_to_json", "Data Conversion", {
+  makeTemplate("tpl_v2_csv_to_json", "Data Conversion", "📋", {
     name: "CSV to JSON Converter",
     description: "Parses CSV text into a pretty-printed JSON array.",
     target: "tab",
@@ -227,7 +237,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   context.createTab("data.json", output, { language: "json" });
 }`,
   }),
-  makeTemplate("tpl_v2_json_to_csv", "Data Conversion", {
+  makeTemplate("tpl_v2_json_to_csv", "Data Conversion", "📈", {
     name: "JSON to CSV Converter",
     description: "Flattens a JSON array of objects into CSV format.",
     target: "tab",
@@ -246,7 +256,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   context.createTab("data.csv", output, { language: "csv" });
 }`,
   }),
-  makeTemplate("tpl_v2_color_converter", "Data Conversion", {
+  makeTemplate("tpl_v2_color_converter", "Data Conversion", "🎨", {
     name: "Color Code Converter",
     description: "Converts HEX color codes into RGB, RGBA, or HSL.",
     target: "selection",
@@ -271,7 +281,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }
 }`,
   }),
-  makeTemplate("tpl_v2_json_formatter", "Data Conversion", {
+  makeTemplate("tpl_v2_json_formatter", "Data Conversion", "🧩", {
     name: "JSON Formatter & Minifier",
     description: "Prettifies (2/4 spaces) or minifies JSON in the active tab.",
     target: "tab",
@@ -299,7 +309,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }),
 
   // Encoding & Security
-  makeTemplate("tpl_v2_base64", "Encoding & Security", {
+  makeTemplate("tpl_v2_base64", "Encoding & Security", "🔢", {
     name: "Base64 Encoder / Decoder",
     description: "Encodes or decodes UTF-8 text to/from Base64.",
     target: "tab",
@@ -321,7 +331,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   context.createTab(inputs.mode === "Decode" ? "Base64 Decoded" : "Base64 Encoded", result);
 }`,
   }),
-  makeTemplate("tpl_v2_url_codec", "Encoding & Security", {
+  makeTemplate("tpl_v2_url_codec", "Encoding & Security", "🔗", {
     name: "URL Component Encoder / Decoder",
     description: "Encodes or decodes URI components directly in selection.",
     target: "selection",
@@ -345,7 +355,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }
 }`,
   }),
-  makeTemplate("tpl_v2_html_entities", "Encoding & Security", {
+  makeTemplate("tpl_v2_html_entities", "Encoding & Security", "🏷️", {
     name: "HTML Entity Encoder / Decoder",
     description: "Escapes or unescapes HTML entities in selection or active tab.",
     target: "selection",
@@ -369,7 +379,7 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   }
 }`,
   }),
-  makeTemplate("tpl_v2_xor_cipher", "Encoding & Security", {
+  makeTemplate("tpl_v2_xor_cipher", "Encoding & Security", "🔒", {
     name: "Password XOR Cipher",
     description: "Lightweight password-based XOR obfuscation in Base64.",
     target: "tab",
@@ -393,6 +403,425 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
   const isDecrypt = inputs.mode === "Decrypt";
   const result = context.utils.xorCipher(context.targetText, inputs.password, isDecrypt);
   context.createTab(isDecrypt ? "Decrypted Text" : "Encrypted Text", result);
+}`,
+  }),
+
+  // Everyday Writing & Cleanup (Text Processing)
+  makeTemplate("tpl_v2_word_counter", "Text Processing", "📏", {
+    name: "Word & Reading Time Counter",
+    description:
+      "Counts words, characters, lines, paragraphs, and estimated reading time (1-click).",
+    target: "tab",
+    inputs: [],
+    code: `async function run(inputs, context) {
+  const text = context.targetText || "";
+  const trimmed = text.trim();
+  const words = trimmed ? trimmed.split(/\\s+/).length : 0;
+  const charsWithSpaces = text.length;
+  const charsNoSpaces = text.replace(/\\s/g, "").length;
+  const lines = text ? text.split(/\\r?\\n/).length : 0;
+  const paragraphs = trimmed ? trimmed.split(/(?:\\r?\\n){2,}/).filter((p) => p.trim()).length : 0;
+  const readingMinutes = Math.max(1, Math.ceil(words / 200));
+
+  const report = [
+    "# Text Statistics",
+    "",
+    "- **Words:** " + words.toLocaleString(),
+    "- **Characters (with spaces):** " + charsWithSpaces.toLocaleString(),
+    "- **Characters (no spaces):** " + charsNoSpaces.toLocaleString(),
+    "- **Lines:** " + lines.toLocaleString(),
+    "- **Paragraphs:** " + paragraphs.toLocaleString(),
+    "- **Estimated Reading Time:** ~" + readingMinutes + " min (200 wpm)",
+  ].join("\\n");
+
+  context.log("Words:", words, "| Reading time: ~" + readingMinutes + " min");
+  context.createTab("text-stats.md", report, { language: "markdown" });
+}`,
+  }),
+  makeTemplate("tpl_v2_clean_copy", "Text Processing", "🧹", {
+    name: "Clean Extra Spaces & Blank Lines",
+    description:
+      "Removes extra blank lines and collapses repeated spaces — great for pasted PDF/web text (1-click).",
+    target: "tab",
+    inputs: [],
+    code: `async function run(inputs, context) {
+  const text = context.targetText;
+  if (!text) throw new Error("No text available to clean.");
+
+  const cleaned = text
+    .split(/\\r?\\n/)
+    .map((line) => line.replace(/[ \\t]+/g, " ").trim())
+    .join("\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim();
+
+  context.log("Removed", text.length - cleaned.length, "extra characters.");
+  context.replaceCurrentTab(cleaned);
+}`,
+  }),
+  makeTemplate("tpl_v2_line_prefix_number", "Text Processing", "☑️", {
+    name: "Add Line Numbers / Prefix / Checklist",
+    description:
+      "Turns lines into numbered lists, Markdown checklists, or wraps each line with prefix/suffix.",
+    target: "tab",
+    inputs: [
+      {
+        name: "style",
+        label: "Format Style",
+        type: "dropdown",
+        options: [
+          "Numbered (1. )",
+          "Checklist (- [ ] )",
+          "Bullet (- )",
+          "Custom Prefix/Suffix",
+        ],
+        defaultValue: "Numbered (1. )",
+      },
+      {
+        name: "prefix",
+        label: "Custom Prefix",
+        type: "string",
+        defaultValue: "",
+      },
+      {
+        name: "suffix",
+        label: "Custom Suffix",
+        type: "string",
+        defaultValue: "",
+      },
+      {
+        name: "skipEmpty",
+        label: "Skip Empty Lines",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No text found.");
+  const lines = context.targetText.split(/\\r?\\n/);
+  let counter = 1;
+
+  const formatted = lines.map((line) => {
+    if (inputs.skipEmpty && !line.trim()) return line;
+    switch (inputs.style) {
+      case "Numbered (1. )":
+        return counter++ + ". " + line;
+      case "Checklist (- [ ] )":
+        return "- [ ] " + line;
+      case "Bullet (- )":
+        return "- " + line;
+      default:
+        return (inputs.prefix || "") + line + (inputs.suffix || "");
+    }
+  });
+
+  context.replaceCurrentTab(formatted.join("\\n"));
+}`,
+  }),
+  makeTemplate("tpl_v2_reverse_shuffle_lines", "Text Processing", "🔀", {
+    name: "Reverse / Shuffle Lines",
+    description:
+      "Reverses line order or randomly shuffles a list (great for draws and quizzes).",
+    target: "tab",
+    inputs: [
+      {
+        name: "mode",
+        label: "Order Mode",
+        type: "dropdown",
+        options: ["Reverse Lines", "Shuffle Randomly"],
+        defaultValue: "Shuffle Randomly",
+      },
+      {
+        name: "dropEmpty",
+        label: "Ignore Empty Lines",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No lines to reorder.");
+  let lines = context.targetText.split(/\\r?\\n/);
+  if (inputs.dropEmpty) {
+    lines = lines.filter((line) => line.trim().length > 0);
+  }
+
+  if (inputs.mode === "Reverse Lines") {
+    lines.reverse();
+  } else {
+    for (let i = lines.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = lines[i];
+      lines[i] = lines[j];
+      lines[j] = tmp;
+    }
+  }
+
+  context.log("Reordered", lines.length, "lines.");
+  context.createTab("reordered-lines.txt", lines.join("\\n"));
+}`,
+  }),
+  makeTemplate("tpl_v2_extract_items", "Text Processing", "📧", {
+    name: "Extract Emails / URLs / Numbers",
+    description:
+      "Pulls all email addresses, web links, or numbers out of a document into a clean list.",
+    target: "tab",
+    inputs: [
+      {
+        name: "itemType",
+        label: "Extract Type",
+        type: "dropdown",
+        options: ["Emails", "URLs", "Numbers"],
+        defaultValue: "Emails",
+      },
+      {
+        name: "deduplicate",
+        label: "Remove Duplicates",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  const text = context.targetText;
+  if (!text) throw new Error("No text to scan.");
+
+  let pattern;
+  if (inputs.itemType === "Emails") {
+    pattern = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/g;
+  } else if (inputs.itemType === "URLs") {
+    pattern = /https?:\\/\\/[^\\s"'<>()]+/g;
+  } else {
+    pattern = /-?\\d+(?:[.,]\\d+)?/g;
+  }
+
+  const matches = text.match(pattern) || [];
+  const results = inputs.deduplicate ? Array.from(new Set(matches)) : matches;
+  context.log("Found", results.length, inputs.itemType.toLowerCase() + ".");
+  context.createTab("extracted-" + inputs.itemType.toLowerCase() + ".txt", results.join("\\n"));
+}`,
+  }),
+  makeTemplate("tpl_v2_slug_vietnamese", "Text Processing", "🌐", {
+    name: "Slug Generator (Vietnamese-safe)",
+    description:
+      "Converts titles (including Vietnamese accents and đ/Đ) into SEO-friendly URL slugs (1-click).",
+    target: "selection",
+    inputs: [],
+    code: `async function run(inputs, context) {
+  const source = context.selectedText || context.currentTab?.content || "";
+  if (!source.trim()) throw new Error("Select a title or open a non-empty tab.");
+
+  const slug = source
+    .split(/\\r?\\n/)
+    .map((line) => context.utils.slugify(line))
+    .join("\\n");
+
+  if (context.selectedText) {
+    context.replaceSelection(slug);
+  } else {
+    context.createTab("slugs.txt", slug);
+  }
+}`,
+  }),
+
+  // Everyday Tools
+  makeTemplate("tpl_v2_password_generator", "Everyday Tools", "🔑", {
+    name: "Random Password Generator",
+    description:
+      "Generates strong random passwords using Web Crypto API (no open tab required).",
+    target: "none",
+    inputs: [
+      {
+        name: "length",
+        label: "Password Length",
+        type: "int",
+        defaultValue: 16,
+      },
+      {
+        name: "count",
+        label: "How Many",
+        type: "int",
+        defaultValue: 5,
+      },
+      {
+        name: "includeSymbols",
+        label: "Include Symbols (!@#$...)",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  const length = Math.max(6, Math.min(128, Number(inputs.length) || 16));
+  const count = Math.max(1, Math.min(100, Number(inputs.count) || 5));
+  const baseChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const symbols = "!@#$%^&*()-_=+[]{};:,.?";
+  const charset = inputs.includeSymbols ? baseChars + symbols : baseChars;
+
+  const list = [];
+  for (let n = 0; n < count; n++) {
+    const bytes = new Uint32Array(length);
+    crypto.getRandomValues(bytes);
+    let pw = "";
+    for (let i = 0; i < length; i++) {
+      pw += charset[bytes[i] % charset.length];
+    }
+    list.push(pw);
+  }
+
+  context.log("Generated", count, "passwords of length", length + ".");
+  context.createTab("passwords.txt", list.join("\\n"));
+}`,
+  }),
+  makeTemplate("tpl_v2_uuid_generator", "Everyday Tools", "🆔", {
+    name: "UUID v4 Generator",
+    description: "Generates a batch of random RFC-4122 UUID v4 identifiers.",
+    target: "none",
+    inputs: [
+      {
+        name: "count",
+        label: "Count",
+        type: "int",
+        defaultValue: 10,
+      },
+      {
+        name: "uppercase",
+        label: "Uppercase",
+        type: "boolean",
+        defaultValue: false,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  const count = Math.max(1, Math.min(500, Number(inputs.count) || 10));
+  const items = [];
+  for (let i = 0; i < count; i++) {
+    const id = crypto.randomUUID();
+    items.push(inputs.uppercase ? id.toUpperCase() : id);
+  }
+  context.createTab("uuids.txt", items.join("\\n"));
+}`,
+  }),
+  makeTemplate("tpl_v2_timestamp_converter", "Everyday Tools", "⏰", {
+    name: "Timestamp & Date Converter",
+    description:
+      "Converts Unix timestamps ↔ readable dates, or outputs current time if empty (1-click).",
+    target: "selection",
+    inputs: [],
+    code: `async function run(inputs, context) {
+  const raw = (context.selectedText || "").trim();
+  const formatDate = (date) => [
+    "Local: " + date.toLocaleString(),
+    "ISO:   " + date.toISOString(),
+    "Unix (s):  " + Math.floor(date.getTime() / 1000),
+    "Unix (ms): " + date.getTime(),
+  ].join("\\n");
+
+  if (!raw) {
+    context.createTab("current-time.txt", formatDate(new Date()));
+    return;
+  }
+
+  let date;
+  if (/^\\d+$/.test(raw)) {
+    const num = Number(raw);
+    date = new Date(raw.length <= 10 ? num * 1000 : num);
+  } else {
+    date = new Date(raw);
+  }
+
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("Could not parse date or Unix timestamp: " + raw);
+  }
+
+  context.createTab("converted-time.txt", formatDate(date));
+}`,
+  }),
+  makeTemplate("tpl_v2_markdown_toc", "Everyday Tools", "📑", {
+    name: "Markdown Table of Contents",
+    description:
+      "Extracts Markdown headings (#, ##, ###) into a nested clickable Table of Contents (1-click).",
+    target: "tab",
+    inputs: [],
+    code: `async function run(inputs, context) {
+  if (!context.targetText) throw new Error("No Markdown content found.");
+  const lines = context.targetText.split(/\\r?\\n/);
+  const tocLines = [];
+  let inCodeBlock = false;
+
+  for (const line of lines) {
+    if (line.trim().startsWith("\`\`\`")) {
+      inCodeBlock = !inCodeBlock;
+      continue;
+    }
+    if (inCodeBlock) continue;
+    const match = /^(#{1,6})\\s+(.+)$/.exec(line.trim());
+    if (!match) continue;
+    const level = match[1].length;
+    const title = match[2].trim();
+    const anchor = context.utils.slugify(title);
+    const indent = "  ".repeat(level - 1);
+    tocLines.push(indent + "- [" + title + "](#" + anchor + ")");
+  }
+
+  if (tocLines.length === 0) {
+    throw new Error("No Markdown headings found.");
+  }
+
+  context.log("Extracted", tocLines.length, "headings.");
+  context.createTab("toc.md", "## Table of Contents\\n\\n" + tocLines.join("\\n"), {
+    language: "markdown",
+  });
+}`,
+  }),
+  makeTemplate("tpl_v2_batch_replace", "Everyday Tools", "🔁", {
+    name: "Batch Find & Replace",
+    description:
+      "Replaces multiple pairs at once using rules formatted as old => new (one per line).",
+    target: "tab",
+    inputs: [
+      {
+        name: "rules",
+        label: "Replacement Rules (old => new)",
+        type: "text",
+        defaultValue: "foo => bar\nhello => hi",
+        required: true,
+        description: "One rule per line separated by =>",
+      },
+      {
+        name: "caseSensitive",
+        label: "Case Sensitive",
+        type: "boolean",
+        defaultValue: true,
+      },
+    ],
+    code: `async function run(inputs, context) {
+  let text = context.targetText;
+  if (!text) throw new Error("Active tab is empty.");
+
+  const ruleLines = String(inputs.rules || "")
+    .split(/\\r?\\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.includes("=>"));
+
+  if (ruleLines.length === 0) {
+    throw new Error("Add at least one rule formatted as: old => new");
+  }
+
+  const escapeRegex = (s) => s.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
+  const flags = inputs.caseSensitive ? "g" : "gi";
+  let totalReplacements = 0;
+
+  for (const line of ruleLines) {
+    const idx = line.indexOf("=>");
+    const from = line.slice(0, idx).trim();
+    const to = line.slice(idx + 2).trim();
+    if (!from) continue;
+    const regex = new RegExp(escapeRegex(from), flags);
+    text = text.replace(regex, () => {
+      totalReplacements++;
+      return to;
+    });
+  }
+
+  context.log("Applied", ruleLines.length, "rule(s),", totalReplacements, "replacement(s).");
+  context.replaceCurrentTab(text);
 }`,
   }),
 ];

@@ -13,7 +13,10 @@ import {
 import { useScriptStore } from "../store/scriptStore";
 import { useScriptRunner } from "../hooks/useScriptRunner";
 import { useUiStore } from "../../../app/store/uiStore";
-import { BUILTIN_TEMPLATES_V2 } from "../data/builtinTemplatesV2";
+import {
+  BUILTIN_TEMPLATES_V2,
+  TEMPLATE_CATEGORY_EMOJIS,
+} from "../data/builtinTemplatesV2";
 import {
   formatExportFilename,
   parseImportBundle,
@@ -189,8 +192,16 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
       new Set(BUILTIN_TEMPLATES_V2.map((entry) => entry.category)),
     );
     return [
-      { value: "all", label: "All" },
-      ...cats.map((c) => ({ value: c, label: c })),
+      { value: "all", label: "All Categories" },
+      ...cats.map((c) => ({
+        value: c,
+        label: c,
+        icon: TEMPLATE_CATEGORY_EMOJIS[c] ? (
+          <span className="text-xs leading-none" aria-hidden="true">
+            {TEMPLATE_CATEGORY_EMOJIS[c]}
+          </span>
+        ) : undefined,
+      })),
     ];
   }, []);
 
@@ -613,28 +624,32 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                 />
               </div>
 
-              <SegmentedControl
-                size="sm"
-                options={templateCategories}
+              <SettingSelect
+                label=""
                 value={templateCategory}
+                options={templateCategories}
                 onChange={setTemplateCategory}
-                ariaLabel="Filter templates by category"
+                align="right"
               />
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 pr-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {filteredTemplates.map(({ template, category }) => (
+                {filteredTemplates.map(({ template, category, emoji }) => (
                   <div
                     key={template.id}
                     className="flex flex-col gap-2 p-3 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)] hover:border-[var(--border-color)] transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[var(--text-highlight)] truncate">
-                          {template.name}
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-highlight)] truncate">
+                          <span className="shrink-0 leading-none" aria-hidden="true">
+                            {emoji}
+                          </span>
+                          <span className="truncate">{template.name}</span>
                         </div>
                         <div className="text-[0.625rem] uppercase tracking-wider text-[var(--text-subtle)]">
+                          {TEMPLATE_CATEGORY_EMOJIS[category]}{" "}
                           {category} • {template.target}
                         </div>
                       </div>

@@ -12,6 +12,9 @@ describe("SCRIPT_STDLIB", () => {
   it("handles text utilities accurately", () => {
     expect(SCRIPT_STDLIB.capitalize("hello world")).toBe("Hello World");
     expect(SCRIPT_STDLIB.slugify("Xin chào Scripta!")).toBe("xin-chao-scripta");
+    expect(SCRIPT_STDLIB.slugify("Hướng dẫn dùng Scripta")).toBe(
+      "huong-dan-dung-scripta",
+    );
     expect(SCRIPT_STDLIB.sortLines("c\na\nb", false, true)).toBe("a\nb\nc");
     expect(SCRIPT_STDLIB.sortLines("c\na\nb", true, true)).toBe("c\nb\na");
     expect(SCRIPT_STDLIB.removeDuplicateLines("a\nb\na\nc")).toBe("a\nb\nc");

@@ -10,6 +10,8 @@ export function capitalize(str: string): string {
 export function slugify(str: string): string {
   if (!str) return "";
   return String(str)
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()

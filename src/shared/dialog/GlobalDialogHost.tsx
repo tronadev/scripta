@@ -351,9 +351,6 @@ export const GlobalDialogHost: React.FC = () => {
   if (!currentDialog) return null;
 
   return (
-    <DialogContent
-      key={currentDialog.type + "_" + currentDialog.options.message}
-      dialog={currentDialog}
-    />
+    <DialogContent key={currentDialog.id} dialog={currentDialog} />
   );
 };

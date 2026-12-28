@@ -23,6 +23,7 @@ import { dialog } from "../../../shared/dialog/dialogStore";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { formatDateTime } from "../../../core/utils/dateUtils";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
+import { WorkspaceVaultSection } from "./WorkspaceVaultSection";
 
 export interface WorkspaceInfoModalProps {
   isOpen: boolean;
@@ -370,6 +371,9 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
               )}
             </div>
           </div>
+
+          {/* Vault Encryption Section */}
+          <WorkspaceVaultSection workspace={workspace} />
 
           {/* Linked Folder */}
           <div className="space-y-1">

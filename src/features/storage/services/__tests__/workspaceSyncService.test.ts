@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("../../../../core/utils/idbStorage", () => ({
   saveSessionTabs: vi.fn().mockResolvedValue(undefined),
   loadSessionTabs: vi.fn().mockResolvedValue(null),
+  clearSessionTabs: vi.fn().mockResolvedValue(undefined),
   saveSettings: vi.fn().mockResolvedValue(undefined),
   loadSettings: vi.fn().mockResolvedValue(null),
   loadWorkspaces: vi.fn().mockResolvedValue([]),

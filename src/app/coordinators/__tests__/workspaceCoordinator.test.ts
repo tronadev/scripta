@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("../../../core/utils/idbStorage", () => ({
   saveSessionTabs: vi.fn().mockResolvedValue(undefined),
   loadSessionTabs: vi.fn().mockResolvedValue(null),
+  clearSessionTabs: vi.fn().mockResolvedValue(undefined),
   saveSettings: vi.fn().mockResolvedValue(undefined),
   loadSettings: vi.fn().mockResolvedValue(null),
   loadWorkspaces: vi.fn().mockResolvedValue([]),
@@ -93,5 +94,55 @@ describe("workspaceCoordinator", () => {
       .getState()
       .workspaces.find((w) => w.id === second.id)!;
     expect(updatedTarget.tabs.some((t) => t.id === "tab-b")).toBe(true);
+  });
+
+  it("encrypts, locks with zero-leak editor wipe, unlocks with recovery key, changes password, and disables vault", async () => {
+    await workspaceCoordinator.init();
+    const wsId = useWorkspaceStore.getState().activeWorkspaceId!;
+
+    const { recoveryKey } = await workspaceCoordinator.enableWorkspaceEncryption(
+      wsId,
+      "secret-pass-1",
+      { iterations: 1000 },
+    );
+
+    const encryptedWs = useWorkspaceStore
+      .getState()
+      .workspaces.find((w) => w.id === wsId)!;
+    expect(encryptedWs.vault).toBeDefined();
+    expect(encryptedWs.encryptedPayload).toBeDefined();
+    expect(encryptedWs.tabs).toEqual([]);
+    expect(encryptedWs.tabCount).toBe(2);
+
+    // Lock clears editor tabs completely
+    await workspaceCoordinator.lockWorkspace(wsId);
+    expect(workspaceCoordinator.isWorkspaceLocked(wsId)).toBe(true);
+    expect(useEditorStore.getState().tabs).toHaveLength(0);
+
+    // Unlock via recovery key restores exact tabs
+    await workspaceCoordinator.unlockWorkspace(wsId, recoveryKey, "recovery");
+    expect(workspaceCoordinator.isWorkspaceLocked(wsId)).toBe(false);
+    expect(useEditorStore.getState().tabs.map((t) => t.id)).toEqual([
+      "tab-a",
+      "tab-b",
+    ]);
+
+    // Change password and disable encryption
+    await workspaceCoordinator.changeWorkspacePassword(
+      wsId,
+      "secret-pass-1",
+      "secret-pass-2",
+    );
+    await expect(
+      workspaceCoordinator.disableWorkspaceEncryption(wsId, "secret-pass-1"),
+    ).rejects.toThrow(/Incorrect master password/i);
+
+    await workspaceCoordinator.disableWorkspaceEncryption(wsId, "secret-pass-2");
+    const plainWs = useWorkspaceStore
+      .getState()
+      .workspaces.find((w) => w.id === wsId)!;
+    expect(plainWs.vault).toBeUndefined();
+    expect(plainWs.encryptedPayload).toBeUndefined();
+    expect(plainWs.tabs).toHaveLength(2);
   });
 });

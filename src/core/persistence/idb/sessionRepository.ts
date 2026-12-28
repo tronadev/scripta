@@ -40,4 +40,13 @@ export const idbSessionRepository: ISessionRepository = {
       return null;
     }
   },
+
+  async clear(): Promise<void> {
+    try {
+      const db = await getDB();
+      await db.delete(STORES.SESSION, CURRENT_SESSION_KEY);
+    } catch (error) {
+      console.warn("Failed to clear tabs session from IndexedDB", error);
+    }
+  },
 };

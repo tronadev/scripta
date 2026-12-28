@@ -31,6 +31,10 @@ export function loadSessionTabs(): Promise<SessionRecord | null> {
   return sessionRepository.load();
 }
 
+export function clearSessionTabs(): Promise<void> {
+  return sessionRepository.clear?.() ?? Promise.resolve();
+}
+
 export function saveSettings(settings: EditorSettings): Promise<void> {
   return settingsRepository.save(settings);
 }

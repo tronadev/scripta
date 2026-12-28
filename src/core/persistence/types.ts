@@ -27,6 +27,7 @@ export interface ISessionRepository {
     tabGroups?: TabGroup[],
   ): Promise<void>;
   load(): Promise<SessionRecord | null>;
+  clear?(): Promise<void>;
 }
 
 export interface ISettingsRepository {

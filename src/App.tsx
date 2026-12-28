@@ -11,6 +11,10 @@ import { SplitPane } from "./shared/components/SplitPane";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
 import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
 import { useSettingsStore } from "./features/settings/store/settingsStore";
+import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "./features/workspace/hooks/useWorkspaceVault";
+import { LockedWorkspaceView } from "./features/workspace/components/LockedWorkspaceView";
+import { workspaceKeyring } from "./features/workspace/security/workspaceKeyring";
 import { workspaceCoordinator } from "./app/coordinators/workspaceCoordinator";
 import { initSystemThemeListener } from "./features/settings/services/themeService";
 import {
@@ -155,6 +159,15 @@ export const App: React.FC = () => {
   const editorCmds = useEditorCommands();
   const initScriptStore = useScriptStore((s) => s.init);
   const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
+  const workspaces = useWorkspaceStore((s) => s.workspaces);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  const isActiveWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
+  const vaultAutoLockMinutes = settings.vaultAutoLockMinutes ?? 15;
+
+  useEffect(() => {
+    workspaceKeyring.setIdleTimeoutMinutes(vaultAutoLockMinutes);
+  }, [vaultAutoLockMinutes]);
 
   const handleInsertDroppedText = useCallback(
     (text: string) => editorCmds.insertText(text),
@@ -259,7 +272,9 @@ export const App: React.FC = () => {
         )}
 
         <main className="flex-1 overflow-hidden relative">
-          {activeTab ? (
+          {isActiveWorkspaceLocked && activeWorkspace ? (
+            <LockedWorkspaceView workspace={activeWorkspace} />
+          ) : activeTab ? (
             <SplitPane
               left={<SplitEditorWorkspace activeTab={activeTab} />}
               right={<PreviewPanel tab={activeTab} />}

@@ -1,6 +1,10 @@
 import { create } from "zustand";
-import type { WorkspaceSession } from "../../../core/types/workspace.types";
+import type {
+  WorkspaceProviderSyncMeta,
+  WorkspaceSession,
+} from "../../../core/types/workspace.types";
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
+import type { VaultEncryptedBlob } from "../../../core/utils/cryptoUtils";
 import {
   loadWorkspaces,
   saveWorkspace,
@@ -15,6 +19,11 @@ export interface WorkspaceSessionSnapshot {
   tabGroups?: TabGroup[];
 }
 
+export interface EncryptedWorkspaceSnapshot {
+  encryptedPayload: VaultEncryptedBlob;
+  tabCount: number;
+}
+
 export interface WorkspaceStoreState {
   workspaces: WorkspaceSession[];
   activeWorkspaceId: string | null;
@@ -22,6 +31,9 @@ export interface WorkspaceStoreState {
 
   initWorkspaces: (initialSnapshot?: WorkspaceSessionSnapshot) => Promise<void>;
   persistActiveSnapshot: (snapshot: WorkspaceSessionSnapshot) => Promise<void>;
+  persistActiveEncryptedSnapshot: (
+    snapshot: EncryptedWorkspaceSnapshot,
+  ) => Promise<void>;
   upsertWorkspace: (workspace: WorkspaceSession) => Promise<WorkspaceSession>;
   setActiveWorkspace: (workspaceId: string) => Promise<void>;
   renameWorkspace: (workspaceId: string, newName: string) => Promise<void>;
@@ -37,6 +49,11 @@ export interface WorkspaceStoreState {
   appendTabToWorkspace: (
     targetWorkspaceId: string,
     tab: FileTab,
+  ) => Promise<void>;
+  updateWorkspaceSyncMeta: (
+    workspaceId: string,
+    providerId: string,
+    meta: Partial<WorkspaceProviderSyncMeta> & { remotePath?: string },
   ) => Promise<void>;
   markWorkspaceSynced: (
     workspaceId: string,
@@ -67,9 +84,11 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
           description: "Default primary workspace",
           createdAt: Date.now(),
           updatedAt: Date.now(),
+          localRevision: 1,
           activeTabId: initialSnapshot?.activeTabId ?? null,
           tabs: initialSnapshot?.tabs ?? [],
           tabGroups: initialSnapshot?.tabGroups ?? [],
+          tabCount: initialSnapshot?.tabs.length ?? 0,
         };
 
         await saveWorkspace(defaultWs);
@@ -105,13 +124,45 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
 
     const currentWs = workspaces.find((w) => w.id === activeWorkspaceId);
     if (!currentWs) return;
+    // Safety guard: never overwrite an encrypted workspace with plaintext tabs.
+    if (currentWs.vault) return;
 
     const updatedWs: WorkspaceSession = {
       ...currentWs,
       updatedAt: Date.now(),
+      localRevision: (currentWs.localRevision ?? 0) + 1,
       activeTabId: snapshot.activeTabId,
       tabs: snapshot.tabs,
       tabGroups: snapshot.tabGroups,
+      tabCount: snapshot.tabs.length,
+    };
+
+    await saveWorkspace(updatedWs);
+
+    set((state) => ({
+      workspaces: state.workspaces.map((w) =>
+        w.id === activeWorkspaceId ? updatedWs : w,
+      ),
+    }));
+  },
+
+  persistActiveEncryptedSnapshot: async (snapshot) => {
+    const { activeWorkspaceId, workspaces } = get();
+    if (!activeWorkspaceId) return;
+
+    const currentWs = workspaces.find((w) => w.id === activeWorkspaceId);
+    if (!currentWs || !currentWs.vault) return;
+
+    const updatedWs: WorkspaceSession = {
+      ...currentWs,
+      updatedAt: Date.now(),
+      localRevision: (currentWs.localRevision ?? 0) + 1,
+      description: undefined,
+      activeTabId: null,
+      tabs: [],
+      tabGroups: [],
+      encryptedPayload: snapshot.encryptedPayload,
+      tabCount: snapshot.tabCount,
     };
 
     await saveWorkspace(updatedWs);
@@ -153,6 +204,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       ...ws,
       name: trimmed,
       updatedAt: Date.now(),
+      localRevision: (ws.localRevision ?? 0) + 1,
     };
 
     await saveWorkspace(updatedWs);
@@ -175,6 +227,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         ? { description: info.description }
         : {}),
       updatedAt: Date.now(),
+      localRevision: (ws.localRevision ?? 0) + 1,
     };
 
     await saveWorkspace(updatedWs);
@@ -196,9 +249,16 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       name: newName.trim() || `${sourceWs.name} (Copy)`,
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      localRevision: 1,
+      syncMetaByProvider: undefined,
+      lastSyncedAt: undefined,
+      lastSyncedProvider: undefined,
       tabs: sourceWs.tabs.map((t) => ({ ...t, id: crypto.randomUUID() })),
     };
     duplicatedWs.activeTabId = duplicatedWs.tabs[0]?.id || null;
+    if (!duplicatedWs.vault) {
+      duplicatedWs.tabCount = duplicatedWs.tabs.length;
+    }
 
     await saveWorkspace(duplicatedWs);
     set((state) => ({
@@ -234,11 +294,18 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   appendTabToWorkspace: async (targetWorkspaceId, tab) => {
     const targetWs = get().workspaces.find((w) => w.id === targetWorkspaceId);
     if (!targetWs) return;
+    if (targetWs.vault) {
+      throw new Error(
+        "Cannot move a tab into a locked encrypted workspace. Unlock it first.",
+      );
+    }
 
     const updatedTargetWs: WorkspaceSession = {
       ...targetWs,
       updatedAt: Date.now(),
+      localRevision: (targetWs.localRevision ?? 0) + 1,
       tabs: [...targetWs.tabs, tab],
+      tabCount: targetWs.tabs.length + 1,
     };
     await saveWorkspace(updatedTargetWs);
     set((state) => ({
@@ -248,16 +315,39 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     }));
   },
 
-  markWorkspaceSynced: async (workspaceId, provider, timestamp) => {
+  updateWorkspaceSyncMeta: async (workspaceId, providerId, meta) => {
     const { workspaces } = get();
     const targetWs = workspaces.find((w) => w.id === workspaceId);
     if (!targetWs) return;
 
-    const syncedAt = timestamp || Date.now();
+    const existing = targetWs.syncMetaByProvider?.[providerId];
+    const nextMeta: WorkspaceProviderSyncMeta = {
+      providerId,
+      remotePath:
+        meta.remotePath ?? existing?.remotePath ?? `workspaces/${workspaceId}.scripta.json`,
+      baseRemoteRev: meta.baseRemoteRev ?? existing?.baseRemoteRev,
+      lastSyncedAt: meta.lastSyncedAt ?? existing?.lastSyncedAt ?? Date.now(),
+      lastSyncedRevision:
+        meta.lastSyncedRevision ??
+        existing?.lastSyncedRevision ??
+        (targetWs.localRevision ?? 0),
+      lastSyncedHash: meta.lastSyncedHash ?? existing?.lastSyncedHash,
+      status: meta.status ?? existing?.status ?? "synced",
+      lastError: meta.lastError,
+    };
+
     const updatedWs: WorkspaceSession = {
       ...targetWs,
-      lastSyncedAt: syncedAt,
-      lastSyncedProvider: provider,
+      syncMetaByProvider: {
+        ...(targetWs.syncMetaByProvider ?? {}),
+        [providerId]: nextMeta,
+      },
+      ...(nextMeta.status === "synced"
+        ? {
+            lastSyncedAt: nextMeta.lastSyncedAt,
+            lastSyncedProvider: providerId,
+          }
+        : {}),
     };
 
     await saveWorkspace(updatedWs);
@@ -266,5 +356,13 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         w.id === workspaceId ? updatedWs : w,
       ),
     }));
+  },
+
+  markWorkspaceSynced: async (workspaceId, provider, timestamp) => {
+    const syncedAt = timestamp || Date.now();
+    await get().updateWorkspaceSyncMeta(workspaceId, provider, {
+      lastSyncedAt: syncedAt,
+      status: "synced",
+    });
   },
 }));

@@ -1,6 +1,9 @@
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
 import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
-import { saveSessionTabs } from "../../../core/utils/idbStorage";
+import {
+  clearSessionTabs,
+  saveSessionTabs,
+} from "../../../core/utils/idbStorage";
 
 export function createInitialTab(name = "welcome.md"): FileTab {
   const initialContent = name === "welcome.md" ? WELCOME_MD_CONTENT : "";
@@ -20,7 +23,9 @@ export function createInitialTab(name = "welcome.md"): FileTab {
 }
 
 type SessionPersistListener = () => void;
+type SessionPersistGuard = () => boolean;
 const sessionPersistListeners = new Set<SessionPersistListener>();
+let sessionPersistGuard: SessionPersistGuard | null = null;
 
 /**
  * Registers a listener invoked after debounced session persistence completes.
@@ -34,6 +39,30 @@ export function registerSessionPersistListener(
   return () => {
     sessionPersistListeners.delete(listener);
   };
+}
+
+/**
+ * Registers a guard that decides whether plaintext tabs may be persisted to
+ * `STORES.SESSION`. Returns `false` for Encrypted Workspaces so sensitive tab
+ * contents never leak in plaintext outside the encrypted workspace record.
+ */
+export function registerSessionPersistGuard(
+  guard: SessionPersistGuard | null,
+): () => void {
+  sessionPersistGuard = guard;
+  return () => {
+    if (sessionPersistGuard === guard) {
+      sessionPersistGuard = null;
+    }
+  };
+}
+
+/**
+ * Removes any plaintext tab session from IndexedDB (used when switching to,
+ * enabling encryption on, or locking an Encrypted Workspace).
+ */
+export function clearPlaintextSession(): Promise<void> {
+  return clearSessionTabs();
 }
 
 let saveSessionTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -51,7 +80,12 @@ export function debouncedSaveSession(
 ): void {
   if (saveSessionTimeout) clearTimeout(saveSessionTimeout);
   saveSessionTimeout = setTimeout(() => {
-    void saveSessionTabs(tabs, activeTabId, tabGroups);
+    const canPersistPlaintext = sessionPersistGuard
+      ? sessionPersistGuard()
+      : true;
+    if (canPersistPlaintext) {
+      void saveSessionTabs(tabs, activeTabId, tabGroups);
+    }
     for (const listener of sessionPersistListeners) {
       listener();
     }

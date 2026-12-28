@@ -7,8 +7,12 @@ import {
   Cloud,
   FolderOpen,
   Save,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { useWorkspaceKeyringVersion } from "../hooks/useWorkspaceVault";
+import { workspaceKeyring } from "../security/workspaceKeyring";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import {
   promptCreateWorkspace,
@@ -26,11 +30,16 @@ export interface WorkspaceMenuItemsProps {
 export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
   onAfterSelect,
 }) => {
+  useWorkspaceKeyringVersion();
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
 
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isActiveEncrypted = Boolean(activeWorkspace?.vault);
+  const isActiveUnlocked =
+    isActiveEncrypted &&
+    Boolean(activeWorkspace && workspaceKeyring.hasKey(activeWorkspace.id));
 
   const isLinked = Boolean(
     activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
@@ -62,6 +71,11 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
         const isActive = ws.id === activeWorkspaceId;
         const isSynced = Boolean(ws.lastSyncedAt);
         const wsIsLinked = Boolean(ws.folderLinkedAt && ws.folderName);
+        const wsIsEncrypted = Boolean(ws.vault);
+        const wsIsLocked = wsIsEncrypted && !workspaceKeyring.hasKey(ws.id);
+        const wsTabCount = ws.vault
+          ? (ws.tabCount ?? ws.tabs.length)
+          : ws.tabs.length;
 
         return (
           <DropdownMenu.Item
@@ -81,11 +95,27 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
                   {ws.name}
                 </span>
                 <div className="flex items-center gap-1.5 ml-2 shrink-0">
+                  {wsIsEncrypted && (
+                    <span
+                      title={
+                        wsIsLocked
+                          ? "Encrypted Workspace (Locked)"
+                          : "Encrypted Workspace (Unlocked)"
+                      }
+                      className="inline-flex items-center"
+                    >
+                      {wsIsLocked ? (
+                        <Lock className="w-3 h-3 text-[var(--status-warning-text)] shrink-0" />
+                      ) : (
+                        <LockOpen className="w-3 h-3 text-[var(--accent)] shrink-0" />
+                      )}
+                    </span>
+                  )}
                   {isSynced && (
                     <span
                       title={
                         ws.lastSyncedProvider
-                          ? `Synced to ${ws.lastSyncedProvider === "dropbox" ? "Dropbox" : "GitHub"}`
+                          ? `Synced to ${ws.lastSyncedProvider}`
                           : "Synced to Cloud"
                       }
                       className="inline-flex items-center"
@@ -99,7 +129,7 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
                     </span>
                   )}
                   <span className="text-[0.625rem] text-[var(--text-muted)] font-mono">
-                    {ws.tabs.length} {ws.tabs.length === 1 ? "tab" : "tabs"}
+                    {wsTabCount} {wsTabCount === 1 ? "tab" : "tabs"}
                   </span>
                 </div>
               </div>
@@ -136,6 +166,18 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
               onAfterSelect?.();
             }}
           />
+
+          {/* Lock Encrypted Workspace */}
+          {isActiveUnlocked && (
+            <DropdownMenu.Item
+              icon={<Lock className="w-3.5 h-3.5 text-[var(--status-warning-text)]" />}
+              label="Lock Workspace"
+              onSelect={() => {
+                void workspaceCoordinator.lockWorkspace(activeWorkspace.id);
+                onAfterSelect?.();
+              }}
+            />
+          )}
 
           {/* Save Workspace (only shown when linked to a local folder — Alt+S) */}
           {isLinked && (

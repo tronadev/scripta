@@ -190,6 +190,7 @@ For in-depth architectural guides and developer notes:
 - 🎨 [Design System](docs/DESIGN_SYSTEM.md) - Unified Web App Design Language, surface hierarchy, semantic tokens, and state patterns.
 - ⚡ [Performance & UX Standards](docs/PERFORMANCE_UX_GUIDE.md) - Code-splitting, lazy loading, preview thresholds, and PWA caching rules.
 - 💡 [Features & User Guide](docs/FEATURES_USER_GUIDE.md) - Deep dive into all editor capabilities and shortcuts.
+- ⚙️ [User Scripts Guide](docs/USER_SCRIPTS_GUIDE.md) - Script authoring, Context API, built-in `context.utils` stdlib, permissions, and v2 JSON schema.
 - 🛠️ [Development & Extension Guide](docs/DEVELOPMENT_GUIDE.md) - Guide on adding new preview adapters and language support.
 - ☁️ [Deployment Guide](docs/DEPLOYMENT_CLOUDFLARE.md) - Production deployment setup on Cloudflare Pages / Vercel.
 

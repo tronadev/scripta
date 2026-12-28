@@ -17,6 +17,7 @@ src/
 │   ├── languages/        # Declarative LANGUAGE_REGISTRY (OCP single source of truth)
 │   ├── persistence/      # Repository interfaces (DIP) + IndexedDB adapters (idb/)
 │   ├── platform/         # Platform ports (IFileSystemPort for Web/Desktop)
+│   ├── sandbox/          # Isolated Web Worker console evaluator (shared across features)
 │   ├── types/            # Shared domain types
 │   └── utils/            # Encoding, crypto, file detection, print, backward-compat idb facade
 ├── features/
@@ -45,7 +46,7 @@ flowchart TD
     COORD --> DIALOG["Dialog Confirmation Port (dialogStore)"]
     STORES --> REG["Registries (LANGUAGE_REGISTRY, PreviewAdapterRegistry)"]
     STORES --> REPO["Persistence Repositories (src/core/persistence/)"]
-    REPO --> IDB["IndexedDB (TextEditorDB v7)"]
+    REPO --> IDB["IndexedDB (TextEditorDB v8)"]
 ```
 
 Key architectural invariants:
@@ -76,7 +77,17 @@ Key architectural invariants:
 
 ---
 
-## 5. PWA & Offline Caching Strategy (Workbox)
+## 5. User Script Engine v2 & Sandbox Isolation
+
+- Decoupled console execution lives in `src/core/sandbox/` (`consoleRunner.ts` + `consoleWorker.ts`), eliminating cross-feature coupling from `features/preview`.
+- `src/features/scripts/` uses normalized **v2 schemas** (`UserScript`, `ScriptFolder`, persistent `order`, `pinned`, opt-in `permissions.network`) stored via `IScriptRepository` atomic batch transactions (`TextEditorDB` v8, with idempotent v1 → v2 migration).
+- 18 built-in helpers live in a statically bundled, type-checked **Stdlib SDK** (`src/features/scripts/stdlib/`) exposed as `context.utils` (with `context.functions` backward-compat alias).
+- `IScriptExecutionEngine` (`workerScriptEngine.ts` + `scriptWorker.ts`) runs scripts inside a short-lived Web Worker with transferable buffers, timeout termination, active `abort()`, global shadowing, and undoable `IEditorBridge` mutations (`replaceSelection`, `replaceContent`).
+- See [User Scripts Guide](USER_SCRIPTS_GUIDE.md) for the full API reference and cookbook.
+
+---
+
+## 6. PWA & Offline Caching Strategy (Workbox)
 
 - Configured via `vite-plugin-pwa` using Workbox `generateSW`.
 - Pre-caches core JavaScript chunks, web fonts, stylesheets, and SVG icons.

@@ -24,7 +24,8 @@ Scripta marries lightning speed and ergonomics with an interactive **Live File V
 - **File**: New, Open, Save, Save As, Close All.
 - **Edit**: Find & Replace dialog.
 - **View**: Toggle Split / Editor Only / Preview Only views, Switch Themes.
-- **Language**: Manually re-assign language syntax (Markdown, TS, JS, HTML, CSS, JSON, Python, SVG, Plaintext).
+- **Syntax**: Manually re-assign language syntax (Markdown, TS, JS, HTML, CSS, JSON, Python, SVG, Mermaid, LaTeX, Plaintext).
+- **Scripts**: Run pinned/folder-organized User Scripts (1-click for 0-input scripts) or open **Script Manager...**.
 - **Help**: About and application information.
 
 ### 2. Classic Quick-Action Toolbar
@@ -56,3 +57,8 @@ Scripta marries lightning speed and ergonomics with an interactive **Live File V
 
 - Drag single or multiple files from your desktop or file manager into the window.
 - Automatically creates dedicated tabs for code, markdown, diagrams, and image files.
+
+### 6. User Scripts & Automation (v2)
+
+- Write self-contained JavaScript automation scripts in a 2-column editor with live dry-run testing, folders, persistent drag-and-drop ordering, pinned quick-run items, undoable `replaceSelection`/`replaceCurrentTab` actions, and 18 built-in `context.utils` helpers.
+- See the full [User Scripts Guide](USER_SCRIPTS_GUIDE.md) for Context API docs, security permissions, and examples.

@@ -58,7 +58,7 @@ export const MobileBrandMenu: React.FC = () => {
         </DropdownMenu.Sub>
 
         <DropdownMenu.Sub
-          label="Language"
+          label="Syntax"
           icon={<Code2 className="w-3.5 h-3.5" />}
         >
           <LanguageMenuItems />

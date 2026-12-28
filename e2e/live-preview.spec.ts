@@ -13,7 +13,7 @@ test.describe("Live Preview rendering & XSS protection", () => {
     await gotoApp(page);
 
     await createNewTab(page);
-    await openMenuItem(page, "Language", /Markdown/i);
+    await openMenuItem(page, "Syntax", /Markdown/i);
     await replaceEditorText(
       page,
       [
@@ -50,7 +50,7 @@ test.describe("Live Preview rendering & XSS protection", () => {
     await gotoApp(page);
 
     await createNewTab(page);
-    await openMenuItem(page, "Language", /CSV/i);
+    await openMenuItem(page, "Syntax", /CSV/i);
     await replaceEditorText(page, "name,role\nAlice,Engineer\nBob,Designer");
 
     await openMenuItem(

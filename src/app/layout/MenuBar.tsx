@@ -42,8 +42,8 @@ export const MenuBar: React.FC = () => {
         </DropdownMenu>
 
         <DropdownMenu
-          trigger={<span className={triggerClass}>Language</span>}
-          className="overflow-y-auto"
+          trigger={<span className={triggerClass}>Syntax</span>}
+          scrollable
         >
           <LanguageMenuItems />
         </DropdownMenu>

@@ -1,12 +1,13 @@
 import type {
-  ConsoleEvalWorkerPayload,
-  ConsoleEvalWorkerResponse,
   FunctionTestWorkerPayload,
   FunctionTestWorkerResponse,
+  ScriptExecutionContextTab,
+  ScriptMutationMode,
   ScriptWorkerPayload,
   ScriptWorkerResponse,
   ScriptWorkerRunPayload,
 } from "../types/script.types";
+import { SCRIPT_STDLIB } from "../stdlib";
 
 type AsyncFunctionConstructor = new (
   ...args: string[]
@@ -17,17 +18,205 @@ function getAsyncFunctionConstructor(): AsyncFunctionConstructor {
     .constructor as AsyncFunctionConstructor;
 }
 
-function formatTestOutput(result: unknown): string {
-  if (typeof result === "object" && result !== null) {
+const SHADOWED_GLOBALS = [
+  "indexedDB",
+  "caches",
+  "BroadcastChannel",
+  "importScripts",
+  "WebSocket",
+  "EventSource",
+  "XMLHttpRequest",
+  "fetch",
+  "self",
+  "globalThis",
+] as const;
+
+function formatValue(val: unknown): string {
+  if (typeof val === "object" && val !== null) {
     try {
-      return JSON.stringify(result, null, 2);
+      return JSON.stringify(val, null, 2);
     } catch {
-      return String(result);
+      return String(val);
     }
   }
-  return String(result ?? "");
+  return String(val ?? "");
 }
 
+async function handleRunScript(
+  payload: ScriptWorkerRunPayload,
+): Promise<ScriptWorkerResponse> {
+  const startTime = performance.now();
+  const logs: string[] = [];
+
+  const logCapture = (...args: unknown[]) => {
+    logs.push(args.map((a) => formatValue(a)).join(" "));
+  };
+
+  try {
+    const {
+      code,
+      usedFunctions = [],
+      inputsBuffer,
+      contextBuffer,
+      permissions,
+    } = payload;
+
+    const decoder = new TextDecoder();
+    const inputs = JSON.parse(decoder.decode(inputsBuffer)) as Record<
+      string,
+      unknown
+    >;
+    const contextRaw = JSON.parse(decoder.decode(contextBuffer)) as {
+      target?: "tab" | "selection" | "none";
+      currentTab?: ScriptExecutionContextTab | null;
+      openTabs?: ScriptExecutionContextTab[];
+    };
+
+    let outputTabName = "";
+    let outputLanguage: string | undefined;
+    let outputContent = "";
+    let mutationMode: ScriptMutationMode = "none";
+
+    const AsyncFunction = getAsyncFunctionConstructor();
+
+    // Build functions map: static built-in stdlib + any legacy extra functions
+    const functionsMap: Record<string, (...args: unknown[]) => unknown> = {
+      ...SCRIPT_STDLIB,
+    };
+    for (const fn of usedFunctions) {
+      if (!fn.code) continue;
+      try {
+        functionsMap[fn.name] = new AsyncFunction(...fn.params, fn.code);
+      } catch (compileErr) {
+        logCapture(
+          `[Warn] Failed to compile helper function "${fn.name}":`,
+          compileErr,
+        );
+      }
+    }
+
+    const targetMode = contextRaw.target || "tab";
+    const activeSelectedText = contextRaw.currentTab?.selectedText || "";
+    const activeContent = contextRaw.currentTab?.content || "";
+    const targetText =
+      targetMode === "selection"
+        ? activeSelectedText
+        : targetMode === "none"
+          ? ""
+          : activeContent;
+
+    const networkAllowed = Boolean(permissions?.network);
+    const guardedFetch = networkAllowed
+      ? self.fetch.bind(self)
+      : () => {
+          throw new Error(
+            "Network permission is disabled for this script. Enable 'Allow Network Access' in script settings.",
+          );
+        };
+
+    const context = {
+      target: targetMode,
+      targetText,
+      selectedText: activeSelectedText,
+      currentTab: contextRaw.currentTab ?? null,
+      getTab: (nameOrId: string) =>
+        contextRaw.openTabs?.find(
+          (t) => t.id === nameOrId || t.name === nameOrId,
+        ) ?? null,
+      getAllTabs: () => contextRaw.openTabs ?? [],
+      createTab: (
+        name: string,
+        content: string,
+        options?: { language?: string },
+      ) => {
+        mutationMode = "new-tab";
+        outputTabName = name;
+        outputContent = String(content ?? "");
+        outputLanguage = options?.language;
+      },
+      replaceCurrentTab: (content?: string) => {
+        mutationMode = "replace-tab";
+        if (content !== undefined) {
+          outputContent = String(content);
+        }
+      },
+      replaceSelection: (content: string) => {
+        mutationMode = "replace-selection";
+        outputContent = String(content ?? "");
+      },
+      appendToCurrentTab: (content: string) => {
+        mutationMode = "append-tab";
+        outputContent = String(content ?? "");
+      },
+      log: logCapture,
+      utils: SCRIPT_STDLIB,
+      // Backward compatibility alias for v1 scripts
+      functions: functionsMap,
+      fetch: guardedFetch,
+    };
+
+    const runnerCode = `
+      "use strict";
+      ${code}
+      if (typeof run !== 'function') {
+        throw new Error('Script must define an "async function run(inputs, context) { ... }"');
+      }
+      return await run(inputs, context);
+    `;
+
+    const scriptFn = new AsyncFunction(
+      "inputs",
+      "context",
+      ...SHADOWED_GLOBALS,
+      runnerCode,
+    );
+    const scriptReturn = await scriptFn(
+      inputs,
+      context,
+      ...SHADOWED_GLOBALS.map(() => undefined),
+    );
+
+    if (
+      mutationMode === "none" &&
+      scriptReturn !== undefined &&
+      scriptReturn !== null
+    ) {
+      mutationMode = "new-tab";
+      outputContent =
+        typeof scriptReturn === "string"
+          ? scriptReturn
+          : JSON.stringify(scriptReturn, null, 2);
+    }
+
+    if (mutationMode === "new-tab" && !outputTabName) {
+      outputTabName = "Script Output";
+    }
+
+    return {
+      success: true,
+      logs,
+      outputTabName,
+      outputContent,
+      outputLanguage,
+      mutationMode,
+      replaceCurrentTab: mutationMode === "replace-tab",
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  } catch (err: unknown) {
+    const errorMessage =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    logCapture("[Error]", errorMessage);
+
+    return {
+      success: false,
+      logs,
+      error: errorMessage,
+      durationMs: Math.round(performance.now() - startTime),
+    };
+  }
+}
+
+// Temporary legacy handler removed in Phase 4 when FunctionEditor is deleted.
 async function handleFunctionTest(
   payload: FunctionTestWorkerPayload,
 ): Promise<FunctionTestWorkerResponse> {
@@ -63,18 +252,16 @@ async function handleFunctionTest(
         const evalFn = new Function(`return [${trimmedInput}];`);
         parsedArgs = evalFn() as unknown[];
       }
-
       if (!Array.isArray(parsedArgs)) {
         parsedArgs = [parsedArgs];
       }
-
       result = await targetFn(...parsedArgs);
     }
 
     return {
       mode: "test-function",
       success: true,
-      output: formatTestOutput(result),
+      output: formatValue(result),
       error: null,
       durationMs: Math.round(performance.now() - startTime),
     };
@@ -89,283 +276,6 @@ async function handleFunctionTest(
   }
 }
 
-async function evaluateSampleInputSnippet(
-  snippet: string,
-  defaultInputs: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const trimmed = snippet.trim();
-  if (!trimmed) {
-    return { ...defaultInputs };
-  }
-
-  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-    try {
-      const parsed = JSON.parse(trimmed) as unknown;
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      const evalFn = new Function(`return (${trimmed});`);
-      const evaluated = evalFn() as unknown;
-      if (
-        evaluated &&
-        typeof evaluated === "object" &&
-        !Array.isArray(evaluated)
-      ) {
-        return evaluated as Record<string, unknown>;
-      }
-    }
-    return { ...defaultInputs };
-  }
-
-  try {
-    const AsyncFunction = getAsyncFunctionConstructor();
-    const runnerFn = new AsyncFunction(
-      "context",
-      `
-      let inputs = {};
-      try {
-        ${trimmed}
-        if (typeof inputs !== 'undefined' && inputs && typeof inputs === 'object') {
-          return inputs;
-        }
-      } catch (e) {
-        // fallback
-      }
-      return inputs;
-    `,
-    );
-    const evalResult = await runnerFn({});
-    if (
-      evalResult &&
-      typeof evalResult === "object" &&
-      !Array.isArray(evalResult)
-    ) {
-      return evalResult as Record<string, unknown>;
-    }
-  } catch {
-    return { ...defaultInputs };
-  }
-
-  return { ...defaultInputs };
-}
-
-async function handleRunScript(
-  payload: ScriptWorkerRunPayload,
-): Promise<ScriptWorkerResponse> {
-  const startTime = performance.now();
-  const logs: string[] = [];
-
-  const logCapture = (...args: unknown[]) => {
-    logs.push(
-      args
-        .map((arg) => {
-          if (typeof arg === "object" && arg !== null) {
-            try {
-              return JSON.stringify(arg, null, 2);
-            } catch {
-              return String(arg);
-            }
-          }
-          return String(arg);
-        })
-        .join(" "),
-    );
-  };
-
-  try {
-    const {
-      code,
-      usedFunctions,
-      inputsBuffer,
-      contextBuffer,
-      sampleInputSnippet,
-      defaultInputs,
-    } = payload;
-
-    // Decode inputs and context from ArrayBuffer
-    const decoder = new TextDecoder();
-    let inputs = JSON.parse(decoder.decode(inputsBuffer)) as Record<
-      string,
-      unknown
-    >;
-    const contextRaw = JSON.parse(decoder.decode(contextBuffer)) as {
-      target?: "tab" | "selection";
-      currentTab?: { selectedText?: string; content?: string } | null;
-      openTabs?: Array<{ id: string; name: string }>;
-    };
-
-    // Evaluate sample input snippet strictly inside the isolated worker
-    if (sampleInputSnippet !== undefined) {
-      inputs = await evaluateSampleInputSnippet(
-        sampleInputSnippet,
-        defaultInputs ?? {},
-      );
-    }
-
-    let tabOutputName = "";
-    let tabOutputContent = "";
-    let isReplaceCurrent = false;
-
-    const AsyncFunction = getAsyncFunctionConstructor();
-
-    // Construct callable helper functions map
-    const fnMap: Record<string, (...args: unknown[]) => unknown> = {};
-    for (const fn of usedFunctions) {
-      try {
-        fnMap[fn.name] = new AsyncFunction(...fn.params, fn.code);
-      } catch (compileErr) {
-        logCapture(
-          `[Warn] Failed to compile helper function "${fn.name}":`,
-          compileErr,
-        );
-      }
-    }
-
-    // Determine target content (whole content vs selection)
-    const targetMode = contextRaw.target || "tab";
-    const activeSelectedText = contextRaw.currentTab?.selectedText || "";
-    const activeContent = contextRaw.currentTab?.content || "";
-    const targetText =
-      targetMode === "selection" ? activeSelectedText : activeContent;
-
-    // Build execution context object
-    const context = {
-      target: targetMode,
-      targetText,
-      selectedText: activeSelectedText,
-      currentTab: contextRaw.currentTab,
-      getTab: (nameOrId: string) => {
-        return (
-          contextRaw.openTabs?.find(
-            (t) => t.id === nameOrId || t.name === nameOrId,
-          ) || null
-        );
-      },
-      getAllTabs: () => contextRaw.openTabs || [],
-      createTab: (name: string, content: string) => {
-        tabOutputName = name;
-        tabOutputContent = content;
-      },
-      replaceCurrentTab: (content?: string) => {
-        isReplaceCurrent = true;
-        if (content !== undefined) {
-          tabOutputContent = content;
-        }
-      },
-      log: logCapture,
-      functions: fnMap,
-      fetch: self.fetch.bind(self),
-    };
-
-    // User script entrypoint wrapper
-    // Code should contain async function run(inputs, context) { ... }
-    const runnerCode = `
-      ${code}
-      if (typeof run !== 'function') {
-        throw new Error('Script must define an "async function run(inputs, context) { ... }"');
-      }
-      return await run(inputs, context);
-    `;
-
-    const scriptFn = new AsyncFunction("inputs", "context", runnerCode);
-    const scriptReturn = await scriptFn(inputs, context);
-
-    // If script returned string/data and didn't explicitly call createTab or replaceCurrentTab,
-    // default to creating tab with return value
-    if (
-      !tabOutputContent &&
-      scriptReturn !== undefined &&
-      scriptReturn !== null
-    ) {
-      if (typeof scriptReturn === "string") {
-        tabOutputContent = scriptReturn;
-      } else {
-        tabOutputContent = JSON.stringify(scriptReturn, null, 2);
-      }
-    }
-
-    if (!tabOutputName) {
-      tabOutputName = "Script Output";
-    }
-
-    const durationMs = Math.round(performance.now() - startTime);
-
-    return {
-      success: true,
-      logs,
-      outputTabName: tabOutputName,
-      outputContent: tabOutputContent,
-      replaceCurrentTab: isReplaceCurrent,
-      durationMs,
-    };
-  } catch (err: unknown) {
-    const durationMs = Math.round(performance.now() - startTime);
-    const errorMessage =
-      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-    logCapture("[Error]", errorMessage);
-
-    return {
-      success: false,
-      logs,
-      error: errorMessage,
-      durationMs,
-    };
-  }
-}
-
-async function handleConsoleEval(
-  payload: ConsoleEvalWorkerPayload,
-): Promise<ConsoleEvalWorkerResponse> {
-  const startTime = performance.now();
-  const capturedLogs: string[] = [];
-  const originalLog = console.log;
-
-  const formatArg = (arg: unknown): string => {
-    if (typeof arg === "object" && arg !== null) {
-      try {
-        return JSON.stringify(arg);
-      } catch {
-        return String(arg);
-      }
-    }
-    return String(arg);
-  };
-
-  console.log = (...args: unknown[]) => {
-    capturedLogs.push(args.map(formatArg).join(" "));
-  };
-
-  try {
-    const evalFn = new Function(payload.code);
-    const result: unknown = await evalFn();
-    const output =
-      capturedLogs.length > 0
-        ? capturedLogs.join("\n")
-        : result !== undefined
-          ? formatArg(result)
-          : "Execution completed (undefined)";
-
-    return {
-      mode: "eval-console",
-      success: true,
-      output,
-      error: null,
-      durationMs: Math.round(performance.now() - startTime),
-    };
-  } catch (err: unknown) {
-    return {
-      mode: "eval-console",
-      success: false,
-      output: capturedLogs.join("\n"),
-      error: err instanceof Error ? err.message : String(err),
-      durationMs: Math.round(performance.now() - startTime),
-    };
-  } finally {
-    console.log = originalLog;
-  }
-}
-
 self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
   if (e.data.mode === "test-function") {
     const response = await handleFunctionTest(e.data);
@@ -374,8 +284,13 @@ self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
   }
 
   if (e.data.mode === "eval-console") {
-    const response = await handleConsoleEval(e.data);
-    self.postMessage(response);
+    self.postMessage({
+      mode: "eval-console",
+      success: false,
+      output: "",
+      error: "Console evaluation moved to core/sandbox/consoleWorker.ts",
+      durationMs: 0,
+    });
     return;
   }
 

@@ -10,17 +10,22 @@ import {
   ListPlus,
   Play,
   Plus,
+  RefreshCw,
   Save,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Trash2,
   WrapText,
 } from "lucide-react";
 import { useEmbeddedCodeMirror } from "../hooks/useEmbeddedCodeMirror";
-import {
-  createDynamicScriptJsCompletion,
-  createScriptJsonCompletionSource,
-} from "../services/scriptCompletionSource";
+import { createScriptJsonCompletionSource } from "../services/scriptCompletionSource";
+import { ScriptCompletionOrchestrator } from "../completion/completionOrchestrator";
+import { createRuntimeContextProvider } from "../completion/runtimeContextProvider";
+import { createLightweightInferenceProvider } from "../completion/lightweightProvider";
+import { createTsWorkerIntelligenceProvider } from "../completion/tsWorkerProvider";
+import type { ScriptEngineTier } from "../completion/types";
+import type { ResourceProgress } from "../../../core/resources";
 import { useScriptRunner } from "../hooks/useScriptRunner";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
@@ -184,16 +189,74 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   const { runScript, abortRun, isRunning, lastResult } = useScriptRunner();
 
-  const [jsCompletion] = useState(() =>
-    createDynamicScriptJsCompletion(script?.inputs ?? []),
+  const [engineBundle] = useState(() => {
+    let currentInputs: readonly ScriptInputDef[] = script?.inputs ?? [];
+    const runtimeProvider = createRuntimeContextProvider();
+    const lightweightProvider = createLightweightInferenceProvider();
+    const tsProvider = createTsWorkerIntelligenceProvider(currentInputs);
+    const orchestrator = new ScriptCompletionOrchestrator({
+      providers: [runtimeProvider, tsProvider, lightweightProvider],
+      env: { getInputs: () => currentInputs },
+    });
+    return {
+      orchestrator,
+      tsProvider,
+      setInputs: (next: readonly ScriptInputDef[]) => {
+        currentInputs = next;
+        tsProvider.updateInputs(next);
+      },
+    };
+  });
+
+  const [engineTier, setEngineTier] = useState<ScriptEngineTier>(() =>
+    engineBundle.tsProvider.getTier(),
   );
+  const [engineProgress, setEngineProgress] = useState<ResourceProgress | null>(
+    null,
+  );
+
   useEffect(() => {
-    jsCompletion.setInputs(inputs);
-  }, [jsCompletion, inputs]);
+    engineBundle.setInputs(inputs);
+  }, [engineBundle, inputs]);
+
+  useEffect(() => {
+    return engineBundle.tsProvider.subscribeTier(setEngineTier);
+  }, [engineBundle]);
+
+  useEffect(() => {
+    return () => {
+      engineBundle.orchestrator.dispose();
+    };
+  }, [engineBundle]);
+
+  const handleEnableTsEngine = useCallback(async () => {
+    const confirmed = await dialog.confirm({
+      title: "Enable JS/TS IntelliSense Engine?",
+      message:
+        "Downloads the optional TypeScript Language Service (~9.8 MB) into browser cache for deep type inference and autocomplete inside Script Editor. You can clear it anytime in Preferences → Storage.",
+      confirmText: "Download & Enable",
+    });
+    if (!confirmed) return;
+    try {
+      setEngineProgress({ loadedFiles: 0, totalFiles: 3 });
+      await engineBundle.tsProvider.preload((p) => setEngineProgress(p));
+    } catch (err) {
+      await dialog.alert({
+        title: "Failed to load TS Engine",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not download TypeScript IntelliSense assets.",
+        variant: "danger",
+      });
+    } finally {
+      setEngineProgress(null);
+    }
+  }, [engineBundle]);
 
   const jsCompletionSources = useMemo(
-    () => [jsCompletion.source],
-    [jsCompletion],
+    () => [engineBundle.orchestrator.source],
+    [engineBundle],
   );
 
   const jsonCompletionSources = useMemo(
@@ -574,6 +637,42 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              {engineTier === "ts-ready" ? (
+                <span
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[0.625rem] font-medium rounded-sm border shrink-0"
+                  style={{
+                    backgroundColor: "var(--status-success-bg)",
+                    borderColor: "var(--status-success-border)",
+                    color: "var(--status-success-text)",
+                  }}
+                  title="Full TypeScript IntelliSense active (manage or clear in Preferences → Storage)"
+                >
+                  <Sparkles className="w-2.5 h-2.5" />
+                  <span>TS Engine</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleEnableTsEngine()}
+                  disabled={engineTier === "ts-loading"}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[0.625rem] font-medium rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer disabled:opacity-60 transition-colors shrink-0"
+                  title="Using lightweight JS completion. Click to download full TS IntelliSense Engine (~9.8 MB)."
+                >
+                  {engineTier === "ts-loading" ? (
+                    <RefreshCw className="w-2.5 h-2.5 animate-spin text-[var(--accent)]" />
+                  ) : (
+                    <Sparkles className="w-2.5 h-2.5" />
+                  )}
+                  <span>
+                    {engineTier === "ts-loading"
+                      ? engineProgress && engineProgress.totalFiles > 0
+                        ? `TS ${engineProgress.loadedFiles}/${engineProgress.totalFiles}`
+                        : "TS Loading..."
+                      : "JS Lite"}
+                  </span>
+                </button>
+              )}
+
               <DropdownMenu
                 align="right"
                 alignGutter={false}

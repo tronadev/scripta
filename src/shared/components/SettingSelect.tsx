@@ -79,7 +79,13 @@ export function SettingSelect<T extends string | number = string>({
       {disabled ? (
         triggerButton
       ) : (
-        <DropdownMenu align={align} alignGutter={false} trigger={triggerButton}>
+        <DropdownMenu
+          align={align}
+          alignGutter={false}
+          scrollable
+          maxHeight={320}
+          trigger={triggerButton}
+        >
           {options.map((opt) => {
             const isSelected = opt.value === value;
             return (

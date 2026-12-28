@@ -30,6 +30,14 @@ export interface DropdownMenuProps {
   /** Custom CSS classes passed to the dropdown container. */
   className?: string;
   /**
+   * When true, constrains popup height to available viewport space (or `maxHeight`)
+   * and enables vertical scrolling. Leave false for menus with nested `DropdownMenu.Sub`
+   * flyouts so submenus are not clipped.
+   */
+  scrollable?: boolean;
+  /** Optional maximum popup height in pixels when `scrollable` is true. */
+  maxHeight?: number;
+  /**
    * When true, on mobile devices (<768px), the menu renders as a top-centered modal dialog
    * with a backdrop overlay instead of an anchored popup. Ideal for primary menubar items.
    */
@@ -307,6 +315,8 @@ export function DropdownMenu({
   align = "left",
   alignGutter = false,
   className = "",
+  scrollable = false,
+  maxHeight,
   topDialogOnMobile = false,
 }: DropdownMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -338,6 +348,7 @@ export function DropdownMenu({
       const spaceBelow = window.innerHeight - rect.bottom - viewportMargin;
       const spaceAbove = rect.top - viewportMargin;
       const shouldFlipUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const availableHeight = shouldFlipUp ? spaceAbove : spaceBelow;
 
       setMenuPos({
         top: shouldFlipUp ? undefined : rect.bottom + 2,
@@ -350,13 +361,15 @@ export function DropdownMenu({
         right: isRight
           ? Math.max(4, window.innerWidth - rect.right)
           : undefined,
-        maxHeight: Math.max(
-          120,
-          Math.min(320, shouldFlipUp ? spaceAbove : spaceBelow),
-        ),
+        maxHeight: scrollable
+          ? Math.max(
+              120,
+              maxHeight ? Math.min(maxHeight, availableHeight) : availableHeight,
+            )
+          : undefined,
       });
     }
-  }, [align]);
+  }, [align, scrollable, maxHeight]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -484,7 +497,9 @@ export function DropdownMenu({
                   maxHeight: menuPos?.maxHeight,
                   zIndex: Z_INDEX.DROPDOWN_PORTAL,
                 }}
-                className={`min-w-[190px] overflow-y-auto scrollbar-thin py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${className}`}
+                className={`min-w-[190px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${
+                  scrollable ? "overflow-y-auto scrollbar-thin " : ""
+                }${className}`}
               >
                 {children}
               </div>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Play, Square, Terminal } from "lucide-react";
 import type { ScriptRunResult, UserScript } from "../types/script.types";
 import { useEditorStore } from "../../tabs/store";
+import { useEditorView } from "../../editor/context/useEditorView";
 import {
   getRememberedScriptInputs,
   useScriptRunner,
@@ -51,9 +52,17 @@ export const ScriptRunModal: React.FC<ScriptRunModalProps> = ({
   });
 
   const { runScript, abortRun, isRunning, lastResult } = useScriptRunner();
+  const { getActiveBridge } = useEditorView();
   const displayResult = lastResult ?? initialResult;
 
   if (!isOpen) return null;
+
+  const activeTab = tabs.find((t) => t.id === activeTabId) ?? null;
+  const targetLength =
+    script.target === "selection"
+      ? (getActiveBridge()?.getSelection() ?? "").length
+      : (activeTab?.content.length ?? 0);
+  const isTargetEmpty = targetLength === 0;
 
   const handleInputChange = (name: string, value: unknown) => {
     setFormValues((prev) => ({ ...prev, [name]: value }));
@@ -121,6 +130,32 @@ export const ScriptRunModal: React.FC<ScriptRunModalProps> = ({
         onSubmit={handleExecute}
         className="p-4 flex flex-col gap-3.5 text-[var(--text-main)]"
       >
+        {script.target !== "none" && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)] text-[0.6875rem]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-1.5 py-0.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-surface)] text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-muted)] shrink-0">
+                {script.target === "selection" ? "Selection" : "Active Tab"}
+              </span>
+              <span className="text-[var(--text-main)] font-medium truncate">
+                {activeTab ? activeTab.name : "No open tab"}
+              </span>
+            </div>
+            <span
+              className={`shrink-0 ${
+                isTargetEmpty
+                  ? "text-[var(--status-warning-text)]"
+                  : "text-[var(--text-subtle)]"
+              }`}
+            >
+              {isTargetEmpty
+                ? script.target === "selection"
+                  ? "No text selected"
+                  : "Empty"
+                : `${targetLength.toLocaleString()} chars`}
+            </span>
+          </div>
+        )}
+
         <ScriptInputForm
           inputs={script.inputs}
           values={formValues}

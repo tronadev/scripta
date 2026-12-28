@@ -31,6 +31,10 @@ export interface DropdownMenuProps {
   alignGutter?: boolean;
   /** Custom CSS classes passed to the dropdown container. */
   className?: string;
+  /** Optional CSS classes for the root trigger container (defaults to `inline-block`). */
+  containerClassName?: string;
+  /** Optional CSS classes for the inner clickable trigger wrapper. */
+  triggerWrapperClassName?: string;
   /**
    * When true, constrains popup height to available viewport space (or `maxHeight`)
    * and enables vertical scrolling. Leave false for menus with nested `DropdownMenu.Sub`
@@ -347,6 +351,8 @@ export function DropdownMenu({
   align = "left",
   alignGutter = false,
   className = "",
+  containerClassName = "inline-block",
+  triggerWrapperClassName = "",
   scrollable = false,
   maxHeight,
   openOnHover = false,
@@ -517,7 +523,7 @@ export function DropdownMenu({
     <DropdownContext.Provider value={{ isOpen, close, isMobile, alignGutter }}>
       <div
         ref={containerRef}
-        className="relative inline-block text-left shrink-0"
+        className={`relative text-left shrink-0 ${containerClassName}`}
         onMouseEnter={handleHoverEnter}
         onMouseLeave={handleHoverLeave}
       >
@@ -542,7 +548,7 @@ export function DropdownMenu({
               close();
             }
           }}
-          className="cursor-pointer select-none"
+          className={`cursor-pointer select-none ${triggerWrapperClassName}`}
         >
           {trigger}
         </div>

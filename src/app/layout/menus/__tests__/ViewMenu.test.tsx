@@ -95,11 +95,11 @@ describe("ViewMenu", () => {
     render(<ViewMenu triggerClass="view-btn" editorCmds={mockEditorCmds} />);
 
     await user.click(screen.getByText("View"));
-    await user.click(screen.getByText("Zoom In"));
+    await user.click(screen.getByText("Increase Font Size"));
     expect(useSettingsStore.getState().settings.fontSize).toBe(16);
 
     await user.click(screen.getByText("View"));
-    await user.click(screen.getByText("Zoom Out"));
+    await user.click(screen.getByText("Decrease Font Size"));
     expect(useSettingsStore.getState().settings.fontSize).toBe(14);
 
     useSettingsStore.setState({

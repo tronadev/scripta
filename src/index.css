@@ -255,6 +255,121 @@
   background-color: rgba(137, 180, 250, 0.07) !important;
 }
 
+/* CodeMirror Autocomplete Tooltips (Dark & Light Semantic Tokens) */
+.cm-tooltip {
+  z-index: 9999 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+  color: var(--text-main) !important;
+}
+
+.cm-tooltip-autocomplete > ul {
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  max-height: 240px !important;
+  padding: 4px !important;
+  min-width: 220px !important;
+}
+
+.cm-tooltip-autocomplete > ul > li {
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  color: var(--text-main) !important;
+}
+
+.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background-color: var(--bg-tab-hover) !important;
+  color: var(--text-highlight) !important;
+}
+
+.cm-completionMatchedText {
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+.cm-completionDetail {
+  color: var(--text-muted) !important;
+  font-style: normal !important;
+  margin-left: auto !important;
+  padding-left: 12px !important;
+  font-size: 11px !important;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-completionIcon {
+  opacity: 0.9 !important;
+  width: 1em !important;
+  padding-right: 0.2em !important;
+}
+
+.cm-completionIcon-function::after,
+.cm-completionIcon-method::after {
+  color: var(--accent-blue);
+}
+
+.cm-completionIcon-property::after,
+.cm-completionIcon-variable::after,
+.cm-completionIcon-constant::after {
+  color: var(--accent);
+}
+
+.cm-completionIcon-keyword::after,
+.cm-completionIcon-type::after,
+.cm-completionIcon-class::after {
+  color: var(--accent-purple);
+}
+
+.cm-completionIcon-text::after,
+.cm-completionIcon-snippet::after,
+.cm-completionIcon-namespace::after {
+  color: var(--accent-yellow);
+}
+
+.cm-tooltip.cm-completionInfo {
+  max-width: 320px !important;
+  padding: 8px 10px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+.cm-completionInfo-desc {
+  color: var(--text-main);
+  margin: 0;
+}
+
+.cm-completionInfo-meta {
+  color: var(--text-muted);
+  font-size: 11px;
+  margin: 4px 0 0;
+}
+
+.cm-completionInfo-example {
+  display: block;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-main);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* Markdown Preview Styling */
 .markdown-body {
   font-family: var(--font-sans);

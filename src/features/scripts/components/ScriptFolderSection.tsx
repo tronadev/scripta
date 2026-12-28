@@ -67,7 +67,7 @@ export const ScriptFolderSection: React.FC<ScriptFolderSectionProps> = ({
         setIsDragOver(false);
         onDropScript(e, folder.id);
       }}
-      className={`flex flex-col rounded-md border overflow-hidden transition-colors bg-[var(--bg-editor)] ${
+      className={`flex flex-col shrink-0 rounded-md border overflow-hidden transition-colors bg-[var(--bg-editor)] ${
         isDragging ? "opacity-40" : "opacity-100"
       } ${
         isDropTarget || isDragOver

@@ -100,11 +100,25 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
 
   const tabOptions = useMemo(
     () => [
-      { value: "scripts" as const, label: `My Scripts (${scripts.length})` },
+      {
+        value: "scripts" as const,
+        label: "My Scripts",
+        badge: (
+          <span
+            className={`px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none rounded-sm border ${
+              activeTab === "scripts"
+                ? "bg-[var(--accent)]/15 border-[var(--accent)]/40 text-[var(--accent)]"
+                : "bg-[var(--bg-editor)] border-[var(--border-color)] text-[var(--text-muted)]"
+            }`}
+          >
+            {scripts.length}
+          </span>
+        ),
+      },
       { value: "templates" as const, label: "Templates" },
       { value: "stdlib" as const, label: "Stdlib API" },
     ],
-    [scripts.length],
+    [scripts.length, activeTab],
   );
 
   const folderFilterOptions = useMemo(
@@ -282,6 +296,35 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
     if (next?.trim() && next.trim() !== folder.name) {
       await renameFolder(folder.id, next.trim());
     }
+  };
+
+  const handleDeleteFolder = async (folder: ScriptFolder) => {
+    const count = scripts.filter((s) => s.folderId === folder.id).length;
+    if (count === 0) {
+      const confirmed = await dialog.confirm({
+        title: "Delete Folder",
+        message: `Delete empty folder "${folder.name}"?`,
+        confirmText: "Delete",
+        variant: "danger",
+      });
+      if (!confirmed) return;
+      await deleteFolder(folder.id, "ungroup");
+      return;
+    }
+
+    const res = await dialog.confirm({
+      title: "Delete Folder",
+      message: `Delete folder "${folder.name}"? By default, the ${count} script${count > 1 ? "s" : ""} inside will be moved to Ungrouped.`,
+      confirmText: "Delete Folder",
+      cancelText: "Cancel",
+      variant: "danger",
+      checkbox: {
+        label: `Also delete all ${count} script${count > 1 ? "s" : ""} inside`,
+        defaultChecked: false,
+      },
+    });
+    if (!res.confirmed) return;
+    await deleteFolder(folder.id, res.checked ? "delete-scripts" : "ungroup");
   };
 
   const handleDeleteScript = async (script: UserScript) => {
@@ -625,13 +668,82 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                 />
               </div>
 
-              <SettingSelect
-                label=""
-                value={templateCategory}
-                options={templateCategories}
-                onChange={setTemplateCategory}
-                align="right"
-              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <SettingSelect
+                  label=""
+                  value={templateCategory}
+                  options={templateCategories}
+                  onChange={setTemplateCategory}
+                  align="right"
+                />
+                <DropdownMenu
+                  align="right"
+                  alignGutter={false}
+                  trigger={
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-sm bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer whitespace-nowrap"
+                      title="Add all templates in a category into a folder"
+                    >
+                      <FolderPlus className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
+                      <span>Add Folder</span>
+                    </button>
+                  }
+                >
+                  {templateCategories
+                    .filter((cat) => cat.value !== "all")
+                    .map((cat) => {
+                      const items = BUILTIN_TEMPLATES_V2.filter(
+                        (entry) => entry.category === cat.value,
+                      );
+                      return (
+                        <DropdownMenu.Item
+                          key={cat.value}
+                          label={`${cat.label} (${items.length})`}
+                          icon={cat.icon}
+                          onSelect={async () => {
+                            const folderMap = Object.fromEntries(
+                              items.map((e) => [e.template.id, e.category]),
+                            );
+                            await addTemplates(
+                              items.map((e) => e.template),
+                              "keep-template-group",
+                              folderMap,
+                            );
+                            showScriptNotification({
+                              variant: "success",
+                              message: `Added ${items.length} templates to "${cat.label}".`,
+                            });
+                          }}
+                        />
+                      );
+                    })}
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item
+                    label={`All Categories (${BUILTIN_TEMPLATES_V2.length})`}
+                    icon={
+                      <FolderPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    }
+                    onSelect={async () => {
+                      const folderMap = Object.fromEntries(
+                        BUILTIN_TEMPLATES_V2.map((e) => [
+                          e.template.id,
+                          e.category,
+                        ]),
+                      );
+                      await addTemplates(
+                        BUILTIN_TEMPLATES_V2.map((e) => e.template),
+                        "keep-template-group",
+                        folderMap,
+                      );
+                      showScriptNotification({
+                        variant: "success",
+                        message: `Added all ${BUILTIN_TEMPLATES_V2.length} templates into category folders.`,
+                      });
+                    }}
+                  />
+                </DropdownMenu>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 pr-1">
@@ -901,9 +1013,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                               toggleFolderCollapse(entry.folder.id)
                             }
                             onRename={(f) => void handleRenameFolder(f)}
-                            onDelete={(f, mode) =>
-                              void deleteFolder(f.id, mode)
-                            }
+                            onDelete={(f) => void handleDeleteFolder(f)}
                             onDropScript={(e, fid) =>
                               void handleDropOnFolder(e, fid)
                             }

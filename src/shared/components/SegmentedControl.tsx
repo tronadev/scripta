@@ -4,6 +4,7 @@ export interface SegmentedControlOption<T extends string | number = string> {
   value: T;
   label: string;
   icon?: React.ReactNode;
+  badge?: React.ReactNode;
   disabled?: boolean;
 }
 
@@ -111,6 +112,11 @@ export function SegmentedControl<T extends string | number = string>({
               </span>
             )}
             {!iconOnly && <span className="whitespace-nowrap">{opt.label}</span>}
+            {!iconOnly && opt.badge !== undefined && (
+              <span className="inline-flex items-center justify-center shrink-0">
+                {opt.badge}
+              </span>
+            )}
           </button>
         );
       })}

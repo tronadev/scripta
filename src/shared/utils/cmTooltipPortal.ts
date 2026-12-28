@@ -1,3 +1,5 @@
+import { Z_INDEX } from "../../core/constants/zIndex";
+
 const PORTAL_ID = "cm-tooltip-portal";
 
 /**
@@ -13,6 +15,7 @@ export function getCodeMirrorTooltipPortal(): HTMLElement {
   if (!portal) {
     portal = document.createElement("div");
     portal.id = PORTAL_ID;
+    portal.style.zIndex = String(Z_INDEX.DROPDOWN_PORTAL);
     document.body.appendChild(portal);
   }
   return portal;

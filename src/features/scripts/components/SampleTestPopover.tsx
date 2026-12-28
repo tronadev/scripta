@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, FlaskConical } from "lucide-react";
 import type { ScriptSampleTest } from "../types/script.types";
+import { Z_INDEX } from "../../../core/constants/zIndex";
 
 export interface SampleTestPopoverProps {
   sampleTest: ScriptSampleTest;
@@ -183,7 +184,7 @@ export const SampleTestPopover: React.FC<SampleTestPopoverProps> = ({
               left: coords.left,
               width: "20rem",
               maxWidth: "calc(100vw - 1rem)",
-              zIndex: 9999,
+              zIndex: Z_INDEX.DROPDOWN_PORTAL,
             }}
             className="flex flex-col gap-2 p-2.5 rounded-md border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-xl text-[var(--text-main)]"
           >

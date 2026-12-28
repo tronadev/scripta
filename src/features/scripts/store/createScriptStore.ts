@@ -55,6 +55,9 @@ export interface ScriptStoreV2State {
     folderId: string,
     mode: "ungroup" | "delete-scripts",
   ) => Promise<void>;
+  reorderTopLevel: (
+    entries: Array<{ kind: "folder" | "script"; id: string }>,
+  ) => Promise<void>;
 
   // Templates
   addTemplates: (
@@ -418,7 +421,7 @@ export function createScriptStore(repository: IScriptRepository) {
       await repository.saveScriptsBatch(movedScripts);
       await repository.deleteFolder(folderId);
 
-      set((state) => {
+        set((state) => {
         const movedIds = new Set(movedScripts.map((s) => s.id));
         const nextCollapsed = { ...state.collapsedFolderIds };
         delete nextCollapsed[folderId];
@@ -430,6 +433,60 @@ export function createScriptStore(repository: IScriptRepository) {
           collapsedFolderIds: nextCollapsed,
         };
       });
+    },
+
+    reorderTopLevel: async (entries) => {
+      const state = get();
+      const folderMap = new Map(state.folders.map((f) => [f.id, f]));
+      const scriptMap = new Map(state.scripts.map((s) => [s.id, s]));
+      const now = Date.now();
+
+      const updatedFolders: ScriptFolder[] = [];
+      const updatedUngrouped: UserScript[] = [];
+
+      entries.forEach((entry, idx) => {
+        if (entry.kind === "folder") {
+          const f = folderMap.get(entry.id);
+          if (f) {
+            folderMap.delete(entry.id);
+            updatedFolders.push({ ...f, order: idx, updatedAt: now });
+          }
+        } else {
+          const s = scriptMap.get(entry.id);
+          if (s) {
+            scriptMap.delete(entry.id);
+            updatedUngrouped.push({
+              ...s,
+              folderId: null,
+              order: idx,
+              updatedAt: now,
+            });
+          }
+        }
+      });
+
+      // Keep any remaining folders / scripts untouched at the end
+      let nextOrder = entries.length;
+      for (const f of sortByOrder(Array.from(folderMap.values()))) {
+        updatedFolders.push({ ...f, order: nextOrder++ });
+      }
+      const remainingScripts = Array.from(scriptMap.values());
+      const nextScripts = sortByOrder([
+        ...updatedUngrouped,
+        ...remainingScripts,
+      ]);
+
+      set({
+        folders: sortByOrder(updatedFolders),
+        scripts: nextScripts,
+      });
+
+      if (updatedFolders.length > 0) {
+        await repository.saveFoldersBatch(updatedFolders);
+      }
+      if (updatedUngrouped.length > 0) {
+        await repository.saveScriptsBatch(updatedUngrouped);
+      }
     },
 
     addTemplates: async (templates, folderTarget, templateFolderNames) => {

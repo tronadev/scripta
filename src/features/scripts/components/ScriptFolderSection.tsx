@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Folder,
   FolderOpen,
+  GripVertical,
   Pencil,
   Trash2,
 } from "lucide-react";
@@ -12,10 +13,17 @@ export interface ScriptFolderSectionProps {
   folder: ScriptFolder;
   count: number;
   isCollapsed: boolean;
+  isDragging?: boolean;
+  isDropTarget?: boolean;
   onToggle: () => void;
   onRename: (folder: ScriptFolder) => void;
   onDelete: (folder: ScriptFolder, mode: "ungroup" | "delete-scripts") => void;
   onDropScript?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragStart?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragOver?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragLeave?: () => void;
+  onFolderDrop?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragEnd?: () => void;
   children: React.ReactNode;
 }
 
@@ -23,10 +31,17 @@ export const ScriptFolderSection: React.FC<ScriptFolderSectionProps> = ({
   folder,
   count,
   isCollapsed,
+  isDragging = false,
+  isDropTarget = false,
   onToggle,
   onRename,
   onDelete,
   onDropScript,
+  onFolderDragStart,
+  onFolderDragOver,
+  onFolderDragLeave,
+  onFolderDrop,
+  onFolderDragEnd,
   children,
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
@@ -41,40 +56,76 @@ export const ScriptFolderSection: React.FC<ScriptFolderSectionProps> = ({
       }}
       onDragLeave={() => setIsDragOver(false)}
       onDrop={(e) => {
+        if (onFolderDrop && e.dataTransfer.types.includes("application/x-scripta-folder")) {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(false);
+          onFolderDrop(e, folder.id);
+          return;
+        }
         if (!onDropScript) return;
         e.preventDefault();
         setIsDragOver(false);
         onDropScript(e, folder.id);
       }}
-      className={`flex flex-col gap-1.5 rounded-sm transition-colors ${
-        isDragOver
-          ? "ring-1 ring-[var(--accent)] bg-[var(--accent)]/5 p-1 -m-1"
-          : ""
+      className={`flex flex-col rounded-md border overflow-hidden transition-colors bg-[var(--bg-editor)] ${
+        isDragging ? "opacity-40" : "opacity-100"
+      } ${
+        isDropTarget || isDragOver
+          ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
+          : "border-[var(--border-color)]"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--border-subtle)] select-none">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group"
-        >
-          <ChevronRight
-            className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-150 shrink-0 ${
-              isCollapsed ? "rotate-0" : "rotate-90"
-            }`}
-          />
-          {isCollapsed ? (
-            <Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)] shrink-0" />
-          ) : (
-            <FolderOpen className="w-3.5 h-3.5 text-[var(--accent-yellow)] shrink-0" />
+      <div
+        draggable={Boolean(onFolderDragStart)}
+        onDragStart={(e) => {
+          onFolderDragStart?.(e, folder.id);
+        }}
+        onDragOver={(e) => {
+          if (onFolderDragOver && e.dataTransfer.types.includes("application/x-scripta-folder")) {
+            e.preventDefault();
+            e.stopPropagation();
+            onFolderDragOver(e, folder.id);
+          }
+        }}
+        onDragLeave={() => onFolderDragLeave?.()}
+        onDragEnd={() => onFolderDragEnd?.()}
+        className={`flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-toolbar)] select-none ${
+          isCollapsed ? "" : "border-b border-[var(--border-subtle)]"
+        }`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          {onFolderDragStart && (
+            <span
+              title="Drag to reorder folder"
+              className="text-[var(--text-subtle)] hover:text-[var(--text-muted)] cursor-grab active:cursor-grabbing shrink-0"
+            >
+              <GripVertical className="w-3.5 h-3.5" />
+            </span>
           )}
-          <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)] group-hover:text-[var(--text-main)] truncate">
-            {folder.name}
-          </span>
-          <span className="text-[0.625rem] text-[var(--text-subtle)] shrink-0">
-            ({count})
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={onToggle}
+            className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group"
+          >
+            <ChevronRight
+              className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-150 shrink-0 ${
+                isCollapsed ? "rotate-0" : "rotate-90"
+              }`}
+            />
+            {isCollapsed ? (
+              <Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)] shrink-0" />
+            ) : (
+              <FolderOpen className="w-3.5 h-3.5 text-[var(--accent-yellow)] shrink-0" />
+            )}
+            <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)] group-hover:text-[var(--text-main)] truncate">
+              {folder.name}
+            </span>
+            <span className="text-[0.625rem] text-[var(--text-subtle)] shrink-0">
+              ({count})
+            </span>
+          </button>
+        </div>
 
         <div className="flex items-center gap-1 shrink-0">
           {confirmingDelete ? (
@@ -140,11 +191,11 @@ export const ScriptFolderSection: React.FC<ScriptFolderSectionProps> = ({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col divide-y divide-[var(--border-subtle)]">
           {count > 0 ? (
             children
           ) : (
-            <div className="px-3 py-2 rounded-sm border border-dashed border-[var(--border-subtle)] text-[0.6875rem] text-[var(--text-subtle)] text-center">
+            <div className="px-3 py-3 text-[0.6875rem] text-[var(--text-subtle)] text-center">
               Empty folder — drag a script here or move via menu.
             </div>
           )}

@@ -136,6 +136,28 @@ describe("createScriptStore (v2)", () => {
     ).toBeNull();
   });
 
+  it("interleaves folders and standalone scripts via reorderTopLevel", async () => {
+    const { repo } = createMockRepository();
+    const store = createScriptStore(repo);
+    await store.getState().init();
+
+    const f1 = await store.getState().createFolder("Alpha");
+    const f2 = await store.getState().createFolder("Beta");
+    const standalone = store.getState().scripts[0];
+
+    await store.getState().reorderTopLevel([
+      { kind: "folder", id: f2.id },
+      { kind: "script", id: standalone.id },
+      { kind: "folder", id: f1.id },
+    ]);
+
+    expect(store.getState().folders.find((f) => f.id === f2.id)?.order).toBe(0);
+    expect(
+      store.getState().scripts.find((s) => s.id === standalone.id)?.order,
+    ).toBe(1);
+    expect(store.getState().folders.find((f) => f.id === f1.id)?.order).toBe(2);
+  });
+
   it("exports and imports v2 bundles with conflict strategy", async () => {
     const { repo } = createMockRepository();
     const store = createScriptStore(repo);

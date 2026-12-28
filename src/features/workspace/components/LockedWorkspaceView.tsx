@@ -135,17 +135,27 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
             <span className="text-[var(--text-muted)]">Zero-Knowledge AES-256</span>
           )}
 
-          {otherWorkspaces.length > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                void workspaceCoordinator.switchWorkspace(otherWorkspaces[0].id)
-              }
-              className="text-[var(--text-muted)] hover:text-[var(--text-main)] hover:underline cursor-pointer"
-            >
-              Switch to {otherWorkspaces[0].name}
-            </button>
-          )}
+          {otherWorkspaces.length > 0 && (() => {
+            const target = otherWorkspaces[0];
+            const sameName = target.name === workspace.name;
+            const targetTabs = target.vault
+              ? (target.tabCount ?? target.tabs.length)
+              : target.tabs.length;
+            const label = sameName
+              ? `Switch to ${target.name} (${targetTabs} ${targetTabs === 1 ? "tab" : "tabs"})`
+              : `Switch to ${target.name}`;
+            return (
+              <button
+                type="button"
+                onClick={() =>
+                  void workspaceCoordinator.switchWorkspace(target.id)
+                }
+                className="text-[var(--text-muted)] hover:text-[var(--text-main)] hover:underline cursor-pointer"
+              >
+                {label}
+              </button>
+            );
+          })()}
         </div>
       </div>
     </div>

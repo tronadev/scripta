@@ -14,6 +14,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { useEditorStore } from "../../../features/tabs/store";
+import { useIsWorkspaceLocked } from "../../../features/workspace/hooks/useWorkspaceVault";
 import { useWorkspaceStore } from "../../../features/workspace/store/workspaceStore";
 import { useUiStore } from "../../store/uiStore";
 import { workspaceCoordinator } from "../../coordinators/workspaceCoordinator";
@@ -57,6 +58,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   );
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
   const otherWorkspaces = workspaces.filter((w) => w.id !== activeWorkspaceId);
 
   return (
@@ -68,11 +70,13 @@ export const FileMenu: React.FC<FileMenuProps> = ({
       <DropdownMenu.Item
         label="New"
         commandId="file.new"
+        disabled={isWorkspaceLocked}
         onSelect={() => createTab()}
       />
       <DropdownMenu.Item
         label="Open..."
         commandId="file.open"
+        disabled={isWorkspaceLocked}
         onSelect={() => void openFileAction()}
       />
       <DropdownMenu.Sub

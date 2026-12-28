@@ -252,8 +252,8 @@ export const App: React.FC = () => {
       {/* 2. Main Toolbar */}
       {settings.showToolbar && <Toolbar />}
 
-      {/* 3. Horizontal Tab Bar */}
-      {settings.showTabBar && (
+      {/* 3. Horizontal Tab Bar (hidden while Encrypted Workspace is locked) */}
+      {settings.showTabBar && !isActiveWorkspaceLocked && (
         <div
           className={
             settings.tabBarPosition === "top" ? "block" : "block md:hidden"
@@ -268,11 +268,13 @@ export const App: React.FC = () => {
 
       {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
-        {settings.showTabBar && settings.tabBarPosition === "left" && (
-          <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
-            <TabBar orientation="vertical" />
-          </div>
-        )}
+        {settings.showTabBar &&
+          !isActiveWorkspaceLocked &&
+          settings.tabBarPosition === "left" && (
+            <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
+              <TabBar orientation="vertical" />
+            </div>
+          )}
 
         <main className="flex-1 overflow-hidden relative">
           {isActiveWorkspaceLocked && activeWorkspace ? (
@@ -417,7 +419,7 @@ export const App: React.FC = () => {
             )}
           </Suspense>
 
-          {isDragOver && (
+          {isDragOver && !isActiveWorkspaceLocked && (
             <FileDropOverlay
               activeFileName={activeTab?.name}
               dragTargetZone={dragTargetZone}
@@ -427,7 +429,9 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {settings.showTabBar && settings.tabBarPosition === "right" && (
+        {settings.showTabBar &&
+          !isActiveWorkspaceLocked &&
+          settings.tabBarPosition === "right" && (
           <div className="hidden md:block w-60 border-l border-[var(--border-color)] h-full shrink-0">
             <TabBar orientation="vertical" />
           </div>

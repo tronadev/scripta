@@ -19,7 +19,11 @@ import {
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { usePreviewSessionStore } from "../../preview/store/previewSessionStore";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
-import { createInitialTab, debouncedSaveSession } from "./sessionHelpers";
+import {
+  canMutateTabs,
+  createInitialTab,
+  debouncedSaveSession,
+} from "./sessionHelpers";
 import type { EditorSliceCreator, TabsSlice } from "./types";
 
 function pruneEmptyTabGroups(
@@ -40,6 +44,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
   activeCursorPos: { line: 1, col: 1, selectedChars: 0 },
 
   createTab: (name, content = "", lang) => {
+    if (!canMutateTabs()) return;
     const { tabs } = get();
     const tabCount = tabs.length + 1;
     const tabName = name || `new ${tabCount}`;

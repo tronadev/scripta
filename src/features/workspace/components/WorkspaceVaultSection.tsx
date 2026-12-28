@@ -40,6 +40,9 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const [mode, setMode] = useState<VaultActionMode>("idle");
+  const [verifyMode, setVerifyMode] = useState<"password" | "recovery">(
+    "password",
+  );
   const [currentSecret, setCurrentSecret] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -52,8 +55,11 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const hasRecoveryKey = Boolean(workspace.vault?.recoveryWrappedDek);
+
   const resetForm = () => {
     setMode("idle");
+    setVerifyMode("password");
     setCurrentSecret("");
     setNewPassword("");
     setConfirmPassword("");
@@ -97,7 +103,11 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
     e.preventDefault();
     setErrorMsg(null);
     if (!currentSecret.trim()) {
-      setErrorMsg("Enter your current Master Password.");
+      setErrorMsg(
+        verifyMode === "recovery"
+          ? "Enter your Recovery Key."
+          : "Enter your current Master Password.",
+      );
       return;
     }
     if (newPassword.length < 6) {
@@ -113,8 +123,9 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
     try {
       await workspaceCoordinator.changeWorkspacePassword(
         workspace.id,
-        currentSecret,
+        currentSecret.trim(),
         newPassword,
+        verifyMode,
       );
       resetForm();
       setSuccessMsg("Master Password updated successfully.");
@@ -131,7 +142,11 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
     e.preventDefault();
     setErrorMsg(null);
     if (!currentSecret.trim()) {
-      setErrorMsg("Enter your Master Password to confirm.");
+      setErrorMsg(
+        verifyMode === "recovery"
+          ? "Enter your Recovery Key to confirm."
+          : "Enter your Master Password to confirm.",
+      );
       return;
     }
 
@@ -139,7 +154,8 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
     try {
       await workspaceCoordinator.disableWorkspaceEncryption(
         workspace.id,
-        currentSecret,
+        currentSecret.trim(),
+        verifyMode,
       );
       resetForm();
       setRecoveryKey(null);
@@ -360,11 +376,17 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
         {mode === "change" && (
           <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
             <input
-              type="password"
-              placeholder="Current Master Password"
+              type={verifyMode === "recovery" ? "text" : "password"}
+              placeholder={
+                verifyMode === "recovery"
+                  ? "Recovery Key (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)"
+                  : "Current Master Password"
+              }
               value={currentSecret}
               onChange={(e) => setCurrentSecret(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+              className={`w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] ${
+                verifyMode === "recovery" ? "font-mono" : ""
+              }`}
               required
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -385,22 +407,43 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
                 required
               />
             </div>
-            <div className="flex justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="px-2.5 py-1 text-xs rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isBusy}
-                className="flex items-center gap-1 px-3 py-1 text-xs rounded bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
-              >
-                {isBusy && <RefreshCw className="w-3 h-3 animate-spin" />}
-                Update Password
-              </button>
+            <div className="flex items-center justify-between gap-1.5">
+              {hasRecoveryKey ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerifyMode((prev) =>
+                      prev === "password" ? "recovery" : "password",
+                    );
+                    setCurrentSecret("");
+                    setErrorMsg(null);
+                  }}
+                  className="text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer"
+                >
+                  {verifyMode === "password"
+                    ? "Use Recovery Key instead"
+                    : "Use Master Password instead"}
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="px-2.5 py-1 text-xs rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBusy}
+                  className="flex items-center gap-1 px-3 py-1 text-xs rounded bg-[var(--accent)] text-[var(--text-on-accent)] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  {isBusy && <RefreshCw className="w-3 h-3 animate-spin" />}
+                  Update Password
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -408,34 +451,61 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
         {mode === "disable" && (
           <form onSubmit={(e) => void handleDisable(e)} className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
             <input
-              type="password"
-              placeholder="Enter Master Password to disable encryption"
+              type={verifyMode === "recovery" ? "text" : "password"}
+              placeholder={
+                verifyMode === "recovery"
+                  ? "Enter Recovery Key to disable encryption"
+                  : "Enter Master Password to disable encryption"
+              }
               value={currentSecret}
               onChange={(e) => setCurrentSecret(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+              className={`w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] ${
+                verifyMode === "recovery" ? "font-mono" : ""
+              }`}
               required
             />
-            <div className="flex justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="px-2.5 py-1 text-xs rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isBusy}
-                style={{
-                  backgroundColor: "var(--status-danger-bg)",
-                  borderColor: "var(--status-danger-border)",
-                  color: "var(--status-danger-text)",
-                }}
-                className="flex items-center gap-1 px-3 py-1 text-xs rounded border font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
-              >
-                {isBusy && <RefreshCw className="w-3 h-3 animate-spin" />}
-                Disable Encryption
-              </button>
+            <div className="flex items-center justify-between gap-1.5">
+              {hasRecoveryKey ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerifyMode((prev) =>
+                      prev === "password" ? "recovery" : "password",
+                    );
+                    setCurrentSecret("");
+                    setErrorMsg(null);
+                  }}
+                  className="text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer"
+                >
+                  {verifyMode === "password"
+                    ? "Use Recovery Key instead"
+                    : "Use Master Password instead"}
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="px-2.5 py-1 text-xs rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBusy}
+                  style={{
+                    backgroundColor: "var(--status-danger-bg)",
+                    borderColor: "var(--status-danger-border)",
+                    color: "var(--status-danger-text)",
+                  }}
+                  className="flex items-center gap-1 px-3 py-1 text-xs rounded border font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  {isBusy && <RefreshCw className="w-3 h-3 animate-spin" />}
+                  Disable Encryption
+                </button>
+              </div>
             </div>
           </form>
         )}

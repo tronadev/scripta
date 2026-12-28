@@ -24,8 +24,29 @@ export function createInitialTab(name = "welcome.md"): FileTab {
 
 type SessionPersistListener = () => void;
 type SessionPersistGuard = () => boolean;
+type TabMutationGuard = () => boolean;
 const sessionPersistListeners = new Set<SessionPersistListener>();
 let sessionPersistGuard: SessionPersistGuard | null = null;
+let tabMutationGuard: TabMutationGuard | null = null;
+
+/**
+ * Registers a guard that blocks creating or opening tabs while the active
+ * workspace is a locked Encrypted Workspace.
+ */
+export function registerTabMutationGuard(
+  guard: TabMutationGuard | null,
+): () => void {
+  tabMutationGuard = guard;
+  return () => {
+    if (tabMutationGuard === guard) {
+      tabMutationGuard = null;
+    }
+  };
+}
+
+export function canMutateTabs(): boolean {
+  return tabMutationGuard ? tabMutationGuard() : true;
+}
 
 /**
  * Registers a listener invoked after debounced session persistence completes.

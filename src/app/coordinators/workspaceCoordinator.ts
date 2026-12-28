@@ -12,6 +12,7 @@ import {
   clearPlaintextSession,
   registerSessionPersistGuard,
   registerSessionPersistListener,
+  registerTabMutationGuard,
 } from "../../features/tabs/slices/sessionHelpers";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { workspaceKeyring } from "../../features/workspace/security/workspaceKeyring";
@@ -72,6 +73,7 @@ function isWorkspaceEncrypted(ws: WorkspaceSession | undefined): boolean {
 
 let unsubscribeSessionSync: (() => void) | null = null;
 let unsubscribeSessionGuard: (() => void) | null = null;
+let unsubscribeTabMutationGuard: (() => void) | null = null;
 
 /**
  * Application-layer coordinator orchestrating cross-store workflows between
@@ -109,6 +111,13 @@ export const workspaceCoordinator = {
       });
     }
 
+    if (!unsubscribeTabMutationGuard) {
+      unsubscribeTabMutationGuard = registerTabMutationGuard(() => {
+        const activeId = useWorkspaceStore.getState().activeWorkspaceId;
+        return !workspaceCoordinator.isWorkspaceLocked(activeId);
+      });
+    }
+
     if (!unsubscribeSessionSync) {
       unsubscribeSessionSync = registerSessionPersistListener(() => {
         void workspaceCoordinator.persistActiveSnapshotFromEditor();
@@ -121,6 +130,8 @@ export const workspaceCoordinator = {
     unsubscribeSessionSync = null;
     unsubscribeSessionGuard?.();
     unsubscribeSessionGuard = null;
+    unsubscribeTabMutationGuard?.();
+    unsubscribeTabMutationGuard = null;
     workspaceKeyring.dispose();
   },
 

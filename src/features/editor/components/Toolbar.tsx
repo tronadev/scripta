@@ -35,6 +35,7 @@ import {
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { WorkspaceMenuItems } from "../../workspace/components/WorkspaceMenuItems";
 import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/WorkspaceFolderSyncMenuItems";
 import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
@@ -136,6 +137,7 @@ export const Toolbar: React.FC = () => {
 
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
 
   const detected = activeTab?.content
     ? detectLanguageFromContent(activeTab.content)
@@ -170,16 +172,26 @@ export const Toolbar: React.FC = () => {
       <div className="flex items-center gap-0.5">
         <button
           onClick={() => createTab()}
-          className="toolbar-btn"
-          title="New File (Alt+N)"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:opacity-40 disabled:cursor-not-allowed"
+          title={
+            isWorkspaceLocked
+              ? "Unlock workspace to create tabs"
+              : "New File (Alt+N)"
+          }
         >
           <FilePlus className="w-4 h-4 text-[var(--accent)]" />
         </button>
 
         <button
           onClick={() => openFileAction()}
-          className="toolbar-btn"
-          title="Open File (Alt+O)"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:opacity-40 disabled:cursor-not-allowed"
+          title={
+            isWorkspaceLocked
+              ? "Unlock workspace to open files"
+              : "Open File (Alt+O)"
+          }
         >
           <FolderOpen className="w-4 h-4 text-[var(--accent-yellow)]" />
         </button>

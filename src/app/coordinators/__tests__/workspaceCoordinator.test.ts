@@ -114,9 +114,11 @@ describe("workspaceCoordinator", () => {
     expect(encryptedWs.tabs).toEqual([]);
     expect(encryptedWs.tabCount).toBe(2);
 
-    // Lock clears editor tabs completely
+    // Lock clears editor tabs completely and blocks creating new tabs
     await workspaceCoordinator.lockWorkspace(wsId);
     expect(workspaceCoordinator.isWorkspaceLocked(wsId)).toBe(true);
+    expect(useEditorStore.getState().tabs).toHaveLength(0);
+    useEditorStore.getState().createTab("blocked.md", "nope");
     expect(useEditorStore.getState().tabs).toHaveLength(0);
 
     // Unlock via recovery key restores exact tabs

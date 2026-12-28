@@ -20,6 +20,7 @@ import {
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import {
+  canMutateTabs,
   debouncedSaveSession,
   readFileAsDataURLHelper,
 } from "./sessionHelpers";
@@ -37,6 +38,7 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
   closedFilesStack: [],
 
   openFileAction: async () => {
+    if (!canMutateTabs()) return;
     const openedTab = await openLocalFile();
     if (!openedTab) return;
 

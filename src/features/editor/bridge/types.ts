@@ -24,6 +24,8 @@ export interface IEditorBridge {
   getContent(): string;
   getSelection(): string;
   insertText(text: string): void;
+  replaceSelection(text: string): boolean;
+  replaceContent(text: string): void;
   goToLine(lineNum: number, col?: number): void;
   goToOffset(offset: number): void;
   getCursorSnapshot(): EditorCursorSnapshot;

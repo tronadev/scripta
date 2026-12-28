@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import type { PreviewAdapterProps } from './types';
 import { Play, Trash2 } from 'lucide-react';
 import { getPyodide } from '../services/pyodideService';
-import { executeConsoleCodeInWorker } from '../../scripts/engine/scriptRunner';
+import { executeConsoleCodeInWorker } from '../../../core/sandbox';
 
 export const ConsoleAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderActions }) => {
   const [logs, setLogs] = useState<string[]>([

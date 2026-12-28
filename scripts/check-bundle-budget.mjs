@@ -84,7 +84,11 @@ if (fs.existsSync(ASSETS_DIR)) {
   }
 }
 
-// 4. Security check: no main-thread new Function / AsyncFunction outside scriptWorker.ts
+// 4. Security check: no main-thread new Function / AsyncFunction outside sandbox workers
+const ALLOWED_WORKER_FILES = new Set([
+  "src/core/sandbox/consoleWorker.ts",
+  "src/features/scripts/engine/scriptWorker.ts",
+]);
 const evalHits = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -94,7 +98,7 @@ function walk(dir) {
       walk(full);
     } else if (/\.(?:ts|tsx)$/.test(entry.name)) {
       const rel = path.relative(ROOT, full).replace(/\\/g, "/");
-      if (rel === "src/features/scripts/engine/scriptWorker.ts") continue;
+      if (ALLOWED_WORKER_FILES.has(rel)) continue;
       const content = fs.readFileSync(full, "utf8");
       if (/\bnew\s+Function\s*\(|\bAsyncFunction\b/.test(content)) {
         evalHits.push(rel);

@@ -32,6 +32,25 @@ export function createCodeMirrorBridge(
       view.focus();
     },
 
+    replaceSelection(text: string) {
+      const { from, to } = view.state.selection.main;
+      if (from === to) return false;
+      view.dispatch({
+        changes: { from, to, insert: text },
+        selection: { anchor: from, head: from + text.length },
+        scrollIntoView: true,
+      });
+      view.focus();
+      return true;
+    },
+
+    replaceContent(text: string) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+      });
+      view.focus();
+    },
+
     goToLine(lineNum: number, col = 1) {
       const doc = view.state.doc;
       const targetLineNum = Math.max(1, Math.min(lineNum, doc.lines));

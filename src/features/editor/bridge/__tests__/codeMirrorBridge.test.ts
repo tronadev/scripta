@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { history, undo } from "@codemirror/commands";
 import { createCodeMirrorBridge } from "../codeMirrorBridge";
 
 describe("createCodeMirrorBridge", () => {
@@ -10,7 +11,7 @@ describe("createCodeMirrorBridge", () => {
     const parent = document.createElement("div");
     document.body.appendChild(parent);
     const view = new EditorView({
-      state: EditorState.create({ doc }),
+      state: EditorState.create({ doc, extensions: [history()] }),
       parent,
     });
     views.push(view);
@@ -58,5 +59,32 @@ describe("createCodeMirrorBridge", () => {
     expect(bridge.getSelection()).toBe("world");
     bridge.insertText("Scripta");
     expect(bridge.getContent()).toBe("hello Scripta");
+  });
+
+  it("replaces active selection with undo support and returns false when empty", () => {
+    const view = mountView("hello world");
+    const bridge = createCodeMirrorBridge("primary", view);
+
+    expect(bridge.replaceSelection("nope")).toBe(false);
+    expect(bridge.getContent()).toBe("hello world");
+
+    view.dispatch({ selection: { anchor: 6, head: 11 } });
+    expect(bridge.replaceSelection("Scripta!")).toBe(true);
+    expect(bridge.getContent()).toBe("hello Scripta!");
+    expect(bridge.getSelection()).toBe("Scripta!");
+
+    undo(view);
+    expect(bridge.getContent()).toBe("hello world");
+  });
+
+  it("replaces entire document content in an undoable transaction", () => {
+    const view = mountView("original content");
+    const bridge = createCodeMirrorBridge("primary", view);
+
+    bridge.replaceContent("updated content");
+    expect(bridge.getContent()).toBe("updated content");
+
+    undo(view);
+    expect(bridge.getContent()).toBe("original content");
   });
 });

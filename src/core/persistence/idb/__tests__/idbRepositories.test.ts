@@ -24,6 +24,7 @@ import { idbScriptRepository } from "../scriptRepository";
 import { idbRecentFilesRepository } from "../recentFilesRepository";
 import { idbCloudAuthRepository } from "../cloudAuthRepository";
 import { idbFolderHandleRepository } from "../folderHandleRepository";
+import { idbLocalSnapshotRepository } from "../localSnapshotRepository";
 import { isDeviceEncryptedRecord } from "../../../utils/cryptoUtils";
 
 function createSampleTab(overrides: Partial<FileTab> = {}): FileTab {
@@ -311,5 +312,28 @@ describe("IndexedDB Repositories (TextEditorDB v7 integration)", () => {
         configurable: true,
       });
     }
+  });
+
+  it("saves, lists, prunes (max 5), and deletes local workspace snapshots", async () => {
+    const baseWs = createSampleWorkspace({ id: "ws-snap", name: "Snap WS" });
+    for (let i = 0; i < 7; i++) {
+      await idbLocalSnapshotRepository.saveSnapshot(
+        "ws-snap",
+        "pre-restore",
+        { ...baseWs, updatedAt: 1000 + i },
+        5,
+      );
+      await new Promise((r) => setTimeout(r, 2));
+    }
+
+    const list = await idbLocalSnapshotRepository.listSnapshots("ws-snap");
+    expect(list).toHaveLength(5);
+    expect(list[0].createdAt).toBeGreaterThanOrEqual(list[4].createdAt);
+
+    await idbLocalSnapshotRepository.deleteSnapshot(list[0].id);
+    expect(await idbLocalSnapshotRepository.listSnapshots("ws-snap")).toHaveLength(4);
+
+    await idbLocalSnapshotRepository.deleteByWorkspace("ws-snap");
+    expect(await idbLocalSnapshotRepository.listSnapshots("ws-snap")).toEqual([]);
   });
 });

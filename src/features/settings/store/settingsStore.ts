@@ -45,6 +45,10 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   jsonTheme: "default",
   previewPerfPreset: "balanced",
   autocompleteMode: "smart",
+  cloudAutoSyncEnabled: false,
+  cloudAutoSyncIntervalSec: 60,
+  cloudAutoSyncProviderId: null,
+  vaultAutoLockMinutes: 15,
 };
 
 /**

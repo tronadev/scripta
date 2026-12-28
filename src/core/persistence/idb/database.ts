@@ -1,7 +1,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 
 export const DB_NAME = "TextEditorDB";
-export const DB_VERSION = 8;
+export const DB_VERSION = 9;
 
 export const STORES = {
   SESSION: "tabs_session",
@@ -14,6 +14,7 @@ export const STORES = {
   CLOUD_AUTH: "cloud_auth",
   DEVICE_KEYS: "device_keys",
   FOLDER_HANDLES: "folder-handles",
+  LOCAL_SNAPSHOTS: "local_snapshots",
 } as const;
 
 const DEVICE_AUTH_KEY_ID = "auth_storage_key";
@@ -54,6 +55,14 @@ export function getDB(): Promise<IDBPDatabase> {
         }
         if (!db.objectStoreNames.contains(STORES.FOLDER_HANDLES)) {
           db.createObjectStore(STORES.FOLDER_HANDLES);
+        }
+        if (!db.objectStoreNames.contains(STORES.LOCAL_SNAPSHOTS)) {
+          const snapshotStore = db.createObjectStore(STORES.LOCAL_SNAPSHOTS, {
+            keyPath: "id",
+          });
+          snapshotStore.createIndex("byWorkspaceId", "workspaceId", {
+            unique: false,
+          });
         }
       },
     });

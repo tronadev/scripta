@@ -119,6 +119,14 @@ export interface EditorSettings {
   jsonTheme?: JsonTheme;
   previewPerfPreset?: PreviewPerformancePreset;
   autocompleteMode?: AutocompleteMode;
+  /** Periodic cloud auto-sync (defaults to off until user enables) */
+  cloudAutoSyncEnabled?: boolean;
+  /** Auto-sync interval in seconds (30 / 60 / 120 / 300), default 60 */
+  cloudAutoSyncIntervalSec?: number;
+  /** Target provider ID used for periodic auto-sync */
+  cloudAutoSyncProviderId?: string | null;
+  /** Default idle auto-lock minutes for Encrypted Workspaces (0 = never), default 15 */
+  vaultAutoLockMinutes?: number;
 }
 
 export interface RecentFileEntry {

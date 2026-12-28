@@ -13,6 +13,36 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
   loadActiveWorkspaceId: vi.fn().mockResolvedValue(null),
 }));
 
+vi.mock("../../../../core/persistence", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../../core/persistence")>();
+  return {
+    ...actual,
+    localSnapshotRepository: {
+      saveSnapshot: vi.fn().mockResolvedValue({
+        id: "snap-1",
+        workspaceId: "local-id",
+        workspaceName: "Shared Name",
+        reason: "pre-restore",
+        createdAt: Date.now(),
+        tabCount: 1,
+        isEncrypted: false,
+        snapshot: {
+          id: "local-id",
+          name: "Shared Name",
+          createdAt: 1,
+          updatedAt: 1,
+          activeTabId: null,
+          tabs: [],
+        },
+      }),
+      listSnapshots: vi.fn().mockResolvedValue([]),
+      deleteSnapshot: vi.fn().mockResolvedValue(undefined),
+      deleteByWorkspace: vi.fn().mockResolvedValue(undefined),
+    },
+  };
+});
+
 import { WorkspaceSyncService } from "../workspaceSyncService";
 import type { CloudStorageAdapter, StorageItem } from "../../types/storage.types";
 import type { WorkspaceSession } from "../../../../core/types/workspace.types";
@@ -20,7 +50,7 @@ import { useWorkspaceStore } from "../../../workspace/store/workspaceStore";
 import { workspaceCoordinator } from "../../../../app/coordinators/workspaceCoordinator";
 
 class InMemoryCloudAdapter implements CloudStorageAdapter {
-  readonly providerId = "github" as const;
+  readonly providerId = "github";
   readonly name = "InMemory";
   files = new Map<string, string>();
 
@@ -39,7 +69,11 @@ class InMemoryCloudAdapter implements CloudStorageAdapter {
   }
   async writeFile(path: string, content: string) {
     this.files.set(path, content);
-    return { rev: `rev-${content.length}`, updatedAt: Date.now(), size: content.length };
+    return {
+      rev: `rev-${content.length}`,
+      updatedAt: Date.now(),
+      size: content.length,
+    };
   }
   async deleteFile(path: string): Promise<void> {
     this.files.delete(path);
@@ -50,6 +84,7 @@ class InMemoryCloudAdapter implements CloudStorageAdapter {
       .filter(([path]) => path.startsWith(prefix))
       .map(([path, content]) => ({
         id: path,
+        rev: `rev-${content.length}`,
         name: path.slice(prefix.length),
         path,
         type: "file" as const,
@@ -64,6 +99,7 @@ function createWorkspace(overrides: Partial<WorkspaceSession> = {}): WorkspaceSe
     name: "My Project",
     createdAt: 1700000000000,
     updatedAt: 1700000000000,
+    localRevision: 1,
     activeTabId: "tab-1",
     tabs: [
       {
@@ -81,7 +117,7 @@ function createWorkspace(overrides: Partial<WorkspaceSession> = {}): WorkspaceSe
   };
 }
 
-describe("WorkspaceSyncService", () => {
+describe("WorkspaceSyncService (Facade)", () => {
   let service: WorkspaceSyncService;
   let adapter: InMemoryCloudAdapter;
 
@@ -96,127 +132,29 @@ describe("WorkspaceSyncService", () => {
     });
   });
 
-  it("uploads plaintext workspace, strips fileHandle, and cleans up old remote versions", async () => {
-    const ws = createWorkspace({
-      tabs: [
-        {
-          id: "tab-1",
-          name: "a.md",
-          content: "hello",
-          savedContent: "hello",
-          language: "markdown",
-          isModified: false,
-          encoding: "UTF-8",
-          lineEnding: "LF",
-          fileHandle: {} as FileSystemFileHandle,
-        },
-      ],
-    });
-
-    const firstPath = await service.uploadWorkspace(
-      adapter,
-      ws,
-      { isEncrypted: false },
-      1700000001000,
-    );
-    expect(firstPath).toBe(
-      `workspaces/My_Project__1tabs__1700000001000__${ws.id}.json`,
-    );
-
-    const saved = JSON.parse(await adapter.readFile(firstPath)) as WorkspaceSession;
-    expect(saved.tabs[0].fileHandle).toBeUndefined();
-
-    const secondPath = await service.uploadWorkspace(
-      adapter,
-      { ...ws, name: "Renamed Project" },
-      { isEncrypted: false },
-      1700000002000,
-    );
-    expect(adapter.files.has(firstPath)).toBe(false);
-    expect(adapter.files.has(secondPath)).toBe(true);
-  });
-
-  it("requires password when encrypting and round-trips encrypted workspace", async () => {
+  it("uploads canonical v2 envelope, updates per-provider syncMeta, and lists cleanly", async () => {
     const ws = createWorkspace();
+    useWorkspaceStore.setState({ workspaces: [ws] });
 
-    await expect(
-      service.uploadWorkspace(adapter, ws, { isEncrypted: true, password: "   " }),
-    ).rejects.toThrow("Master Password");
-
-    const path = await service.uploadWorkspace(
-      adapter,
-      ws,
-      { isEncrypted: true, password: "strong-password" },
-      1700000005000,
-    );
-    expect(path.endsWith(".enc")).toBe(true);
-
-    await expect(service.restoreWorkspace(adapter, path)).rejects.toThrow(
-      "encrypted",
-    );
-
-    const applySpy = vi
-      .spyOn(workspaceCoordinator, "applyWorkspaceSession")
-      .mockResolvedValue(ws);
-
-    const restored = await service.restoreWorkspace(
-      adapter,
-      path,
-      "strong-password",
-    );
-    expect(restored).toEqual(ws);
-    expect(applySpy).toHaveBeenCalledWith(
-      expect.objectContaining({ id: ws.id, name: ws.name }),
-      false,
-    );
-  });
-
-  it("lists and parses metadata across all legacy and current filename formats", async () => {
-    const uuid = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
-    adapter.files.set(
-      `workspaces/Alpha_Doc__3tabs__1710000000000__${uuid}.json`,
-      "{}",
-    );
-    adapter.files.set("workspaces/Beta__2tabs__id-beta.enc", "{}");
-    adapter.files.set("workspaces/Gamma__id-gamma.json", "{}");
-    adapter.files.set(`workspaces/Legacy_Ws_${uuid}.json`, "{}");
-    adapter.files.set("workspaces/ignored.txt", "skip me");
+    const res = await service.uploadWorkspace(adapter, ws);
+    expect(res.remotePath).toBe(`workspaces/${ws.id}.scripta.json`);
 
     const list = await service.listRemoteWorkspaces(adapter);
-    expect(list).toHaveLength(4);
-
-    const alpha = list.find((i) => i.name === "Alpha Doc");
-    expect(alpha).toMatchObject({
-      workspaceId: uuid,
-      tabCount: 3,
-      updatedAt: 1710000000000,
-      isEncrypted: false,
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      name: "My Project",
+      workspaceId: ws.id,
+      schemaVersion: 2,
+      tabCount: 1,
     });
 
-    const beta = list.find((i) => i.name === "Beta");
-    expect(beta).toMatchObject({
-      workspaceId: "id-beta",
-      tabCount: 2,
-      isEncrypted: true,
-    });
-
-    expect(list.find((i) => i.name === "Gamma")?.workspaceId).toBe("id-gamma");
-    expect(list.find((i) => i.name === "Legacy Ws")?.workspaceId).toBe(uuid);
+    const updatedWs = useWorkspaceStore.getState().workspaces[0];
+    expect(updatedWs.syncMetaByProvider?.github?.baseRemoteRev).toBe(
+      res.remoteRev,
+    );
   });
 
-  it("handles corrupted JSON and invalid workspace payloads on restore", async () => {
-    adapter.files.set("workspaces/bad.json", "{broken");
-    await expect(
-      service.restoreWorkspace(adapter, "workspaces/bad.json"),
-    ).rejects.toThrow("Invalid or corrupted");
-
-    adapter.files.set("workspaces/invalid.json", JSON.stringify({ foo: "bar" }));
-    await expect(
-      service.restoreWorkspace(adapter, "workspaces/invalid.json"),
-    ).rejects.toThrow("valid Scripta Workspace");
-  });
-
-  it("delegates conflicts to injected resolver for cancel, copy, and overwrite", async () => {
+  it("delegates conflicts to injected resolver and saves local snapshot before overwrite", async () => {
     const localWs = createWorkspace({ id: "local-id", name: "Shared Name" });
     const remoteWs = createWorkspace({ id: "remote-id", name: "shared name" });
     useWorkspaceStore.setState({ workspaces: [localWs] });
@@ -226,35 +164,25 @@ describe("WorkspaceSyncService", () => {
       .spyOn(workspaceCoordinator, "applyWorkspaceSession")
       .mockResolvedValue(remoteWs);
 
-    // Cancel
     const cancelled = await service.restoreWorkspace(
       adapter,
       "workspaces/remote.json",
-      undefined,
-      async () => "cancel",
+      { resolveConflict: async () => "cancel" },
     );
     expect(cancelled).toBeNull();
     expect(applySpy).not.toHaveBeenCalled();
 
-    // Copy
-    await service.restoreWorkspace(
-      adapter,
-      "workspaces/remote.json",
-      undefined,
-      async () => "copy",
-    );
+    await service.restoreWorkspace(adapter, "workspaces/remote.json", {
+      resolveConflict: async () => "copy",
+    });
     expect(applySpy).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "remote-id" }),
-      true,
+      expect.objectContaining({ name: "shared name (Cloud Copy)" }),
+      false,
     );
 
-    // Overwrite keeps existing local ID
-    await service.restoreWorkspace(
-      adapter,
-      "workspaces/remote.json",
-      undefined,
-      async () => "overwrite",
-    );
+    await service.restoreWorkspace(adapter, "workspaces/remote.json", {
+      resolveConflict: async () => "overwrite",
+    });
     expect(applySpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: "local-id" }),
       false,

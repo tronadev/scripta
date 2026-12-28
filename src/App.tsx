@@ -10,6 +10,7 @@ import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
 import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
+import { autoSyncScheduler } from "./features/storage/engine/autoSyncScheduler";
 import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "./features/workspace/hooks/useWorkspaceVault";
@@ -195,6 +196,7 @@ export const App: React.FC = () => {
       await initScriptStore();
       await workspaceCoordinator.init();
       await initCloudStatus();
+      autoSyncScheduler.start();
 
       // Automated update check based on interval settings
       if (shouldPerformAutoCheck()) {
@@ -206,6 +208,7 @@ export const App: React.FC = () => {
     };
     void initApp();
     return () => {
+      autoSyncScheduler.dispose();
       cleanupSystemTheme();
     };
   }, [initStore, initScriptStore, initCloudStatus]);

@@ -1,22 +1,30 @@
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
-import {
-  encryptData,
-  decryptData,
-  isEncryptedPayload,
-  type EncryptedPayload,
-} from "../../../core/utils/cryptoUtils";
-import type { CloudStorageAdapter, StorageItem } from "../types/storage.types";
-import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
-import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
-import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
+import { localSnapshotRepository } from "../../../core/persistence";
 import { formatDateTime } from "../../../core/utils/dateUtils";
+import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
+import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { workspaceKeyring } from "../../workspace/security/workspaceKeyring";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
+import {
+  isCloudStorageError,
+  type CloudStorageAdapter,
+} from "../types/storage.types";
+import { useSyncRuntimeStore } from "../store/syncRuntimeStore";
+import {
+  workspaceSyncEngine,
+  type ConflictResolution,
+  type SyncedWorkspaceFileInfo,
+  type WorkspaceConflictResolver,
+} from "../engine/workspaceSyncEngine";
+import { SyncBroadcastBus, withWorkspaceSyncLock } from "../engine/syncConcurrency";
 
-export type ConflictResolution = "cancel" | "overwrite" | "copy";
+export type {
+  ConflictResolution,
+  SyncedWorkspaceFileInfo,
+  WorkspaceConflictResolver,
+};
 
-export type WorkspaceConflictResolver = (
-  existingWs: WorkspaceSession,
-  incomingWs: WorkspaceSession,
-) => Promise<ConflictResolution>;
+const syncBus = new SyncBroadcastBus();
 
 const defaultConflictResolver: WorkspaceConflictResolver = async (
   existingWs,
@@ -27,8 +35,10 @@ const defaultConflictResolver: WorkspaceConflictResolver = async (
     ? formatDateTime(existingWs.lastSyncedAt)
     : "Never";
   const remoteUpdated = formatDateTime(workspaceData.updatedAt);
-  const remoteTabsCount = workspaceData.tabs.length;
-  const localTabsCount = existingWs.tabs.length;
+  const remoteTabsCount = workspaceData.tabCount ?? workspaceData.tabs.length;
+  const localTabsCount = existingWs.vault
+    ? (existingWs.tabCount ?? existingWs.tabs.length)
+    : existingWs.tabs.length;
 
   const compareMessage = [
     `A workspace "${existingWs.name}" already exists locally on this machine.`,
@@ -45,7 +55,7 @@ const defaultConflictResolver: WorkspaceConflictResolver = async (
     `   - Tabs: ${remoteTabsCount} ${remoteTabsCount === 1 ? "tab" : "tabs"}`,
     `   - Last modified: ${remoteUpdated}`,
     "",
-    "Restoring will overwrite your current local version unless you choose to create a new copy.",
+    "Restoring will save a local safety snapshot before overwriting unless you choose to create a new copy.",
   ].join("\n");
 
   const confirmResult = (await dialog.confirm({
@@ -66,302 +76,255 @@ const defaultConflictResolver: WorkspaceConflictResolver = async (
   return confirmResult.checked ? "copy" : "overwrite";
 };
 
-export interface SyncedWorkspaceFileInfo {
-  name: string; // Clean display name (e.g. "Default 1")
-  fileName: string; // Raw file name (e.g. "Default_1__4tabs__a6a1eb1a.enc")
-  workspaceId: string;
-  tabCount?: number;
-  path: string;
-  isEncrypted: boolean;
-  size?: number;
-  updatedAt?: number;
-}
-
-const WORKSPACE_FOLDER = "workspaces";
-
 /**
- * Service orchestrating Workspace packaging, encryption, upload, listing, and restoration.
+ * Thin application facade connecting the pure `WorkspaceSyncEngine` with
+ * Scripta's stores, Vault keyring, local safety snapshots, and global dialogs.
  */
 export class WorkspaceSyncService {
-  /**
-   * Generates standard file name for workspace.
-   * Format: "workspaces/{Title}__{tabCount}tabs__{updatedAt}__{workspaceId}.{json|enc}"
-   * This embeds tabCount AND updatedAt timestamp directly into the filename so remote listing
-   * can display tab count and last modified date instantly on all providers (GitHub, Dropbox, etc.)
-   * without needing extra HTTP requests, commits queries, or decrypting file contents!
-   */
-  private getWorkspaceFilePath(
-    workspace: WorkspaceSession,
-    isEncrypted: boolean,
-    timestamp: number = Date.now(),
-  ): string {
-    const sanitizedName = workspace.name
-      .trim()
-      .replace(/[^a-zA-Z0-9_\-\s]/g, "")
-      .replace(/\s+/g, "_");
-    const ext = isEncrypted ? "enc" : "json";
-    const tabCount = workspace.tabs.length;
-    return `${WORKSPACE_FOLDER}/${sanitizedName || "workspace"}__${tabCount}tabs__${timestamp}__${workspace.id}.${ext}`;
-  }
-
-  /**
-   * Parses display title, tabCount, updatedAt, and workspaceId from remote file name.
-   */
-  private parseFileInfo(fileName: string): {
-    displayName: string;
-    workspaceId: string;
-    tabCount?: number;
-    updatedAt?: number;
-  } {
-    const withoutExt = fileName.replace(/\.(json|enc)$/i, "");
-
-    // Pattern: {Title}__{N}tabs__{Timestamp}__{ID}
-    const parts = withoutExt.split("__");
-    if (parts.length >= 4) {
-      const titlePart = parts.slice(0, parts.length - 3).join("__");
-      const tabPart = parts[parts.length - 3];
-      const timePart = parts[parts.length - 2];
-      const idPart = parts[parts.length - 1];
-
-      const tabMatch = tabPart.match(/^(\d+)tabs$/i);
-      const tabCount = tabMatch ? parseInt(tabMatch[1], 10) : undefined;
-      const parsedTime = parseInt(timePart, 10);
-      const updatedAt =
-        !isNaN(parsedTime) && parsedTime > 1000000000000
-          ? parsedTime
-          : undefined;
-
-      return {
-        displayName: titlePart.replace(/_/g, " "),
-        workspaceId: idPart,
-        tabCount,
-        updatedAt,
-      };
-    }
-
-    // Previous format: {Title}__{N}tabs__{ID}
-    if (parts.length === 3) {
-      const titlePart = parts[0];
-      const tabPart = parts[1];
-      const idPart = parts[2];
-      const tabMatch = tabPart.match(/^(\d+)tabs$/i);
-      const tabCount = tabMatch ? parseInt(tabMatch[1], 10) : undefined;
-
-      return {
-        displayName: titlePart.replace(/_/g, " "),
-        workspaceId: idPart,
-        tabCount,
-      };
-    }
-
-    if (parts.length === 2) {
-      // Legacy format without tabs: {Title}__{ID}
-      return {
-        displayName: parts[0].replace(/_/g, " "),
-        workspaceId: parts[1],
-      };
-    }
-
-    // Fallback for older format with single underscore before UUID
-    const uuidRegex =
-      /([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
-    const match = withoutExt.match(uuidRegex);
-    if (match) {
-      const id = match[1];
-      const title = withoutExt.replace(`_${id}`, "").replace(/_/g, " ");
-      return { displayName: title || "Workspace", workspaceId: id };
-    }
-    return { displayName: withoutExt, workspaceId: withoutExt };
-  }
-
-  /**
-   * Uploads/Syncs a workspace to the selected cloud adapter.
-   * Automatically replaces any previous files belonging to this workspaceId.
-   */
   async uploadWorkspace(
     adapter: CloudStorageAdapter,
     workspace: WorkspaceSession,
-    options: { isEncrypted: boolean; password?: string },
+    options: { forceOverwrite?: boolean; forceUpload?: boolean } = {},
     timestamp: number = Date.now(),
-  ): Promise<string> {
-    // 1. Sanitize workspace tabs for storage (exclude non-serializable FileSystemHandle)
-    const sanitizedTabs = workspace.tabs.map((tab) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { fileHandle, ...rest } = tab;
-      return rest;
+  ) {
+    const lockOutcome = await withWorkspaceSyncLock(workspace.id, async () => {
+      // Always flush editor state if syncing the active workspace
+      if (useWorkspaceStore.getState().activeWorkspaceId === workspace.id) {
+        await workspaceCoordinator.saveCurrentWorkspaceState();
+      }
+
+      const freshWs =
+        useWorkspaceStore
+          .getState()
+          .workspaces.find((w) => w.id === workspace.id) ?? workspace;
+
+      const dek = freshWs.vault
+        ? workspaceKeyring.getKey(freshWs.id)
+        : undefined;
+      const content =
+        freshWs.vault && dek
+          ? await workspaceCoordinator.getDecryptedContent(freshWs.id)
+          : undefined;
+
+      useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+        phase: "syncing",
+        providerId: adapter.providerId,
+      });
+
+      try {
+        const result = await workspaceSyncEngine.uploadWorkspace(
+          adapter,
+          freshWs,
+          {
+            content,
+            dek,
+            forceOverwrite: options.forceOverwrite,
+            forceUpload: options.forceUpload,
+          },
+          timestamp,
+        );
+
+        await useWorkspaceStore
+          .getState()
+          .updateWorkspaceSyncMeta(freshWs.id, adapter.providerId, {
+            remotePath: result.remotePath,
+            baseRemoteRev: result.remoteRev,
+            lastSyncedAt: result.syncedAt,
+            lastSyncedRevision: result.revisionAtStart,
+            lastSyncedHash: result.contentHash,
+            status: "synced",
+          });
+
+        useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+          phase: "synced",
+          providerId: adapter.providerId,
+          lastSyncedAt: result.syncedAt,
+        });
+
+        syncBus.post({
+          type: "SYNC_COMPLETED",
+          workspaceId: freshWs.id,
+          providerId: adapter.providerId,
+          remoteRev: result.remoteRev,
+          syncedAt: result.syncedAt,
+          revision: result.revisionAtStart,
+        });
+
+        return result;
+      } catch (err) {
+        if (isCloudStorageError(err) && err.code === "CONFLICT") {
+          await useWorkspaceStore
+            .getState()
+            .updateWorkspaceSyncMeta(freshWs.id, adapter.providerId, {
+              status: "conflict",
+              lastError: err.message,
+            });
+          useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+            phase: "conflict",
+            providerId: adapter.providerId,
+            lastError: err.message,
+          });
+        } else {
+          useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+            phase: "error",
+            providerId: adapter.providerId,
+            lastError: err instanceof Error ? err.message : String(err),
+          });
+        }
+        throw err;
+      }
     });
 
-    const payloadObject: WorkspaceSession = {
-      ...workspace,
-      tabs: sanitizedTabs,
-      updatedAt: timestamp,
-    };
-
-    const rawJson = JSON.stringify(payloadObject, null, 2);
-    let finalContent = rawJson;
-
-    if (options.isEncrypted) {
-      if (!options.password || !options.password.trim()) {
-        throw new Error(
-          "A Master Password is required to encrypt this workspace.",
-        );
-      }
-      const encryptedPayload = await encryptData(rawJson, options.password);
-      finalContent = JSON.stringify(encryptedPayload, null, 2);
+    if (!lockOutcome.executed || !lockOutcome.result) {
+      throw new Error("This workspace is currently syncing in another tab.");
     }
 
-    const targetPath = this.getWorkspaceFilePath(
-      workspace,
-      options.isEncrypted,
-      timestamp,
-    );
-
-    // 2. Scan and remove any existing remote files with the same workspace.id (e.g. if renamed, timestamp updated, or mode changed)
-    try {
-      const existingFiles = await adapter.listFiles(WORKSPACE_FOLDER);
-      for (const item of existingFiles) {
-        if (
-          item.type === "file" &&
-          item.name.includes(workspace.id) &&
-          item.path !== targetPath
-        ) {
-          await adapter.deleteFile(item.path).catch(() => {});
-        }
-      }
-    } catch {
-      // Best-effort cleanup
-    }
-
-    // 3. Write new file
-    await adapter.writeFile(targetPath, finalContent);
-    return targetPath;
+    return lockOutcome.result;
   }
 
-  /**
-   * Lists all workspace files available in the cloud storage, deduplicated by workspace ID.
-   */
   async listRemoteWorkspaces(
     adapter: CloudStorageAdapter,
   ): Promise<SyncedWorkspaceFileInfo[]> {
-    const items: StorageItem[] = await adapter.listFiles(WORKSPACE_FOLDER);
-
-    return items
-      .filter(
-        (item) =>
-          item.type === "file" &&
-          (item.name.endsWith(".json") || item.name.endsWith(".enc")),
-      )
-      .map((item) => {
-        const {
-          displayName,
-          workspaceId,
-          tabCount,
-          updatedAt: filenameTimestamp,
-        } = this.parseFileInfo(item.name);
-        return {
-          name: displayName,
-          fileName: item.name,
-          workspaceId,
-          tabCount,
-          path: item.path,
-          isEncrypted: item.name.endsWith(".enc"),
-          size: item.size,
-          updatedAt: filenameTimestamp || item.updatedAt,
-        };
-      });
+    return workspaceSyncEngine.listRemoteWorkspaces(adapter);
   }
 
-  /**
-   * Downloads, decrypts (if needed), and restores a workspace into workspaceStore.
-   */
   async restoreWorkspace(
     adapter: CloudStorageAdapter,
     filePath: string,
-    password?: string,
-    resolveConflict: WorkspaceConflictResolver = defaultConflictResolver,
+    options: {
+      password?: string;
+      recoveryKey?: string;
+      resolveConflict?: WorkspaceConflictResolver;
+    } = {},
   ): Promise<WorkspaceSession | null> {
-    const rawContent = await adapter.readFile(filePath);
-
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(rawContent);
-    } catch {
-      throw new Error("Invalid or corrupted workspace file format.");
-    }
-
-    let workspaceData: WorkspaceSession;
-
-    // If file is encrypted (either .enc file or contains EncryptedPayload structure)
-    if (isEncryptedPayload(parsedJson)) {
-      if (!password) {
-        throw new Error(
-          "This workspace is encrypted. Please provide the Master Password.",
-        );
-      }
-      const decryptedString = await decryptData(
-        parsedJson as EncryptedPayload,
-        password,
-      );
-      workspaceData = JSON.parse(decryptedString) as WorkspaceSession;
-    } else {
-      workspaceData = parsedJson as WorkspaceSession;
-    }
-
-    if (
-      !workspaceData.id ||
-      !workspaceData.name ||
-      !Array.isArray(workspaceData.tabs)
-    ) {
-      throw new Error(
-        "The file does not contain a valid Scripta Workspace structure.",
-      );
-    }
-
-    // Check if workspace already exists locally by ID or by identical Name
     const store = useWorkspaceStore.getState();
+
+    // Pre-match existing workspace so conflict resolver can compare cleanly
+    const result = await workspaceSyncEngine.restoreWorkspace(adapter, filePath, {
+      password: options.password,
+      recoveryKey: options.recoveryKey,
+      resolveConflict: options.resolveConflict ?? defaultConflictResolver,
+      existingWorkspace: undefined,
+      saveLocalSnapshot: async (existingWs, reason) => {
+        await localSnapshotRepository.saveSnapshot(
+          existingWs.id,
+          reason,
+          existingWs,
+        );
+      },
+    });
+
+    if (result.status === "cancelled" || !result.workspace) {
+      return null;
+    }
+
+    const incoming = result.workspace;
     const existingWs = store.workspaces.find(
       (w) =>
-        w.id === workspaceData.id ||
-        w.name.trim().toLowerCase() === workspaceData.name.trim().toLowerCase(),
+        w.id === incoming.id ||
+        w.name.trim().toLowerCase() === incoming.name.trim().toLowerCase(),
     );
 
     if (existingWs) {
-      const resolution = await resolveConflict(existingWs, workspaceData);
-
+      const resolution = await (options.resolveConflict ?? defaultConflictResolver)(
+        existingWs,
+        incoming,
+      );
       if (resolution === "cancel") {
         return null;
       }
 
       if (resolution === "copy") {
-        return await workspaceCoordinator.applyWorkspaceSession(
-          workspaceData,
-          true,
-        );
+        const copyId = crypto.randomUUID();
+        if (result.dek && incoming.vault) {
+          workspaceKeyring.setKey(copyId, result.dek);
+        }
+        const copyWorkspace: WorkspaceSession = {
+          ...incoming,
+          id: copyId,
+          name: `${incoming.name} (Cloud Copy)`,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          localRevision: 1,
+          syncMetaByProvider: undefined,
+          lastSyncedAt: undefined,
+          lastSyncedProvider: undefined,
+          tabs: incoming.vault
+            ? []
+            : incoming.tabs.map((t) => ({ ...t, id: crypto.randomUUID() })),
+        };
+        if (!copyWorkspace.vault) {
+          copyWorkspace.activeTabId = copyWorkspace.tabs[0]?.id || null;
+          copyWorkspace.tabCount = copyWorkspace.tabs.length;
+        }
+        return workspaceCoordinator.applyWorkspaceSession(copyWorkspace, false);
       }
 
-      // Overwrite: Ensure we keep existing ID if it matched by name
+      // Overwrite: save local safety snapshot first!
+      await localSnapshotRepository.saveSnapshot(
+        existingWs.id,
+        "pre-restore",
+        existingWs,
+      );
+
       const sessionToApply: WorkspaceSession = {
-        ...workspaceData,
+        ...incoming,
         id: existingWs.id,
       };
-      return await workspaceCoordinator.applyWorkspaceSession(
+      if (result.dek) {
+        workspaceKeyring.setKey(sessionToApply.id, result.dek);
+      }
+      const applied = await workspaceCoordinator.applyWorkspaceSession(
         sessionToApply,
         false,
       );
+      useSyncRuntimeStore.getState().setStatus(applied.id, {
+        phase: "synced",
+        providerId: adapter.providerId,
+        lastSyncedAt: Date.now(),
+      });
+      syncBus.post({
+        type: "WORKSPACE_RESTORED",
+        workspaceId: applied.id,
+        providerId: adapter.providerId,
+      });
+      return applied;
     }
 
-    // New workspace (no local conflict)
-    return await workspaceCoordinator.applyWorkspaceSession(workspaceData, false);
+    if (result.dek) {
+      workspaceKeyring.setKey(incoming.id, result.dek);
+    }
+    const applied = await workspaceCoordinator.applyWorkspaceSession(
+      incoming,
+      false,
+    );
+    useSyncRuntimeStore.getState().setStatus(applied.id, {
+      phase: "synced",
+      providerId: adapter.providerId,
+      lastSyncedAt: Date.now(),
+    });
+    return applied;
   }
 
-  /**
-   * Delete a workspace file from cloud storage.
-   */
   async deleteRemoteWorkspace(
     adapter: CloudStorageAdapter,
     filePath: string,
+    workspaceId?: string,
   ): Promise<void> {
-    await adapter.deleteFile(filePath);
+    await workspaceSyncEngine.deleteRemoteWorkspace(
+      adapter,
+      filePath,
+      workspaceId,
+    );
+  }
+
+  async restoreLocalSnapshot(snapshotId: string, workspaceId: string) {
+    const snapshots = await localSnapshotRepository.listSnapshots(workspaceId);
+    const target = snapshots.find((s) => s.id === snapshotId);
+    if (!target) {
+      throw new Error("Local safety snapshot not found.");
+    }
+    return workspaceCoordinator.applyWorkspaceSession(target.snapshot, false);
   }
 }
 

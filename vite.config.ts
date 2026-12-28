@@ -189,6 +189,20 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/typescript@.*/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "ts-intellisense-cache",
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
             urlPattern: MERMAID_RUNTIME_REGEX,
             handler: "CacheFirst",
             options: {

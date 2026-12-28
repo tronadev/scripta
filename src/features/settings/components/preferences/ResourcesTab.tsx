@@ -12,9 +12,10 @@ import {
   clearResourceGroup,
   getStorageQuotaSummary,
   inspectResourceCaches,
-  preloadPyodideResource,
+  preloadResourceGroup,
   type ResourceGroupId,
   type ResourceGroupStats,
+  type ResourceProgress,
   type StorageQuotaSummary,
 } from "../../services/resourceStorageService";
 import { formatBytes } from "../../../../core/constants/previewLimits";
@@ -28,7 +29,9 @@ export const ResourcesTab: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [busyId, setBusyId] = useState<ResourceGroupId | "all" | null>(null);
-  const [preloadingPyodide, setPreloadingPyodide] = useState(false);
+  const [preloadingMap, setPreloadingMap] = useState<
+    Record<string, ResourceProgress | true>
+  >({});
   const [banner, setBanner] = useState<{
     variant: "success" | "error" | "info";
     message: string;
@@ -117,16 +120,17 @@ export const ResourcesTab: React.FC = () => {
     }
   };
 
-  const handlePreloadPyodide = async () => {
-    setPreloadingPyodide(true);
+  const handlePreloadGroup = async (item: ResourceGroupStats) => {
+    setPreloadingMap((prev) => ({ ...prev, [item.id]: true }));
     setBanner(null);
     try {
-      await preloadPyodideResource();
+      await preloadResourceGroup(item.id, (progress) => {
+        setPreloadingMap((prev) => ({ ...prev, [item.id]: progress }));
+      });
       await refreshStats();
       setBanner({
         variant: "success",
-        message:
-          "Python WASM (Pyodide) loaded and ready. In installed PWA builds, it is cached for offline execution.",
+        message: `${item.name} downloaded and cached for offline use.`,
       });
     } catch (err) {
       setBanner({
@@ -134,12 +138,18 @@ export const ResourcesTab: React.FC = () => {
         message:
           err instanceof Error
             ? err.message
-            : "Failed to download Python WASM runtime.",
+            : `Failed to download ${item.name}.`,
       });
     } finally {
-      setPreloadingPyodide(false);
+      setPreloadingMap((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
     }
   };
+
+  const isAnyPreloading = Object.keys(preloadingMap).length > 0;
 
   const hasAnyCached = resources.some((r) => r.status === "cached");
   const trackedCacheBytes = resources.reduce(
@@ -332,23 +342,41 @@ export const ResourcesTab: React.FC = () => {
                       <Trash2 className="w-3 h-3" />
                       <span>Clear</span>
                     </button>
-                  ) : item.id === "pyodide" ? (
-                    <button
-                      type="button"
-                      onClick={() => void handlePreloadPyodide()}
-                      disabled={preloadingPyodide || busyId !== null}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] transition-colors disabled:opacity-50 cursor-pointer"
-                      title="Download Python WASM runtime now for offline use"
-                    >
-                      {preloadingPyodide ? (
-                        <RefreshCw className="w-3 h-3 animate-spin text-[var(--accent)]" />
-                      ) : (
-                        <Download className="w-3 h-3 text-[var(--accent)]" />
-                      )}
-                      <span>
-                        {preloadingPyodide ? "Loading..." : "Preload"}
-                      </span>
-                    </button>
+                  ) : item.canPreload ? (
+                    (() => {
+                      const preloadState = preloadingMap[item.id];
+                      const isThisPreloading = preloadState !== undefined;
+                      const progressLabel =
+                        preloadState &&
+                        typeof preloadState === "object" &&
+                        preloadState.totalFiles > 0
+                          ? `${preloadState.loadedFiles}/${preloadState.totalFiles}`
+                          : null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => void handlePreloadGroup(item)}
+                          disabled={isAnyPreloading || busyId !== null}
+                          className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] transition-colors disabled:opacity-50 cursor-pointer"
+                          title={`Download ${item.name}${item.estimatedSizeLabel ? ` (${item.estimatedSizeLabel})` : ""} for offline use`}
+                        >
+                          {isThisPreloading ? (
+                            <RefreshCw className="w-3 h-3 animate-spin text-[var(--accent)]" />
+                          ) : (
+                            <Download className="w-3 h-3 text-[var(--accent)]" />
+                          )}
+                          <span>
+                            {isThisPreloading
+                              ? progressLabel
+                                ? `Loading ${progressLabel}...`
+                                : "Loading..."
+                              : item.estimatedSizeLabel
+                                ? `Preload (${item.estimatedSizeLabel})`
+                                : "Preload"}
+                          </span>
+                        </button>
+                      );
+                    })()
                   ) : (
                     <span className="text-[0.6875rem] text-[var(--text-muted)] italic px-1">
                       On-demand

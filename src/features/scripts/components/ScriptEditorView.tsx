@@ -7,6 +7,7 @@ import {
   Check,
   Code2,
   Copy,
+  ListPlus,
   Play,
   Plus,
   Save,
@@ -50,10 +51,11 @@ export interface ScriptEditorViewProps {
   onCancel: () => void;
 }
 
-type InspectorTab = "config" | "test" | "json";
+type InspectorTab = "config" | "inputs" | "test" | "json";
 
 const INSPECTOR_TABS = [
   { value: "config", label: "Config", icon: SlidersHorizontal },
+  { value: "inputs", label: "Inputs", icon: ListPlus },
   { value: "test", label: "Test Run", icon: Play },
   { value: "json", label: "JSON", icon: Braces },
 ] as const;
@@ -591,6 +593,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{label}</span>
+                  {value === "inputs" && inputs.length > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none rounded-sm border ${
+                        isSelected
+                          ? "bg-[var(--accent)]/15 border-[var(--accent)]/40 text-[var(--accent)]"
+                          : "bg-[var(--bg-editor)] border-[var(--border-color)] text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {inputs.length}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -709,124 +722,129 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                     />
                   </div>
                 </div>
-
-                {/* Input Parameters Builder */}
-                <div className="flex flex-col gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Inputs ({inputs.length})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleAddInput}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[0.6875rem] font-medium rounded-sm bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--accent)] cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Input</span>
-                    </button>
-                  </div>
-
-                  {inputs.length === 0 ? (
-                    <div className="text-[0.6875rem] text-[var(--text-subtle)] px-2.5 py-2 rounded-sm border border-dashed border-[var(--border-subtle)]">
-                      0 inputs — runs in 1 click directly from the menu.
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      {inputs.map((inp, idx) => (
-                        <div
-                          key={idx}
-                          className="flex flex-col gap-1.5 p-2 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)]"
-                        >
-                          <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
-                            <input
-                              type="text"
-                              value={inp.name}
-                              onChange={(e) =>
-                                handleUpdateInput(idx, { name: e.target.value })
-                              }
-                              placeholder="varName"
-                              aria-label={`Input ${idx + 1} variable name`}
-                              className="px-2 py-1 text-[0.6875rem] font-mono rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
-                            />
-                            <input
-                              type="text"
-                              value={inp.label}
-                              onChange={(e) =>
-                                handleUpdateInput(idx, {
-                                  label: e.target.value,
-                                })
-                              }
-                              placeholder="Display Label"
-                              aria-label={`Input ${idx + 1} label`}
-                              className="px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveInput(idx)}
-                              aria-label={`Remove input ${inp.name}`}
-                              className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2">
-                            <SettingSelect<ScriptInputType>
-                              label="Type"
-                              value={inp.type}
-                              options={INPUT_TYPE_OPTIONS}
-                              onChange={(nextType) =>
-                                handleUpdateInput(idx, { type: nextType })
-                              }
-                            />
-                            <label className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--text-muted)] cursor-pointer shrink-0">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(inp.required)}
-                                onChange={(e) =>
-                                  handleUpdateInput(idx, {
-                                    required: e.target.checked,
-                                  })
-                                }
-                                className="accent-[var(--accent)]"
-                              />
-                              <span>Req</span>
-                            </label>
-                          </div>
-
-                          {inp.type === "dropdown" && (
-                            <input
-                              type="text"
-                              value={
-                                rawDropdownOptions[idx] ??
-                                (inp.options ?? []).join(", ")
-                              }
-                              onChange={(e) => {
-                                const text = e.target.value;
-                                setRawDropdownOptions((prev) => ({
-                                  ...prev,
-                                  [idx]: text,
-                                }));
-                                handleUpdateInput(idx, {
-                                  options: text
-                                    .split(",")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
-                                });
-                              }}
-                              placeholder="Option A, Option B, Option C"
-                              className="w-full px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </div>
             )}
 
-            {/* Tab 2: Test Run (Dry-Run Side-by-Side) */}
+            {/* Tab 2: Inputs Builder */}
+            {inspectorTab === "inputs" && (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[0.6875rem] text-[var(--text-muted)]">
+                    Parameters passed to{" "}
+                    <code className="font-mono text-[var(--accent)]">
+                      inputs.*
+                    </code>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddInput}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem] font-medium rounded-sm bg-[var(--bg-editor)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--accent)] cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Input</span>
+                  </button>
+                </div>
+
+                {inputs.length === 0 ? (
+                  <div className="text-[0.6875rem] text-[var(--text-subtle)] px-3 py-4 rounded-sm border border-dashed border-[var(--border-subtle)] text-center">
+                    0 inputs — runs in 1 click directly from the menu.
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {inputs.map((inp, idx) => (
+                      <div
+                        key={idx}
+                        className="flex flex-col gap-1.5 p-2 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)]"
+                      >
+                        <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
+                          <input
+                            type="text"
+                            value={inp.name}
+                            onChange={(e) =>
+                              handleUpdateInput(idx, { name: e.target.value })
+                            }
+                            placeholder="varName"
+                            aria-label={`Input ${idx + 1} variable name`}
+                            className="px-2 py-1 text-[0.6875rem] font-mono rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
+                          />
+                          <input
+                            type="text"
+                            value={inp.label}
+                            onChange={(e) =>
+                              handleUpdateInput(idx, {
+                                label: e.target.value,
+                              })
+                            }
+                            placeholder="Display Label"
+                            aria-label={`Input ${idx + 1} label`}
+                            className="px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveInput(idx)}
+                            aria-label={`Remove input ${inp.name}`}
+                            className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <SettingSelect<ScriptInputType>
+                            label="Type"
+                            value={inp.type}
+                            options={INPUT_TYPE_OPTIONS}
+                            onChange={(nextType) =>
+                              handleUpdateInput(idx, { type: nextType })
+                            }
+                          />
+                          <label className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--text-muted)] cursor-pointer shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(inp.required)}
+                              onChange={(e) =>
+                                handleUpdateInput(idx, {
+                                  required: e.target.checked,
+                                })
+                              }
+                              className="accent-[var(--accent)]"
+                            />
+                            <span>Req</span>
+                          </label>
+                        </div>
+
+                        {inp.type === "dropdown" && (
+                          <input
+                            type="text"
+                            value={
+                              rawDropdownOptions[idx] ??
+                              (inp.options ?? []).join(", ")
+                            }
+                            onChange={(e) => {
+                              const text = e.target.value;
+                              setRawDropdownOptions((prev) => ({
+                                ...prev,
+                                [idx]: text,
+                              }));
+                              handleUpdateInput(idx, {
+                                options: text
+                                  .split(",")
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              });
+                            }}
+                            placeholder="Option A, Option B, Option C"
+                            className="w-full px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 3: Test Run (Dry-Run Side-by-Side) */}
             {inspectorTab === "test" && (
               <div className="flex flex-col gap-3 h-full">
                 <div className="flex items-center justify-between gap-2">

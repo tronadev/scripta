@@ -99,6 +99,9 @@ describe("ScriptManagerModal", () => {
       screen.getByRole("tab", { name: /Config/i }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("tab", { name: /Inputs/i }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("tab", { name: /Test Run/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /JSON/i })).toBeInTheDocument();

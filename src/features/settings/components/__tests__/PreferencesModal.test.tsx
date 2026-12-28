@@ -178,5 +178,11 @@ describe("PreferencesModal", () => {
 
     await user.click(screen.getAllByRole("radio", { name: "4" })[0]);
     expect(useSettingsStore.getState().settings.tabSize).toBe(4);
+
+    await user.click(screen.getAllByRole("radio", { name: "Manual" })[0]);
+    expect(useSettingsStore.getState().settings.autocompleteMode).toBe("manual");
+
+    await user.click(screen.getAllByRole("radio", { name: "Off" })[0]);
+    expect(useSettingsStore.getState().settings.autocompleteMode).toBe("off");
   });
 });

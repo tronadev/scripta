@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   tabIconTheme: "vibrant",
   jsonTheme: "default",
   previewPerfPreset: "balanced",
+  autocompleteMode: "smart",
 };
 
 /**

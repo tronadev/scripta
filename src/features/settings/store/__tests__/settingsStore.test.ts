@@ -75,4 +75,14 @@ describe("useSettingsStore", () => {
     applyUiScaleToDOM(85);
     expect(document.documentElement.style.fontSize).toBe("13.6px");
   });
+
+  it("defaults autocompleteMode to smart and persists updates", () => {
+    expect(useSettingsStore.getState().settings.autocompleteMode).toBe("smart");
+
+    useSettingsStore.getState().updateSettings({ autocompleteMode: "manual" });
+    expect(useSettingsStore.getState().settings.autocompleteMode).toBe("manual");
+
+    useSettingsStore.getState().updateSettings({ autocompleteMode: "off" });
+    expect(useSettingsStore.getState().settings.autocompleteMode).toBe("off");
+  });
 });

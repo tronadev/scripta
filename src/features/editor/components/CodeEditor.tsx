@@ -42,6 +42,7 @@ import {
   getBookmarkLineNumbers,
 } from "../services/bookmarkExtension";
 import { markdownHangingIndent } from "../services/markdownHangingIndent";
+import { buildEditorAutocompleteExtension } from "../services/editorCompletionSources";
 
 interface CodeEditorProps {
   tabId: string;
@@ -88,6 +89,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     lineNumbers: new Compartment(),
     whitespace: new Compartment(),
     editable: new Compartment(),
+    autocomplete: new Compartment(),
   }));
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -124,6 +126,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const lineWrapping = useSettingsStore((s) => s.settings.lineWrapping);
   const showLineNumbers = useSettingsStore((s) => s.settings.showLineNumbers);
   const showWhitespace = useSettingsStore((s) => s.settings.showWhitespace);
+  const autocompleteMode = useSettingsStore(
+    (s) => s.settings.autocompleteMode ?? "smart",
+  );
 
   const systemPrefersDark = useSyncExternalStore(
     subscribeSystemTheme,
@@ -234,6 +239,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             : [],
         ),
         compartments.editable.of(EditorView.editable.of(!isLocked)),
+        compartments.autocomplete.of(
+          buildEditorAutocompleteExtension(language, autocompleteMode),
+        ),
         searchMarksField,
         bookmarkStateField,
         updateListener,
@@ -394,6 +402,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       });
     }
   }, [compartments, showWhitespace]);
+
+  // Update autocompletion dynamically without recreating EditorView
+  useEffect(() => {
+    if (viewRef.current) {
+      viewRef.current.dispatch({
+        effects: compartments.autocomplete.reconfigure(
+          buildEditorAutocompleteExtension(language, autocompleteMode),
+        ),
+      });
+    }
+  }, [compartments, language, autocompleteMode]);
 
   return (
     <div

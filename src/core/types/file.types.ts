@@ -95,6 +95,8 @@ export type PreviewPerformancePreset =
   | "performance"
   | "unlimited";
 
+export type AutocompleteMode = "smart" | "manual" | "off";
+
 export interface EditorSettings {
   theme: ThemeMode;
   uiScale?: number; // Interface zoom percentage (85-150), default 100
@@ -116,6 +118,7 @@ export interface EditorSettings {
   tabIconTheme?: TabIconTheme;
   jsonTheme?: JsonTheme;
   previewPerfPreset?: PreviewPerformancePreset;
+  autocompleteMode?: AutocompleteMode;
 }
 
 export interface RecentFileEntry {

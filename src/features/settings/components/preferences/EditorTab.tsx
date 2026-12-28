@@ -1,4 +1,5 @@
 import React from "react";
+import type { AutocompleteMode } from "../../../../core/types/file.types";
 import { useSettingsStore } from "../../store/settingsStore";
 import { NumberStepper } from "../../../../shared/components/NumberStepper";
 import {
@@ -12,6 +13,13 @@ const tabSizeOptions: readonly SegmentedControlOption<number>[] = [
   { value: 4, label: "4" },
   { value: 8, label: "8" },
 ];
+
+const autocompleteModeOptions: readonly SegmentedControlOption<AutocompleteMode>[] =
+  [
+    { value: "smart", label: "Smart" },
+    { value: "manual", label: "Manual" },
+    { value: "off", label: "Off" },
+  ];
 
 export const EditorTab: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
@@ -73,6 +81,26 @@ export const EditorTab: React.FC = () => {
           checked={settings.autoSave ?? false}
           onChange={(autoSave: boolean) => updateSettings({ autoSave })}
         />
+
+        <div className="flex items-center justify-between gap-4 py-2.5 px-1 select-none group">
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-medium text-[var(--text-main)] group-hover:text-[var(--text-highlight)] transition-colors">
+              Autocomplete
+            </span>
+            <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
+              Auto-suggest in code languages; press Ctrl+Space in prose or Manual mode.
+            </span>
+          </div>
+
+          <SegmentedControl<AutocompleteMode>
+            ariaLabel="Autocomplete Mode"
+            options={autocompleteModeOptions}
+            value={settings.autocompleteMode ?? "smart"}
+            onChange={(autocompleteMode: AutocompleteMode) =>
+              updateSettings({ autocompleteMode })
+            }
+          />
+        </div>
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ export interface WorkspaceStoreState {
   ) => Promise<void>;
   markWorkspaceSynced: (
     workspaceId: string,
-    provider: "dropbox" | "github",
+    provider: string,
     timestamp?: number,
   ) => Promise<void>;
 }

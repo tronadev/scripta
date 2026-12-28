@@ -32,8 +32,13 @@ class InMemoryCloudAdapter implements CloudStorageAdapter {
     if (val === undefined) throw new Error(`File not found: ${path}`);
     return val;
   }
-  async writeFile(path: string, content: string): Promise<void> {
+  async readFileWithMeta(path: string) {
+    const content = await this.readFile(path);
+    return { content, rev: `rev-${content.length}` };
+  }
+  async writeFile(path: string, content: string) {
     this.files.set(path, content);
+    return { rev: `rev-${content.length}`, updatedAt: Date.now(), size: content.length };
   }
   async deleteFile(path: string): Promise<void> {
     this.files.delete(path);

@@ -56,9 +56,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   );
 
   // Store bindings
-  const isDropboxConnected = useCloudStorageStore((s) => s.isDropboxConnected);
-  const isGitHubConnected = useCloudStorageStore((s) => s.isGitHubConnected);
-  const githubAuth = useCloudStorageStore((s) => s.githubAuth);
+  const providersStatus = useCloudStorageStore((s) => s.providers);
+  const isDropboxConnected = Boolean(providersStatus.dropbox?.connected);
+  const isGitHubConnected = Boolean(providersStatus.github?.connected);
+  const githubAuth =
+    (providersStatus.github?.authData as
+      | import("../types/storage.types").GitHubAuthData
+      | null
+      | undefined) ?? null;
   const disconnectProvider = useCloudStorageStore((s) => s.disconnectProvider);
   const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
 

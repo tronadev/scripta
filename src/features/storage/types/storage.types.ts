@@ -1,16 +1,73 @@
 /**
- * Types and interfaces for Cloud Storage Adapters and Workspace synchronization.
+ * Types, typed errors, and plugin contracts for Cloud Storage Providers & Sync.
  */
 
-export type StorageProviderId = "dropbox" | "github";
+export type StorageProviderId = string;
+
+export type CloudStorageErrorCode =
+  | "AUTH_EXPIRED"
+  | "CONFLICT"
+  | "NOT_FOUND"
+  | "RATE_LIMIT"
+  | "NETWORK"
+  | "PAYLOAD_TOO_LARGE"
+  | "VAULT_LOCKED"
+  | "UNKNOWN";
+
+export class CloudStorageError extends Error {
+  readonly code: CloudStorageErrorCode;
+  readonly status?: number;
+  readonly retryAfterSec?: number;
+
+  constructor(
+    code: CloudStorageErrorCode,
+    message: string,
+    options?: { status?: number; retryAfterSec?: number; cause?: unknown },
+  ) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = "CloudStorageError";
+    this.code = code;
+    this.status = options?.status;
+    this.retryAfterSec = options?.retryAfterSec;
+  }
+}
+
+export function isCloudStorageError(err: unknown): err is CloudStorageError {
+  return err instanceof CloudStorageError;
+}
 
 export interface StorageItem {
   id: string;
   name: string;
   path: string;
   type: "file" | "folder";
+  /** Provider revision token (Dropbox `rev` or GitHub blob `sha`) */
+  rev?: string;
   size?: number;
   updatedAt?: number;
+}
+
+export interface ReadFileResult {
+  content: string;
+  rev?: string;
+  updatedAt?: number;
+}
+
+export interface WriteFileOptions {
+  /** Compare-And-Swap revision token. Throws CloudStorageError("CONFLICT") on mismatch. */
+  expectedRev?: string;
+  signal?: AbortSignal;
+}
+
+export interface WriteFileResult {
+  rev: string;
+  updatedAt: number;
+  size?: number;
+}
+
+export interface DeleteFileOptions {
+  expectedRev?: string;
+  signal?: AbortSignal;
 }
 
 export interface CloudStorageAdapter {
@@ -20,13 +77,44 @@ export interface CloudStorageAdapter {
   isAuthenticated(): Promise<boolean>;
   disconnect(): Promise<void>;
 
-  readFile(path: string): Promise<string>;
-  writeFile(path: string, content: string): Promise<void>;
-  deleteFile(path: string): Promise<void>;
-  listFiles(folderPath?: string): Promise<StorageItem[]>;
+  readFile(path: string, signal?: AbortSignal): Promise<string>;
+  readFileWithMeta(path: string, signal?: AbortSignal): Promise<ReadFileResult>;
+  writeFile(
+    path: string,
+    content: string,
+    options?: WriteFileOptions,
+  ): Promise<WriteFileResult>;
+  deleteFile(path: string, options?: DeleteFileOptions): Promise<void>;
+  listFiles(folderPath?: string, signal?: AbortSignal): Promise<StorageItem[]>;
 }
 
-export const CLOUD_PROVIDER_NAMES: Record<StorageProviderId, string> = {
+export interface CloudProviderCapabilities {
+  supportsOAuthCallback: boolean;
+  supportsCasWrite: boolean;
+  supportsVersionHistory: boolean;
+  maxFileSizeBytes?: number;
+}
+
+export interface ProviderConnectionSummary {
+  connected: boolean;
+  label?: string;
+  authData?: unknown;
+}
+
+export interface CloudProviderDescriptor {
+  readonly id: StorageProviderId;
+  readonly name: string;
+  readonly shortDescription: string;
+  readonly aboutDetails: string;
+  readonly capabilities: CloudProviderCapabilities;
+  readonly adapter: CloudStorageAdapter;
+  getConnectionSummary(): Promise<ProviderConnectionSummary>;
+  startOAuthFlow?(): Promise<void>;
+  canHandleOAuthCallback?(params: URLSearchParams): boolean;
+  handleOAuthCallback?(params: URLSearchParams): Promise<boolean>;
+}
+
+export const CLOUD_PROVIDER_NAMES: Record<string, string> = {
   dropbox: "Dropbox",
   github: "GitHub",
 };
@@ -44,13 +132,4 @@ export interface GitHubAuthData {
   repo: string;
   branch?: string;
   userLogin?: string;
-}
-
-export interface WorkspaceSyncMeta {
-  version: 1;
-  workspaceId: string;
-  workspaceName: string;
-  isEncrypted: boolean;
-  syncedAt: number;
-  provider: StorageProviderId;
 }

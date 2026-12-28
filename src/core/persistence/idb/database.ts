@@ -1,13 +1,14 @@
 import { openDB, type IDBPDatabase } from "idb";
 
 export const DB_NAME = "TextEditorDB";
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 
 export const STORES = {
   SESSION: "tabs_session",
   SETTINGS: "settings",
   SCRIPT_FUNCTIONS: "script_functions",
   SCRIPTS: "scripts",
+  SCRIPT_FOLDERS: "script_folders",
   WORKSPACES: "workspaces",
   RECENT_FILES: "recent_files",
   CLOUD_AUTH: "cloud_auth",
@@ -35,6 +36,9 @@ export function getDB(): Promise<IDBPDatabase> {
         }
         if (!db.objectStoreNames.contains(STORES.SCRIPTS)) {
           db.createObjectStore(STORES.SCRIPTS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORES.SCRIPT_FOLDERS)) {
+          db.createObjectStore(STORES.SCRIPT_FOLDERS, { keyPath: "id" });
         }
         if (!db.objectStoreNames.contains(STORES.WORKSPACES)) {
           db.createObjectStore(STORES.WORKSPACES, { keyPath: "id" });

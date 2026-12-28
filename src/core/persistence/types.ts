@@ -5,9 +5,12 @@ import type {
   TabGroup,
 } from "../types/file.types";
 import type {
+  ScriptFolder,
   ScriptFunction,
   ScriptMetadata,
+  UserScript,
 } from "../../features/scripts/types/script.types";
+import type { LegacyScriptFunction } from "../../features/scripts/types/legacy.types";
 import type { WorkspaceSession } from "../types/workspace.types";
 
 export interface SessionRecord {
@@ -42,9 +45,16 @@ export interface IScriptRepository {
   loadFunctions(): Promise<ScriptFunction[]>;
   saveFunction(fn: ScriptFunction): Promise<void>;
   deleteFunction(id: string): Promise<void>;
+  loadLegacyFunctions(): Promise<LegacyScriptFunction[]>;
   loadScripts(): Promise<ScriptMetadata[]>;
-  saveScript(script: ScriptMetadata): Promise<void>;
+  loadUserScripts(): Promise<(UserScript | ScriptMetadata)[]>;
+  saveScript(script: ScriptMetadata | UserScript): Promise<void>;
+  saveScriptsBatch(scripts: UserScript[]): Promise<void>;
   deleteScript(id: string): Promise<void>;
+  loadFolders(): Promise<ScriptFolder[]>;
+  saveFolder(folder: ScriptFolder): Promise<void>;
+  saveFoldersBatch(folders: ScriptFolder[]): Promise<void>;
+  deleteFolder(id: string): Promise<void>;
 }
 
 export interface IRecentFilesRepository {

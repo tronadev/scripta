@@ -7,8 +7,10 @@ import type {
 } from "../../../types/file.types";
 import type { WorkspaceSession } from "../../../types/workspace.types";
 import type {
+  ScriptFolder,
   ScriptFunction,
   ScriptMetadata,
+  UserScript,
 } from "../../../../features/scripts/types/script.types";
 import {
   DB_NAME,
@@ -188,6 +190,54 @@ describe("IndexedDB Repositories (TextEditorDB v7 integration)", () => {
 
     expect(await idbScriptRepository.loadFunctions()).toEqual([]);
     expect(await idbScriptRepository.loadScripts()).toEqual([]);
+
+    // v2 batch & folder persistence
+    const folder: ScriptFolder = {
+      id: "fld-1",
+      name: "Text Tools",
+      order: 0,
+      createdAt: 1000,
+      updatedAt: 1000,
+    };
+    const v2Scripts: UserScript[] = [
+      {
+        schemaVersion: 2,
+        id: "sc-v2-1",
+        name: "One",
+        description: "First",
+        folderId: "fld-1",
+        order: 1,
+        target: "tab",
+        inputs: [],
+        code: "async function run() {}",
+        createdAt: 1000,
+        updatedAt: 1000,
+      },
+      {
+        schemaVersion: 2,
+        id: "sc-v2-2",
+        name: "Two",
+        description: "Second",
+        folderId: null,
+        order: 0,
+        target: "selection",
+        inputs: [],
+        code: "async function run() {}",
+        createdAt: 1000,
+        updatedAt: 1000,
+      },
+    ];
+
+    await idbScriptRepository.saveFoldersBatch([folder]);
+    await idbScriptRepository.saveScriptsBatch(v2Scripts);
+
+    expect(await idbScriptRepository.loadFolders()).toEqual([folder]);
+    const loadedV2 = await idbScriptRepository.loadUserScripts();
+    expect(loadedV2).toHaveLength(2);
+    expect(loadedV2.map((s) => s.id).sort()).toEqual(["sc-v2-1", "sc-v2-2"]);
+
+    await idbScriptRepository.deleteFolder("fld-1");
+    expect(await idbScriptRepository.loadFolders()).toEqual([]);
   });
 
   it("saves, loads, and clears recent files via idbRecentFilesRepository", async () => {

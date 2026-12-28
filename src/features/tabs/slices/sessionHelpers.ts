@@ -4,6 +4,10 @@ import {
   clearSessionTabs,
   saveSessionTabs,
 } from "../../../core/utils/idbStorage";
+import {
+  markLocalSaveCompleted,
+  markLocalSavePending,
+} from "./sessionSaveStatus";
 
 export function createInitialTab(name = "welcome.md"): FileTab {
   const initialContent = name === "welcome.md" ? WELCOME_MD_CONTENT : "";
@@ -100,12 +104,17 @@ export function debouncedSaveSession(
   tabGroups?: TabGroup[],
 ): void {
   if (saveSessionTimeout) clearTimeout(saveSessionTimeout);
+  markLocalSavePending();
   saveSessionTimeout = setTimeout(() => {
     const canPersistPlaintext = sessionPersistGuard
       ? sessionPersistGuard()
       : true;
     if (canPersistPlaintext) {
-      void saveSessionTabs(tabs, activeTabId, tabGroups);
+      void saveSessionTabs(tabs, activeTabId, tabGroups).then(() => {
+        markLocalSaveCompleted();
+      });
+    } else {
+      markLocalSaveCompleted();
     }
     for (const listener of sessionPersistListeners) {
       listener();

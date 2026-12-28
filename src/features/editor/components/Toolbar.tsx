@@ -36,6 +36,7 @@ import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
+import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
 import { WorkspaceMenuItems } from "../../workspace/components/WorkspaceMenuItems";
 import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/WorkspaceFolderSyncMenuItems";
 import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
@@ -138,6 +139,33 @@ export const Toolbar: React.FC = () => {
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
+  const autoSyncEnabled = useSettingsStore(
+    (s) => s.settings.cloudAutoSyncEnabled ?? false,
+  );
+  const syncRuntime = useSyncRuntimeStore((s) =>
+    activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const showCloudDot =
+    Boolean(activeWorkspace?.lastSyncedAt) ||
+    autoSyncEnabled ||
+    Boolean(syncRuntime && syncRuntime.phase !== "idle");
+  const cloudDotColor =
+    syncRuntime?.phase === "syncing"
+      ? "var(--accent-blue)"
+      : syncRuntime?.phase === "conflict"
+        ? "var(--status-warning-text)"
+        : syncRuntime?.phase === "offline" ||
+            syncRuntime?.phase === "auth-expired" ||
+            syncRuntime?.phase === "error"
+          ? "var(--status-danger-text)"
+          : syncRuntime?.phase === "dirty"
+            ? "var(--accent-yellow)"
+            : "var(--accent)";
+  const cloudDotTitle = syncRuntime?.lastError
+    ? `Folder & Cloud Sync — ${syncRuntime.lastError}`
+    : showCloudDot
+      ? `Folder & Cloud Sync (${syncRuntime?.phase ?? "synced"})`
+      : "Folder & Cloud Sync";
 
   const detected = activeTab?.content
     ? detectLanguageFromContent(activeTab.content)
@@ -487,10 +515,20 @@ export const Toolbar: React.FC = () => {
             alignGutter
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--accent-blue)]"
-                title="Folder & Cloud Sync"
+                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--accent-blue)] relative"
+                title={cloudDotTitle}
               >
-                <FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />
+                <span className="relative inline-flex">
+                  <FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />
+                  {showCloudDot && (
+                    <span
+                      style={{ backgroundColor: cloudDotColor }}
+                      className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-1 ring-[var(--bg-toolbar)] ${
+                        syncRuntime?.phase === "syncing" ? "animate-pulse" : ""
+                      }`}
+                    />
+                  )}
+                </span>
                 <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }

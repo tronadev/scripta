@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
+import { useLocalSaveStatus } from "../../tabs/slices/sessionSaveStatus";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
@@ -37,6 +38,7 @@ export const StatusBar: React.FC = () => {
   const syncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
   );
+  const localSave = useLocalSaveStatus();
   const openModal = useUiStore((s) => s.openModal);
 
   const byteSize = useMemo(
@@ -160,6 +162,33 @@ export const StatusBar: React.FC = () => {
                             : "Synced"}
               </span>
             </button>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+          </>
+        )}
+
+        {localSave.phase !== "idle" && (
+          <>
+            <span
+              className="flex items-center gap-1 text-[var(--text-muted)]"
+              title={
+                localSave.phase === "saving"
+                  ? "Auto-saving session to browser storage..."
+                  : localSave.lastSavedAt
+                    ? `Session auto-saved to browser storage at ${new Date(localSave.lastSavedAt).toLocaleTimeString()}`
+                    : "Session auto-saved to browser storage"
+              }
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  localSave.phase === "saving"
+                    ? "bg-[var(--accent-yellow)] animate-pulse"
+                    : "bg-[var(--accent)]"
+                }`}
+              />
+              <span className="hidden xl:inline">
+                {localSave.phase === "saving" ? "Caching..." : "Cached"}
+              </span>
+            </span>
             <div className="h-3 w-[1px] bg-[var(--border-color)]" />
           </>
         )}

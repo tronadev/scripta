@@ -1,205 +1,257 @@
 import React from "react";
-import type { ScriptMetadata } from "../types/script.types";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Download,
+  FolderInput,
+  Globe,
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Star,
+  Terminal,
+  Trash2,
+} from "lucide-react";
+import type { ScriptFolder, UserScript } from "../types/script.types";
+import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 
-interface ScriptCardProps {
-  script: ScriptMetadata;
-  onRun: (script: ScriptMetadata) => void;
-  onEdit: (script: ScriptMetadata) => void;
-  onDelete: (id: string) => void;
+export interface ScriptCardProps {
+  script: UserScript;
+  folders: ScriptFolder[];
   isDragging?: boolean;
+  isDropTarget?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  onRun: (script: UserScript) => void;
+  onRunWithLog: (script: UserScript) => void;
+  onEdit: (script: UserScript) => void;
+  onDelete: (script: UserScript) => void;
+  onDuplicate: (script: UserScript) => void;
+  onTogglePin: (script: UserScript) => void;
+  onMoveToFolder: (script: UserScript, folderId: string | null) => void;
+  onExport: (script: UserScript) => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   onDragStart?: (e: React.DragEvent) => void;
   onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: () => void;
   onDrop?: (e: React.DragEvent) => void;
-  onTouchStart?: (e: React.TouchEvent) => void;
-  onTouchMove?: (e: React.TouchEvent) => void;
-  onTouchEnd?: (e: React.TouchEvent) => void;
+  onDragEnd?: () => void;
 }
+
+const TARGET_LABELS: Record<UserScript["target"], string> = {
+  tab: "Tab",
+  selection: "Selection",
+  none: "No target",
+};
 
 export const ScriptCard: React.FC<ScriptCardProps> = ({
   script,
+  folders,
+  isDragging = false,
+  isDropTarget = false,
+  canMoveUp = false,
+  canMoveDown = false,
   onRun,
+  onRunWithLog,
   onEdit,
   onDelete,
-  isDragging,
+  onDuplicate,
+  onTogglePin,
+  onMoveToFolder,
+  onExport,
+  onMoveUp,
+  onMoveDown,
   onDragStart,
   onDragOver,
+  onDragLeave,
   onDrop,
-  onTouchStart,
-  onTouchMove,
-  onTouchEnd,
+  onDragEnd,
 }) => {
+  const isZeroInput = script.inputs.length === 0;
+  const hasNetwork = Boolean(script.permissions?.network);
+
   return (
     <div
       draggable
       onDragStart={onDragStart}
       onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
       onDrop={onDrop}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      style={{
-        padding: "10px 14px",
-        backgroundColor: "var(--bg-editor)",
-        border: "1px solid",
-        borderColor: isDragging ? "var(--accent)" : "var(--border-color)",
-        borderRadius: "6px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "6px",
-        opacity: isDragging ? 0.45 : 1,
-        transition: "border-color 0.15s, opacity 0.15s",
-      }}
+      onDragEnd={onDragEnd}
+      className={`relative flex flex-col gap-1.5 px-3 py-2.5 rounded-sm border bg-[var(--bg-editor)] transition-colors ${
+        isDropTarget
+          ? "border-[var(--accent)] ring-1 ring-[var(--accent)]"
+          : "border-[var(--border-subtle)] hover:border-[var(--border-color)]"
+      } ${isDragging ? "opacity-40" : "opacity-100"}`}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          {/* Drag Handle */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <span
-            style={{
-              cursor: "grab",
-              color: "var(--text-muted)",
-              fontSize: "13px",
-              userSelect: "none",
-              padding: "2px 4px",
-              display: "inline-flex",
-              alignItems: "center",
-              borderRadius: "3px",
-            }}
             title="Drag to reorder"
+            className="text-[var(--text-subtle)] hover:text-[var(--text-muted)] cursor-grab active:cursor-grabbing shrink-0"
           >
-            ⋮⋮
+            <GripVertical className="w-3.5 h-3.5" />
           </span>
 
-          <span
-            style={{
-              fontWeight: 600,
-              color: "var(--text-main)",
-              fontSize: "13px",
-            }}
+          <button
+            type="button"
+            onClick={() => onTogglePin(script)}
+            title={script.pinned ? "Unpin from top" : "Pin to top of Scripts menu"}
+            aria-label={script.pinned ? `Unpin ${script.name}` : `Pin ${script.name}`}
+            className={`p-0.5 rounded-sm transition-colors cursor-pointer shrink-0 ${
+              script.pinned
+                ? "text-[var(--accent-yellow)]"
+                : "text-[var(--text-subtle)] hover:text-[var(--text-main)]"
+            }`}
           >
+            <Star
+              className="w-3.5 h-3.5"
+              fill={script.pinned ? "currentColor" : "none"}
+            />
+          </button>
+
+          <span className="text-xs font-semibold text-[var(--text-highlight)] truncate">
             {script.name}
           </span>
+
           {script.version && (
-            <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
+            <span className="text-[0.625rem] text-[var(--text-subtle)] shrink-0 hidden sm:inline">
               v{script.version}
             </span>
           )}
-          {script.target === "selection" && (
-            <span
-              style={{
-                fontSize: "10px",
-                padding: "1px 6px",
-                borderRadius: "4px",
-                backgroundColor: "rgba(59, 130, 246, 0.15)",
-                color: "var(--accent-blue)",
-                border: "1px solid rgba(59, 130, 246, 0.3)",
-              }}
-            >
-              Selection Target
-            </span>
-          )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => onRun(script)}
-            style={{
-              padding: "3px 10px",
-              fontSize: "11px",
-              fontWeight: 600,
-              cursor: "pointer",
-              backgroundColor: "var(--accent)",
-              border: "none",
-              color: "var(--text-on-accent)",
-              borderRadius: "4px",
-            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem] font-semibold rounded-sm bg-[var(--accent)] text-[var(--text-on-accent)] hover:brightness-110 transition-all cursor-pointer"
+            title={isZeroInput ? "Run immediately (1-click)" : "Configure inputs and run"}
           >
-            Run
+            <Play className="w-3 h-3 fill-current" />
+            <span>Run</span>
           </button>
+
           <button
             type="button"
             onClick={() => onEdit(script)}
-            style={{
-              padding: "2px 8px",
-              fontSize: "11px",
-              cursor: "pointer",
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-color)",
-              color: "var(--text-main)",
-              borderRadius: "4px",
-            }}
+            className="inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
           >
-            Edit
+            <Pencil className="w-3 h-3" />
+            <span className="hidden sm:inline">Edit</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onDelete(script.id)}
-            style={{
-              padding: "2px 8px",
-              fontSize: "11px",
-              cursor: "pointer",
-              backgroundColor: "transparent",
-              border: "1px solid var(--border-color)",
-              color: "#f87171",
-              borderRadius: "4px",
-            }}
+
+          <DropdownMenu
+            align="right"
+            alignGutter={false}
+            trigger={
+              <button
+                type="button"
+                aria-label={`More actions for ${script.name}`}
+                className="p-1 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+              >
+                <MoreHorizontal className="w-3.5 h-3.5" />
+              </button>
+            }
           >
-            Delete
-          </button>
+            <DropdownMenu.Item
+              label="Run with Log..."
+              icon={<Terminal className="w-3.5 h-3.5" />}
+              onSelect={() => onRunWithLog(script)}
+            />
+            <DropdownMenu.Item
+              label="Duplicate"
+              icon={<Copy className="w-3.5 h-3.5" />}
+              onSelect={() => onDuplicate(script)}
+            />
+            <DropdownMenu.Sub
+              label="Move to Folder"
+              icon={<FolderInput className="w-3.5 h-3.5" />}
+            >
+              <DropdownMenu.Item
+                label="No Folder (Ungrouped)"
+                onSelect={() => onMoveToFolder(script, null)}
+                disabled={script.folderId === null}
+              />
+              {folders.length > 0 && <DropdownMenu.Separator />}
+              {folders.map((folder) => (
+                <DropdownMenu.Item
+                  key={folder.id}
+                  label={folder.name}
+                  onSelect={() => onMoveToFolder(script, folder.id)}
+                  disabled={script.folderId === folder.id}
+                />
+              ))}
+            </DropdownMenu.Sub>
+            {(canMoveUp || canMoveDown) && (
+              <>
+                <DropdownMenu.Separator />
+                {canMoveUp && onMoveUp && (
+                  <DropdownMenu.Item
+                    label="Move Up"
+                    icon={<ArrowUp className="w-3.5 h-3.5" />}
+                    onSelect={onMoveUp}
+                  />
+                )}
+                {canMoveDown && onMoveDown && (
+                  <DropdownMenu.Item
+                    label="Move Down"
+                    icon={<ArrowDown className="w-3.5 h-3.5" />}
+                    onSelect={onMoveDown}
+                  />
+                )}
+              </>
+            )}
+            <DropdownMenu.Item
+              label="Export JSON"
+              icon={<Download className="w-3.5 h-3.5" />}
+              onSelect={() => onExport(script)}
+            />
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item
+              label="Delete"
+              icon={<Trash2 className="w-3.5 h-3.5 text-[var(--status-danger-text)]" />}
+              onSelect={() => onDelete(script)}
+              className="text-[var(--status-danger-text)]"
+            />
+          </DropdownMenu>
         </div>
       </div>
 
-      <p style={{ margin: 0, fontSize: "12px", color: "var(--text-muted)" }}>
-        {script.description || "No description provided."}
-      </p>
+      {script.description && (
+        <p className="text-[0.6875rem] text-[var(--text-muted)] line-clamp-1 pl-6">
+          {script.description}
+        </p>
+      )}
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "6px",
-          alignItems: "center",
-        }}
-      >
+      <div className="flex flex-wrap items-center gap-1.5 pl-6">
+        <span className="text-[0.625rem] px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]">
+          {TARGET_LABELS[script.target]}
+        </span>
+
         {script.inputs.length > 0 && (
-          <span
-            style={{
-              fontSize: "11px",
-              color: "var(--text-muted)",
-              backgroundColor: "var(--bg-surface)",
-              padding: "1px 6px",
-              borderRadius: "4px",
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
+          <span className="text-[0.625rem] px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]">
             {script.inputs.length} input{script.inputs.length > 1 ? "s" : ""}
           </span>
         )}
-        {(() => {
-          const fnCount =
-            script.functions?.length ?? script.usedFunctionIds?.length ?? 0;
-          if (fnCount === 0) return null;
-          return (
-            <span
-              style={{
-                fontSize: "11px",
-                color: "var(--accent)",
-                backgroundColor: "var(--bg-surface)",
-                padding: "1px 6px",
-                borderRadius: "4px",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              {fnCount} helper function{fnCount > 1 ? "s" : ""}
-            </span>
-          );
-        })()}
+
+        {hasNetwork && (
+          <span
+            className="inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.5 rounded-sm border"
+            style={{
+              backgroundColor: "var(--status-warning-bg)",
+              borderColor: "var(--status-warning-border)",
+              color: "var(--status-warning-text)",
+            }}
+            title="This script has opted in to network access (context.fetch)."
+          >
+            <Globe className="w-2.5 h-2.5" />
+            <span>Network</span>
+          </span>
+        )}
       </div>
     </div>
   );

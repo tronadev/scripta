@@ -20,6 +20,7 @@ import {
 import { FileCode2 } from "lucide-react";
 import { GlobalDialogHost } from "./shared/dialog/GlobalDialogHost";
 import { EmptyState } from "./shared/components/EmptyState";
+import { InlineBanner } from "./shared/components/InlineBanner";
 import { useEditorCommands } from "./features/editor/hooks/useEditorCommands";
 import { useGlobalShortcuts } from "./features/editor/hooks/useGlobalShortcuts";
 import { useFileDrop } from "./features/editor/hooks/useFileDrop";
@@ -143,13 +144,16 @@ export const App: React.FC = () => {
   const openModals = useUiStore((s) => s.openModals);
   const preferencesCategory = useUiStore((s) => s.preferencesCategory);
   const runningScript = useUiStore((s) => s.runningScript);
+  const scriptRunInitialResult = useUiStore((s) => s.scriptRunInitialResult);
+  const scriptNotification = useUiStore((s) => s.scriptNotification);
   const openModal = useUiStore((s) => s.openModal);
   const closeModal = useUiStore((s) => s.closeModal);
   const openScriptRunner = useUiStore((s) => s.openScriptRunner);
   const closeScriptRunner = useUiStore((s) => s.closeScriptRunner);
+  const clearScriptNotification = useUiStore((s) => s.clearScriptNotification);
 
   const editorCmds = useEditorCommands();
-  const initScriptStore = useScriptStore((s) => s.initScriptStore);
+  const initScriptStore = useScriptStore((s) => s.init);
   const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
 
   const handleInsertDroppedText = useCallback(
@@ -373,6 +377,7 @@ export const App: React.FC = () => {
               <ScriptRunModal
                 script={runningScript}
                 isOpen={true}
+                initialResult={scriptRunInitialResult}
                 onClose={closeScriptRunner}
               />
             )}
@@ -412,6 +417,17 @@ export const App: React.FC = () => {
       </div>
 
       {settings.showStatusBar && <StatusBar />}
+
+      {scriptNotification && (
+        <div className="fixed bottom-9 right-4 z-50 max-w-md shadow-lg">
+          <InlineBanner
+            message={scriptNotification.message}
+            variant={scriptNotification.variant}
+            autoDismissMs={4000}
+            onDismiss={clearScriptNotification}
+          />
+        </div>
+      )}
 
       <Suspense fallback={null}>
         {hasOpenedSearch && <FindReplaceModal />}

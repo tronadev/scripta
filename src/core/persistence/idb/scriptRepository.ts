@@ -1,24 +1,15 @@
 import type {
   ScriptFolder,
-  ScriptFunction,
-  ScriptMetadata,
   UserScript,
 } from "../../../features/scripts/types/script.types";
-import type { LegacyScriptFunction } from "../../../features/scripts/types/legacy.types";
+import type {
+  LegacyScriptFunction,
+  LegacyScriptMetadata,
+} from "../../../features/scripts/types/legacy.types";
 import type { IScriptRepository } from "../types";
 import { getDB, STORES } from "./database";
 
 export const idbScriptRepository: IScriptRepository = {
-  async loadFunctions(): Promise<ScriptFunction[]> {
-    try {
-      const db = await getDB();
-      return await db.getAll(STORES.SCRIPT_FUNCTIONS);
-    } catch (error) {
-      console.warn("Failed to load script functions from IndexedDB", error);
-      return [];
-    }
-  },
-
   async loadLegacyFunctions(): Promise<LegacyScriptFunction[]> {
     try {
       const db = await getDB();
@@ -32,35 +23,7 @@ export const idbScriptRepository: IScriptRepository = {
     }
   },
 
-  async saveFunction(fn: ScriptFunction) {
-    try {
-      const db = await getDB();
-      await db.put(STORES.SCRIPT_FUNCTIONS, fn);
-    } catch (error) {
-      console.warn("Failed to save script function to IndexedDB", error);
-    }
-  },
-
-  async deleteFunction(id: string) {
-    try {
-      const db = await getDB();
-      await db.delete(STORES.SCRIPT_FUNCTIONS, id);
-    } catch (error) {
-      console.warn("Failed to delete script function from IndexedDB", error);
-    }
-  },
-
-  async loadScripts(): Promise<ScriptMetadata[]> {
-    try {
-      const db = await getDB();
-      return await db.getAll(STORES.SCRIPTS);
-    } catch (error) {
-      console.warn("Failed to load scripts from IndexedDB", error);
-      return [];
-    }
-  },
-
-  async loadUserScripts(): Promise<(UserScript | ScriptMetadata)[]> {
+  async loadUserScripts(): Promise<(UserScript | LegacyScriptMetadata)[]> {
     try {
       const db = await getDB();
       return await db.getAll(STORES.SCRIPTS);
@@ -70,7 +33,7 @@ export const idbScriptRepository: IScriptRepository = {
     }
   },
 
-  async saveScript(script: ScriptMetadata | UserScript) {
+  async saveScript(script: UserScript) {
     try {
       const db = await getDB();
       await db.put(STORES.SCRIPTS, script);

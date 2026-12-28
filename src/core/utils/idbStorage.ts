@@ -8,16 +8,11 @@ import type {
   RecentFileEntry,
   TabGroup,
 } from "../types/file.types";
-import type {
-  ScriptFunction,
-  ScriptMetadata,
-} from "../../features/scripts/types/script.types";
 import type { WorkspaceSession } from "../types/workspace.types";
 import {
   sessionRepository,
   settingsRepository,
   workspaceRepository,
-  scriptRepository,
   recentFilesRepository,
   cloudAuthRepository,
   folderHandleRepository,
@@ -42,30 +37,6 @@ export function saveSettings(settings: EditorSettings): Promise<void> {
 
 export function loadSettings(): Promise<EditorSettings | null> {
   return settingsRepository.load();
-}
-
-export function loadScriptFunctions(): Promise<ScriptFunction[]> {
-  return scriptRepository.loadFunctions();
-}
-
-export function saveScriptFunction(fn: ScriptFunction): Promise<void> {
-  return scriptRepository.saveFunction(fn);
-}
-
-export function deleteScriptFunction(id: string): Promise<void> {
-  return scriptRepository.deleteFunction(id);
-}
-
-export function loadScripts(): Promise<ScriptMetadata[]> {
-  return scriptRepository.loadScripts();
-}
-
-export function saveScript(script: ScriptMetadata): Promise<void> {
-  return scriptRepository.saveScript(script);
-}
-
-export function deleteScript(id: string): Promise<void> {
-  return scriptRepository.deleteScript(id);
 }
 
 export function loadWorkspaces(): Promise<WorkspaceSession[]> {

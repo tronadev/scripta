@@ -48,12 +48,14 @@ describe("WorkerScriptEngine", () => {
   }
 
   it("transfers buffers, forwards permissions, and resolves response", async () => {
-    let capturedPayload: ScriptWorkerRunPayload | null = null;
-    let capturedTransfers: Transferable[] | undefined;
+    const captured: {
+      payload: ScriptWorkerRunPayload | null;
+      transfers: Transferable[] | undefined;
+    } = { payload: null, transfers: undefined };
 
     installMockWorker((worker, payload, transfer) => {
-      capturedPayload = payload;
-      capturedTransfers = transfer;
+      captured.payload = payload;
+      captured.transfers = transfer;
       queueMicrotask(() => {
         worker.onmessage?.({
           data: {
@@ -78,8 +80,8 @@ describe("WorkerScriptEngine", () => {
     });
 
     const res = await handle.promise;
-    expect(capturedTransfers).toHaveLength(2);
-    expect(capturedPayload?.permissions).toEqual({ network: true });
+    expect(captured.transfers).toHaveLength(2);
+    expect(captured.payload?.permissions).toEqual({ network: true });
     expect(res.success).toBe(true);
     expect(res.mutationMode).toBe("replace-selection");
     expect(lastTerminate).toHaveBeenCalledTimes(1);

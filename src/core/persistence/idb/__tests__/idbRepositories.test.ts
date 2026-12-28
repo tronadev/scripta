@@ -8,8 +8,6 @@ import type {
 import type { WorkspaceSession } from "../../../types/workspace.types";
 import type {
   ScriptFolder,
-  ScriptFunction,
-  ScriptMetadata,
   UserScript,
 } from "../../../../features/scripts/types/script.types";
 import {
@@ -159,39 +157,7 @@ describe("IndexedDB Repositories (TextEditorDB v7 integration)", () => {
     expect(afterDelete.map((w) => w.id)).toEqual(["ws-2"]);
   });
 
-  it("performs CRUD for scripts and helper functions via idbScriptRepository", async () => {
-    const fn: ScriptFunction = {
-      id: "fn-1",
-      name: "trimLines",
-      description: "Trims each line",
-      params: ["text"],
-      code: "return text.split('\\n').map(l => l.trim()).join('\\n');",
-      createdAt: 1000,
-      updatedAt: 1000,
-    };
-    const script: ScriptMetadata = {
-      id: "sc-1",
-      name: "Cleanup",
-      description: "Clean text",
-      inputs: [],
-      code: "async function run() { return 'ok'; }",
-      createdAt: 1000,
-      updatedAt: 1000,
-    };
-
-    await idbScriptRepository.saveFunction(fn);
-    await idbScriptRepository.saveScript(script);
-
-    expect(await idbScriptRepository.loadFunctions()).toEqual([fn]);
-    expect(await idbScriptRepository.loadScripts()).toEqual([script]);
-
-    await idbScriptRepository.deleteFunction("fn-1");
-    await idbScriptRepository.deleteScript("sc-1");
-
-    expect(await idbScriptRepository.loadFunctions()).toEqual([]);
-    expect(await idbScriptRepository.loadScripts()).toEqual([]);
-
-    // v2 batch & folder persistence
+  it("performs CRUD and batch persistence for scripts and folders via idbScriptRepository", async () => {
     const folder: ScriptFolder = {
       id: "fld-1",
       name: "Text Tools",
@@ -236,7 +202,10 @@ describe("IndexedDB Repositories (TextEditorDB v7 integration)", () => {
     expect(loadedV2).toHaveLength(2);
     expect(loadedV2.map((s) => s.id).sort()).toEqual(["sc-v2-1", "sc-v2-2"]);
 
+    await idbScriptRepository.deleteScript("sc-v2-1");
+    await idbScriptRepository.deleteScript("sc-v2-2");
     await idbScriptRepository.deleteFolder("fld-1");
+    expect(await idbScriptRepository.loadUserScripts()).toEqual([]);
     expect(await idbScriptRepository.loadFolders()).toEqual([]);
   });
 

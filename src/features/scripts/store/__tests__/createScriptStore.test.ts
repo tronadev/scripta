@@ -24,11 +24,7 @@ function createMockRepository(seed?: {
   const legacyFunctions = seed?.legacyFunctions ?? [];
 
   const repo: IScriptRepository = {
-    loadFunctions: vi.fn(async () => []),
-    saveFunction: vi.fn(async () => {}),
-    deleteFunction: vi.fn(async () => {}),
     loadLegacyFunctions: vi.fn(async () => legacyFunctions),
-    loadScripts: vi.fn(async () => []),
     loadUserScripts: vi.fn(async () => Array.from(scripts.values())),
     saveScript: vi.fn(async (s) => {
       scripts.set(s.id, s);

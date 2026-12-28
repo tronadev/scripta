@@ -1,9 +1,6 @@
 import type {
-  FunctionTestWorkerPayload,
-  FunctionTestWorkerResponse,
   ScriptExecutionContextTab,
   ScriptMutationMode,
-  ScriptWorkerPayload,
   ScriptWorkerResponse,
   ScriptWorkerRunPayload,
 } from "../types/script.types";
@@ -53,13 +50,7 @@ async function handleRunScript(
   };
 
   try {
-    const {
-      code,
-      usedFunctions = [],
-      inputsBuffer,
-      contextBuffer,
-      permissions,
-    } = payload;
+    const { code, inputsBuffer, contextBuffer, permissions } = payload;
 
     const decoder = new TextDecoder();
     const inputs = JSON.parse(decoder.decode(inputsBuffer)) as Record<
@@ -75,25 +66,9 @@ async function handleRunScript(
     let outputTabName = "";
     let outputLanguage: string | undefined;
     let outputContent = "";
-    let mutationMode: ScriptMutationMode = "none";
+    let mutationMode = "none" as ScriptMutationMode;
 
     const AsyncFunction = getAsyncFunctionConstructor();
-
-    // Build functions map: static built-in stdlib + any legacy extra functions
-    const functionsMap: Record<string, (...args: unknown[]) => unknown> = {
-      ...SCRIPT_STDLIB,
-    };
-    for (const fn of usedFunctions) {
-      if (!fn.code) continue;
-      try {
-        functionsMap[fn.name] = new AsyncFunction(...fn.params, fn.code);
-      } catch (compileErr) {
-        logCapture(
-          `[Warn] Failed to compile helper function "${fn.name}":`,
-          compileErr,
-        );
-      }
-    }
 
     const targetMode = contextRaw.target || "tab";
     const activeSelectedText = contextRaw.currentTab?.selectedText || "";
@@ -151,7 +126,7 @@ async function handleRunScript(
       log: logCapture,
       utils: SCRIPT_STDLIB,
       // Backward compatibility alias for v1 scripts
-      functions: functionsMap,
+      functions: { ...SCRIPT_STDLIB },
       fetch: guardedFetch,
     };
 
@@ -216,84 +191,7 @@ async function handleRunScript(
   }
 }
 
-// Temporary legacy handler removed in Phase 4 when FunctionEditor is deleted.
-async function handleFunctionTest(
-  payload: FunctionTestWorkerPayload,
-): Promise<FunctionTestWorkerResponse> {
-  const startTime = performance.now();
-  const fnName = payload.name.trim() || "func";
-  const trimmedInput = payload.sampleInput.trim();
-
-  try {
-    const AsyncFunction = getAsyncFunctionConstructor();
-    const targetFn = new AsyncFunction(...payload.paramNames, payload.code);
-
-    let result: unknown;
-    const isSnippet =
-      trimmedInput.includes("return") ||
-      trimmedInput.includes("const ") ||
-      trimmedInput.includes("let ") ||
-      trimmedInput.includes("var ") ||
-      trimmedInput.includes(`${fnName}(`);
-
-    if (isSnippet) {
-      const runnerFn = new AsyncFunction(fnName, trimmedInput);
-      result = await runnerFn(targetFn);
-    } else {
-      let parsedArgs: unknown[] = [];
-      if (trimmedInput.startsWith("[") && trimmedInput.endsWith("]")) {
-        try {
-          parsedArgs = JSON.parse(trimmedInput) as unknown[];
-        } catch {
-          const evalFn = new Function(`return (${trimmedInput});`);
-          parsedArgs = evalFn() as unknown[];
-        }
-      } else if (trimmedInput.length > 0) {
-        const evalFn = new Function(`return [${trimmedInput}];`);
-        parsedArgs = evalFn() as unknown[];
-      }
-      if (!Array.isArray(parsedArgs)) {
-        parsedArgs = [parsedArgs];
-      }
-      result = await targetFn(...parsedArgs);
-    }
-
-    return {
-      mode: "test-function",
-      success: true,
-      output: formatValue(result),
-      error: null,
-      durationMs: Math.round(performance.now() - startTime),
-    };
-  } catch (err: unknown) {
-    return {
-      mode: "test-function",
-      success: false,
-      output: "",
-      error: err instanceof Error ? err.message : String(err),
-      durationMs: Math.round(performance.now() - startTime),
-    };
-  }
-}
-
-self.onmessage = async (e: MessageEvent<ScriptWorkerPayload>) => {
-  if (e.data.mode === "test-function") {
-    const response = await handleFunctionTest(e.data);
-    self.postMessage(response);
-    return;
-  }
-
-  if (e.data.mode === "eval-console") {
-    self.postMessage({
-      mode: "eval-console",
-      success: false,
-      output: "",
-      error: "Console evaluation moved to core/sandbox/consoleWorker.ts",
-      durationMs: 0,
-    });
-    return;
-  }
-
+self.onmessage = async (e: MessageEvent<ScriptWorkerRunPayload>) => {
   const response = await handleRunScript(e.data);
   self.postMessage(response);
 };

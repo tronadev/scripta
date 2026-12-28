@@ -1,11 +1,3 @@
-import type {
-  LegacyScriptEmbeddedFunction,
-  LegacyScriptFunction,
-  LegacyScriptFunctionParamDef,
-  LegacyScriptMetadata,
-  LegacyScriptsExportBundle,
-} from "./legacy.types";
-
 export type ScriptInputType =
   | "tab"
   | "dropdown"
@@ -94,41 +86,13 @@ export interface ScriptExecutionContextTab {
   selectedText?: string;
 }
 
-// Temporary legacy aliases removed in Phase 4 when old UI components are deleted.
-export type ScriptFunctionParamDef = LegacyScriptFunctionParamDef;
-export type ScriptFunction = LegacyScriptFunction;
-export type ScriptEmbeddedFunction = LegacyScriptEmbeddedFunction;
-export type ScriptMetadata = LegacyScriptMetadata;
-export type ScriptsExportBundle = LegacyScriptsExportBundle;
-
 export interface ScriptWorkerRunPayload {
   mode?: "run-script";
   code: string;
-  usedFunctions?: { name: string; params: string[]; code: string }[];
   inputsBuffer: ArrayBuffer;
   contextBuffer: ArrayBuffer;
   permissions?: ScriptPermissions;
-  sampleInputSnippet?: string;
-  defaultInputs?: Record<string, unknown>;
 }
-
-export interface FunctionTestWorkerPayload {
-  mode: "test-function";
-  name: string;
-  code: string;
-  paramNames: string[];
-  sampleInput: string;
-}
-
-export interface ConsoleEvalWorkerPayload {
-  mode: "eval-console";
-  code: string;
-}
-
-export type ScriptWorkerPayload =
-  | ScriptWorkerRunPayload
-  | FunctionTestWorkerPayload
-  | ConsoleEvalWorkerPayload;
 
 export interface ScriptWorkerResponse {
   success: boolean;
@@ -139,21 +103,5 @@ export interface ScriptWorkerResponse {
   mutationMode?: ScriptMutationMode;
   replaceCurrentTab?: boolean;
   error?: string;
-  durationMs: number;
-}
-
-export interface FunctionTestWorkerResponse {
-  mode: "test-function";
-  success: boolean;
-  output: string;
-  error: string | null;
-  durationMs: number;
-}
-
-export interface ConsoleEvalWorkerResponse {
-  mode: "eval-console";
-  success: boolean;
-  output: string;
-  error: string | null;
   durationMs: number;
 }

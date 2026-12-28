@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import type { SettingsCategory } from "../../features/settings/components/PreferencesModal";
-import type { ScriptMetadata } from "../../features/scripts/types/script.types";
+import type {
+  ScriptRunResult,
+  UserScript,
+} from "../../features/scripts/types/script.types";
 
 export type AppModalId =
   | "preferences"
@@ -20,17 +23,29 @@ export interface OpenModalOptions {
   category?: SettingsCategory;
 }
 
+export interface ScriptNotification {
+  message: string;
+  variant: "success" | "error" | "info";
+}
+
 export interface UiStoreState {
   openModals: Partial<Record<AppModalId, boolean>>;
   preferencesCategory: SettingsCategory;
-  runningScript: ScriptMetadata | null;
+  runningScript: UserScript | null;
+  scriptRunInitialResult: ScriptRunResult | null;
+  scriptNotification: ScriptNotification | null;
   appUpdateRefreshToken: number;
 
   openModal: (id: AppModalId, options?: OpenModalOptions) => void;
   closeModal: (id: AppModalId) => void;
   toggleModal: (id: AppModalId) => void;
-  openScriptRunner: (script: ScriptMetadata) => void;
+  openScriptRunner: (
+    script: UserScript,
+    initialResult?: ScriptRunResult | null,
+  ) => void;
   closeScriptRunner: () => void;
+  showScriptNotification: (notification: ScriptNotification) => void;
+  clearScriptNotification: () => void;
   triggerAppUpdateRefresh: () => void;
 }
 
@@ -38,6 +53,8 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openModals: {},
   preferencesCategory: "general",
   runningScript: null,
+  scriptRunInitialResult: null,
+  scriptNotification: null,
   appUpdateRefreshToken: 0,
 
   openModal: (id, options) => {
@@ -61,12 +78,20 @@ export const useUiStore = create<UiStoreState>((set) => ({
     }));
   },
 
-  openScriptRunner: (script) => {
-    set({ runningScript: script });
+  openScriptRunner: (script, initialResult = null) => {
+    set({ runningScript: script, scriptRunInitialResult: initialResult });
   },
 
   closeScriptRunner: () => {
-    set({ runningScript: null });
+    set({ runningScript: null, scriptRunInitialResult: null });
+  },
+
+  showScriptNotification: (notification) => {
+    set({ scriptNotification: notification });
+  },
+
+  clearScriptNotification: () => {
+    set({ scriptNotification: null });
   },
 
   triggerAppUpdateRefresh: () => {

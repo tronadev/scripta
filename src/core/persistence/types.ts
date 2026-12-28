@@ -6,11 +6,12 @@ import type {
 } from "../types/file.types";
 import type {
   ScriptFolder,
-  ScriptFunction,
-  ScriptMetadata,
   UserScript,
 } from "../../features/scripts/types/script.types";
-import type { LegacyScriptFunction } from "../../features/scripts/types/legacy.types";
+import type {
+  LegacyScriptFunction,
+  LegacyScriptMetadata,
+} from "../../features/scripts/types/legacy.types";
 import type { WorkspaceSession } from "../types/workspace.types";
 
 export interface SessionRecord {
@@ -42,13 +43,9 @@ export interface IWorkspaceRepository {
 }
 
 export interface IScriptRepository {
-  loadFunctions(): Promise<ScriptFunction[]>;
-  saveFunction(fn: ScriptFunction): Promise<void>;
-  deleteFunction(id: string): Promise<void>;
   loadLegacyFunctions(): Promise<LegacyScriptFunction[]>;
-  loadScripts(): Promise<ScriptMetadata[]>;
-  loadUserScripts(): Promise<(UserScript | ScriptMetadata)[]>;
-  saveScript(script: ScriptMetadata | UserScript): Promise<void>;
+  loadUserScripts(): Promise<(UserScript | LegacyScriptMetadata)[]>;
+  saveScript(script: UserScript): Promise<void>;
   saveScriptsBatch(scripts: UserScript[]): Promise<void>;
   deleteScript(id: string): Promise<void>;
   loadFolders(): Promise<ScriptFolder[]>;

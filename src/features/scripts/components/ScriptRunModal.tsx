@@ -74,6 +74,7 @@ export const ScriptRunModal: React.FC<ScriptRunModalProps> = ({
         onClose();
       }}
       maxWidthClass="max-w-xl"
+      containerHeightClass="h-auto max-h-[85vh]"
       zIndex={Z_INDEX.MODAL_SECONDARY}
       icon={<Terminal className="w-4 h-4" />}
       title={script.name}

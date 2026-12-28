@@ -35,6 +35,7 @@ import { ScriptCard } from "./ScriptCard";
 import { ScriptFolderSection } from "./ScriptFolderSection";
 import { ScriptEditorView } from "./ScriptEditorView";
 import { StdlibReferenceView } from "./StdlibReferenceView";
+import { SampleTestPopover } from "./SampleTestPopover";
 
 export interface ScriptManagerModalProps {
   isOpen: boolean;
@@ -653,7 +654,14 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                           {category} • {template.target}
                         </div>
                       </div>
-                      <SplitButton
+                      <div className="flex items-center gap-1 shrink-0">
+                        {template.sampleTest && (
+                          <SampleTestPopover
+                            sampleTest={template.sampleTest}
+                            scriptName={template.name}
+                          />
+                        )}
+                        <SplitButton
                         label="Add"
                         icon={<Plus className="w-3 h-3" />}
                         title={`Add to "${category}"`}
@@ -750,6 +758,7 @@ export const ScriptManagerModal: React.FC<ScriptManagerModalProps> = ({
                           }}
                         />
                       </SplitButton>
+                      </div>
                     </div>
                     <p className="text-[0.6875rem] text-[var(--text-muted)] leading-snug">
                       {template.description}

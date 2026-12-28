@@ -3,6 +3,7 @@ import type { IScriptRepository } from "../../../core/persistence/types";
 import type {
   ScriptFolder,
   ScriptPermissions,
+  ScriptSampleTest,
   UserScript,
 } from "../types/script.types";
 import { migrateLegacyScriptsToV2 } from "../services/scriptMigration";
@@ -23,6 +24,7 @@ export interface ScriptInputDraft {
   inputs: UserScript["inputs"];
   code: string;
   sampleInput?: string;
+  sampleTest?: ScriptSampleTest;
   author?: string;
   version?: string;
   pinned?: boolean;
@@ -245,6 +247,7 @@ export function createScriptStore(repository: IScriptRepository) {
         ...(draft.sampleInput !== undefined && draft.sampleInput.trim() !== ""
           ? { sampleInput: draft.sampleInput }
           : {}),
+        ...(draft.sampleTest ? { sampleTest: draft.sampleTest } : {}),
         ...(draft.author?.trim() ? { author: draft.author.trim() } : {}),
         ...(draft.version?.trim() ? { version: draft.version.trim() } : {}),
         pinned: Boolean(draft.pinned ?? existing?.pinned ?? false),
@@ -287,6 +290,7 @@ export function createScriptStore(repository: IScriptRepository) {
         inputs: original.inputs,
         code: original.code,
         sampleInput: original.sampleInput,
+        sampleTest: original.sampleTest,
         author: original.author,
         version: original.version,
         pinned: false,

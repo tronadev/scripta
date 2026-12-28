@@ -20,10 +20,12 @@ import { useEmbeddedCodeMirror } from "../hooks/useEmbeddedCodeMirror";
 import { useScriptRunner } from "../hooks/useScriptRunner";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
+import { useEditorView } from "../../editor/context/useEditorView";
 import type {
   ScriptFolder,
   ScriptInputDef,
   ScriptInputType,
+  ScriptSampleTest,
   ScriptTarget,
   UserScript,
 } from "../types/script.types";
@@ -52,6 +54,7 @@ export interface ScriptEditorViewProps {
 }
 
 type InspectorTab = "config" | "inputs" | "test" | "json";
+type TestInputSource = "active" | "custom";
 
 const INSPECTOR_TABS = [
   { value: "config", label: "Config", icon: SlidersHorizontal },
@@ -64,6 +67,11 @@ const TARGET_OPTIONS = [
   { value: "tab", label: "Tab" },
   { value: "selection", label: "Selection" },
   { value: "none", label: "None" },
+] as const;
+
+const TEST_SOURCE_OPTIONS = [
+  { value: "active", label: "Active Tab" },
+  { value: "custom", label: "Custom Text" },
 ] as const;
 
 const INPUT_TYPE_OPTIONS: Array<{ value: ScriptInputType; label: string }> = [
@@ -129,6 +137,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   });
   const [code, setCode] = useState(script?.code ?? DEFAULT_SCRIPT_CODE);
   const [sampleInput, setSampleInput] = useState(script?.sampleInput ?? "");
+  const [sampleTest, setSampleTest] = useState<ScriptSampleTest | undefined>(
+    script?.sampleTest,
+  );
   const [isCodeWrap, setIsCodeWrap] = useState(false);
   const [isJsonWrap, setIsJsonWrap] = useState(false);
   const [isUtilOpen, setIsUtilOpen] = useState(false);
@@ -141,6 +152,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const tabs = useEditorStore((state) => state.tabs);
   const activeTabId = useEditorStore((state) => state.activeTabId);
   const themeMode = useSettingsStore((state) => state.settings.theme);
+  const { getActiveBridge } = useEditorView();
+
+  const [testSource, setTestSource] = useState<TestInputSource>("active");
+  const [mockTargetText, setMockTargetText] = useState(
+    script?.sampleTest?.input ?? "",
+  );
 
   const [testValues, setTestValues] = useState<Record<string, unknown>>(() => {
     const defaults = buildDefaultInputValues(
@@ -202,7 +219,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       version !== (script.version ?? "1.0.0") ||
       author !== (script.author ?? "") ||
       code !== script.code ||
-      JSON.stringify(inputs) !== JSON.stringify(script.inputs)
+      JSON.stringify(inputs) !== JSON.stringify(script.inputs) ||
+      JSON.stringify(sampleTest) !== JSON.stringify(script.sampleTest)
     );
   }, [
     script,
@@ -215,6 +233,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     author,
     code,
     inputs,
+    sampleTest,
   ]);
 
   const insertIntoCodeEditor = useCallback(
@@ -248,6 +267,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       sampleInput:
         sampleInput.trim() ||
         (cleanedInputs.length > 0 ? JSON.stringify(testValues) : undefined),
+      ...(sampleTest ? { sampleTest } : {}),
       author: author.trim(),
       version: version.trim() || "1.0.0",
       pinned: script?.pinned ?? false,
@@ -263,6 +283,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     code,
     codeViewRef,
     sampleInput,
+    sampleTest,
     testValues,
     author,
     version,
@@ -327,6 +348,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       author,
       inputs,
       sampleInput,
+      sampleTest,
       code: latestCode,
     });
     view.dispatch({
@@ -343,6 +365,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     author,
     inputs,
     sampleInput,
+    sampleTest,
     code,
   ]);
 
@@ -376,6 +399,10 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       });
       setRawDropdownOptions(nextRawOpts);
       setSampleInput(parsed.sampleInput ?? "");
+      setSampleTest(parsed.sampleTest);
+      if (parsed.sampleTest?.input) {
+        setMockTargetText(parsed.sampleTest.input);
+      }
       setCode(parsed.code);
       if (codeViewRef.current) {
         codeViewRef.current.dispatch({
@@ -404,10 +431,33 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     }
   };
 
+  const activeTabInfo = useMemo(() => {
+    const activeTab = tabs.find((t) => t.id === activeTabId) ?? null;
+    if (!activeTab) {
+      return { name: null as string | null, length: 0, isEmpty: true };
+    }
+    if (target === "selection") {
+      const selLen = (getActiveBridge()?.getSelection() ?? "").length;
+      return { name: activeTab.name, length: selLen, isEmpty: selLen === 0 };
+    }
+    const len = activeTab.content.length;
+    return { name: activeTab.name, length: len, isEmpty: len === 0 };
+  }, [tabs, activeTabId, target, getActiveBridge]);
+
   const handleRunTest = async () => {
     const draft = buildDraft();
     setSampleInput(JSON.stringify(testValues));
-    await runScript(
+    const useMock = draft.target !== "none" && testSource === "custom";
+    const usedInput =
+      draft.target === "none"
+        ? ""
+        : useMock
+          ? mockTargetText
+          : draft.target === "selection"
+            ? (getActiveBridge()?.getSelection() ?? "")
+            : (tabs.find((t) => t.id === activeTabId)?.content ?? "");
+
+    const result = await runScript(
       {
         id: draft.id ?? "draft_test",
         name: draft.name || "Draft Script",
@@ -417,8 +467,19 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
         inputs: draft.inputs,
       },
       testValues,
-      { dryRun: true },
+      {
+        dryRun: true,
+        ...(useMock ? { mockTargetText } : {}),
+      },
     );
+
+    if (result.success && result.outputContent !== undefined) {
+      setSampleTest({
+        input: usedInput,
+        ...(draft.inputs.length > 0 ? { inputs: { ...testValues } } : {}),
+        output: result.outputContent,
+      });
+    }
   };
 
   const handleAddInput = () => {
@@ -877,6 +938,72 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                   )}
                 </div>
 
+                {target !== "none" && (
+                  <div className="flex flex-col gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[0.6875rem] font-medium text-[var(--text-main)]">
+                        Test Input
+                      </span>
+                      <SegmentedControl<TestInputSource>
+                        size="sm"
+                        options={TEST_SOURCE_OPTIONS.map((opt) =>
+                          opt.value === "active"
+                            ? {
+                                value: opt.value,
+                                label:
+                                  target === "selection"
+                                    ? "Selection"
+                                    : "Active Tab",
+                              }
+                            : opt,
+                        )}
+                        value={testSource}
+                        onChange={setTestSource}
+                        ariaLabel="Test input source"
+                      />
+                    </div>
+
+                    {testSource === "active" ? (
+                      activeTabInfo.isEmpty ? (
+                        <InlineBanner
+                          compact
+                          variant="warning"
+                          message={
+                            target === "selection"
+                              ? "No text selected in the active tab. Switch to Custom Text to test with sample input."
+                              : activeTabInfo.name
+                                ? `Active tab "${activeTabInfo.name}" is empty. Switch to Custom Text to test with sample input.`
+                                : "No tab is open. Switch to Custom Text to test with sample input."
+                          }
+                        />
+                      ) : (
+                        <span className="text-[0.6875rem] text-[var(--text-muted)]">
+                          Using{" "}
+                          <span className="font-medium text-[var(--text-main)]">
+                            {target === "selection" ? "selection from " : ""}
+                            {activeTabInfo.name}
+                          </span>{" "}
+                          ({activeTabInfo.length.toLocaleString()} chars)
+                        </span>
+                      )
+                    ) : (
+                      <textarea
+                        value={mockTargetText}
+                        onChange={(e) => setMockTargetText(e.target.value)}
+                        rows={3}
+                        placeholder={
+                          target === "selection"
+                            ? "Paste sample selected text to test..."
+                            : "Paste sample tab content to test..."
+                        }
+                        aria-label="Custom test input text"
+                        disabled={isRunning}
+                        className="w-full px-2.5 py-1.5 text-[0.6875rem] font-mono rounded-sm bg-[var(--bg-editor)] border border-[var(--border-color)] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)] resize-y min-h-[4rem] max-h-40 disabled:opacity-60"
+                      />
+                    )}
+                  </div>
+                )}
+
                 <ScriptInputForm
                   compact
                   inputs={inputs}
@@ -909,9 +1036,20 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
                     {lastResult.outputContent && (
                       <div className="flex flex-col gap-1">
-                        <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                          Output Preview
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                            Output Preview
+                          </span>
+                          {lastResult.success && (
+                            <span
+                              className="inline-flex items-center gap-1 text-[0.625rem] text-[var(--status-success-text)]"
+                              title="Automatically updated as this script's sample test (click Save Script to persist)"
+                            >
+                              <Check className="w-2.5 h-2.5" />
+                              <span>Sample updated</span>
+                            </span>
+                          )}
+                        </div>
                         <pre className="p-2 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-editor)] text-[0.6875rem] font-mono max-h-40 overflow-auto whitespace-pre-wrap break-words select-text text-[var(--text-highlight)]">
                           {lastResult.outputContent}
                         </pre>

@@ -36,6 +36,8 @@ function shouldIncludeAllTabContents(script: Pick<UserScript, "code" | "inputs">
 export interface RunScriptOptions {
   /** If true, runs script and returns output without mutating tabs/editor (used in Editor Test Run). */
   dryRun?: boolean;
+  /** Optional override for target text during dry-run testing without touching open tabs. */
+  mockTargetText?: string;
   engine?: IScriptExecutionEngine;
 }
 
@@ -89,8 +91,33 @@ export function useScriptRunner() {
         };
       });
 
-      const activeTab =
+      const hasMockTarget = options.mockTargetText !== undefined;
+      const mockText = options.mockTargetText ?? "";
+
+      let activeTab =
         contextTabs.find((t) => t.id === activeTabId) ?? null;
+
+      if (hasMockTarget) {
+        if (activeTab) {
+          activeTab = {
+            ...activeTab,
+            content:
+              script.target === "selection"
+                ? activeTab.content || mockText
+                : mockText,
+            selectedText:
+              script.target === "selection" ? mockText : activeTab.selectedText,
+          };
+        } else {
+          activeTab = {
+            id: "__mock_test_tab__",
+            name: "Sample Text",
+            language: "plaintext",
+            content: mockText,
+            selectedText: script.target === "selection" ? mockText : "",
+          };
+        }
+      }
 
       const engine = options.engine ?? defaultScriptEngine;
       const handle = engine.execute({

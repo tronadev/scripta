@@ -8,6 +8,7 @@ import type {
   ScriptFolder,
   ScriptInputDef,
   ScriptInputType,
+  ScriptSampleTest,
   ScriptTarget,
   UserScript,
 } from "../types/script.types";
@@ -143,6 +144,21 @@ function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function parseSampleTest(value: unknown): ScriptSampleTest | undefined {
+  if (!isObjectRecord(value)) return undefined;
+  if (typeof value.input !== "string" || typeof value.output !== "string") {
+    return undefined;
+  }
+  const sample: ScriptSampleTest = {
+    input: value.input,
+    output: value.output,
+  };
+  if (isObjectRecord(value.inputs)) {
+    sample.inputs = value.inputs;
+  }
+  return sample;
+}
+
 export function parseImportBundle(
   jsonStr: string,
   legacyFunctions: LegacyScriptFunction[] = [],
@@ -219,6 +235,9 @@ export function parseImportBundle(
         code: typeof candidate.code === "string" ? candidate.code : "",
         ...(typeof candidate.sampleInput === "string"
           ? { sampleInput: candidate.sampleInput }
+          : {}),
+        ...(parseSampleTest(candidate.sampleTest)
+          ? { sampleTest: parseSampleTest(candidate.sampleTest) }
           : {}),
         ...(typeof candidate.author === "string"
           ? { author: candidate.author }
@@ -310,6 +329,9 @@ export function parseImportBundle(
             ...(typeof parsed.sampleInput === "string"
               ? { sampleInput: parsed.sampleInput }
               : {}),
+            ...(parseSampleTest(parsed.sampleTest)
+              ? { sampleTest: parseSampleTest(parsed.sampleTest) }
+              : {}),
             ...(typeof parsed.author === "string"
               ? { author: parsed.author }
               : {}),
@@ -396,6 +418,7 @@ export interface RawScriptDraft {
   permissions?: { network?: boolean };
   inputs: ScriptInputDef[];
   sampleInput?: string;
+  sampleTest?: ScriptSampleTest;
   author?: string;
   version?: string;
   code: string;
@@ -415,6 +438,7 @@ export function toRawScriptJson(draft: RawScriptDraft): string {
       ...(draft.sampleInput?.trim()
         ? { sampleInput: draft.sampleInput.trim() }
         : {}),
+      ...(draft.sampleTest ? { sampleTest: draft.sampleTest } : {}),
       code: draft.code,
     },
     null,
@@ -454,6 +478,7 @@ export function parseRawScriptJson(jsonText: string): RawScriptDraft {
       : [],
     sampleInput:
       typeof parsed.sampleInput === "string" ? parsed.sampleInput : "",
+    sampleTest: parseSampleTest(parsed.sampleTest),
     author: typeof parsed.author === "string" ? parsed.author : "",
     version: typeof parsed.version === "string" ? parsed.version : "1.0.0",
     code: typeof parsed.code === "string" ? parsed.code : "",

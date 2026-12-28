@@ -71,6 +71,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: false,
       },
     ],
+    sampleTest: {
+      input: "  banana\napple\nbanana\ncherry  ",
+      inputs: { sortOrder: "Ascending", removeDups: true, doCapitalize: false },
+      output: "apple\nbanana\ncherry",
+    },
     code: `async function run(inputs, context) {
   let text = context.targetText;
   if (!text) throw new Error("No text available to format.");
@@ -111,6 +116,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Every Character",
       },
     ],
+    sampleTest: {
+      input: "Scripta",
+      inputs: { separator: "-", insertMode: "Every Character" },
+      output: "S-c-r-i-p-t-a",
+    },
     code: `async function run(inputs, context) {
   const source = context.selectedText || context.currentTab?.content || "";
   if (!source) throw new Error("Select text or open a non-empty tab.");
@@ -136,6 +146,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: ",",
       },
     ],
+    sampleTest: {
+      input: "Name,Role\nAlice,Dev\nBob,QA",
+      inputs: { delimiter: "," },
+      output: "| Name | Role |\n| --- | --- |\n| Alice | Dev |\n| Bob | QA |",
+    },
     code: `async function run(inputs, context) {
   const text = context.targetText.trim();
   if (!text) throw new Error("No rows found to convert.");
@@ -178,6 +193,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "camelCase",
       },
     ],
+    sampleTest: {
+      input: "hello world example",
+      inputs: { targetCase: "camelCase" },
+      output: "helloWorldExample",
+    },
     code: `async function run(inputs, context) {
   const source = context.selectedText || context.currentTab?.content || "";
   if (!source) throw new Error("No text selected.");
@@ -209,6 +229,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: false,
       },
     ],
+    sampleTest: {
+      input: "INFO started\nWARN low memory\nERROR timeout",
+      inputs: { pattern: "error|warn", invert: false },
+      output: "WARN low memory\nERROR timeout",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("Active tab is empty.");
   const filtered = context.utils.filterLines(context.targetText, inputs.pattern, inputs.invert);
@@ -231,6 +256,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         required: true,
       },
     ],
+    sampleTest: {
+      input: "name,role\nAlice,Dev\nBob,Designer",
+      inputs: { delimiter: "," },
+      output: '[\n  {\n    "name": "Alice",\n    "role": "Dev"\n  },\n  {\n    "name": "Bob",\n    "role": "Designer"\n  }\n]',
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No CSV data found.");
   const output = context.utils.csvToJson(context.targetText, inputs.delimiter || ",");
@@ -250,6 +280,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         required: true,
       },
     ],
+    sampleTest: {
+      input: '[{"name":"Alice","role":"Dev"}]',
+      inputs: { delimiter: "," },
+      output: "name,role\nAlice,Dev",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No JSON data found.");
   const output = context.utils.jsonToCsv(context.targetText, inputs.delimiter || ",");
@@ -269,6 +304,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "RGB",
       },
     ],
+    sampleTest: {
+      input: "#10b981",
+      inputs: { targetFormat: "RGB" },
+      output: "rgb(16, 185, 129)",
+    },
     code: `async function run(inputs, context) {
   const raw = (context.selectedText || context.currentTab?.content || "").trim();
   if (!raw) throw new Error("Select a HEX color (e.g. #10b981).");
@@ -294,6 +334,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Prettify (2 spaces)",
       },
     ],
+    sampleTest: {
+      input: '{"name":"Scripta","v":2}',
+      inputs: { operation: "Prettify (2 spaces)" },
+      output: '{\n  "name": "Scripta",\n  "v": 2\n}',
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("Active tab has no JSON text.");
 
@@ -322,6 +367,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Encode",
       },
     ],
+    sampleTest: {
+      input: "Hello Scripta!",
+      inputs: { mode: "Encode" },
+      output: "SGVsbG8gU2NyaXB0YSE=",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No text available.");
   const result =
@@ -344,6 +394,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Encode",
       },
     ],
+    sampleTest: {
+      input: "hello world & café",
+      inputs: { mode: "Encode" },
+      output: "hello%20world%20%26%20caf%C3%A9",
+    },
     code: `async function run(inputs, context) {
   const source = context.selectedText || context.currentTab?.content || "";
   if (!source) throw new Error("No text selected.");
@@ -368,6 +423,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Escape",
       },
     ],
+    sampleTest: {
+      input: '<div class="app">A & B</div>',
+      inputs: { mode: "Escape" },
+      output: "&lt;div class=&quot;app&quot;&gt;A &amp; B&lt;/div&gt;",
+    },
     code: `async function run(inputs, context) {
   const source = context.selectedText || context.currentTab?.content || "";
   if (!source) throw new Error("No text selected.");
@@ -398,6 +458,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: "Encrypt",
       },
     ],
+    sampleTest: {
+      input: "secret message",
+      inputs: { password: "key", mode: "Encrypt" },
+      output: "<Base64 XOR ciphertext>",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No text found.");
   const isDecrypt = inputs.mode === "Decrypt";
@@ -413,6 +478,10 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
       "Counts words, characters, lines, paragraphs, and estimated reading time (1-click).",
     target: "tab",
     inputs: [],
+    sampleTest: {
+      input: "Hello world!\nThis is a sample note.",
+      output: "# Text Statistics\n\n- **Words:** 7\n- **Lines:** 2\n- **Estimated Reading Time:** ~1 min (200 wpm)",
+    },
     code: `async function run(inputs, context) {
   const text = context.targetText || "";
   const trimmed = text.trim();
@@ -444,6 +513,10 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
       "Removes extra blank lines and collapses repeated spaces — great for pasted PDF/web text (1-click).",
     target: "tab",
     inputs: [],
+    sampleTest: {
+      input: "Hello    world\n\n\n\nSecond   line  ",
+      output: "Hello world\n\nSecond line",
+    },
     code: `async function run(inputs, context) {
   const text = context.targetText;
   if (!text) throw new Error("No text available to clean.");
@@ -496,6 +569,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: true,
       },
     ],
+    sampleTest: {
+      input: "Buy milk\nWrite tests\nShip release",
+      inputs: { style: "Checklist (- [ ] )", skipEmpty: true },
+      output: "- [ ] Buy milk\n- [ ] Write tests\n- [ ] Ship release",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No text found.");
   const lines = context.targetText.split(/\\r?\\n/);
@@ -538,6 +616,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: true,
       },
     ],
+    sampleTest: {
+      input: "first\nsecond\nthird",
+      inputs: { mode: "Reverse Lines", dropEmpty: true },
+      output: "third\nsecond\nfirst",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No lines to reorder.");
   let lines = context.targetText.split(/\\r?\\n/);
@@ -580,6 +663,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: true,
       },
     ],
+    sampleTest: {
+      input: "Contact a@example.com or b@test.vn (dup: a@example.com)",
+      inputs: { itemType: "Emails", deduplicate: true },
+      output: "a@example.com\nb@test.vn",
+    },
     code: `async function run(inputs, context) {
   const text = context.targetText;
   if (!text) throw new Error("No text to scan.");
@@ -605,6 +693,10 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
       "Converts titles (including Vietnamese accents and đ/Đ) into SEO-friendly URL slugs (1-click).",
     target: "selection",
     inputs: [],
+    sampleTest: {
+      input: "Hướng dẫn sử dụng Scripta đẹp mắt!",
+      output: "huong-dan-su-dung-scripta-dep-mat",
+    },
     code: `async function run(inputs, context) {
   const source = context.selectedText || context.currentTab?.content || "";
   if (!source.trim()) throw new Error("Select a title or open a non-empty tab.");
@@ -648,6 +740,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: true,
       },
     ],
+    sampleTest: {
+      input: "",
+      inputs: { length: 16, count: 2, includeSymbols: true },
+      output: "k9#Vp2$mLx!8qR4w\nZ7@nT3%bYc&5sF1d",
+    },
     code: `async function run(inputs, context) {
   const length = Math.max(6, Math.min(128, Number(inputs.length) || 16));
   const count = Math.max(1, Math.min(100, Number(inputs.count) || 5));
@@ -688,6 +785,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: false,
       },
     ],
+    sampleTest: {
+      input: "",
+      inputs: { count: 2, uppercase: false },
+      output: "550e8400-e29b-41d4-a716-446655440000\n9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+    },
     code: `async function run(inputs, context) {
   const count = Math.max(1, Math.min(500, Number(inputs.count) || 10));
   const items = [];
@@ -704,6 +806,10 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
       "Converts Unix timestamps ↔ readable dates, or outputs current time if empty (1-click).",
     target: "selection",
     inputs: [],
+    sampleTest: {
+      input: "1700000000",
+      output: "ISO:   2023-11-14T22:13:20.000Z\nUnix (s):  1700000000\nUnix (ms): 1700000000000",
+    },
     code: `async function run(inputs, context) {
   const raw = (context.selectedText || "").trim();
   const formatDate = (date) => [
@@ -739,6 +845,10 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
       "Extracts Markdown headings (#, ##, ###) into a nested clickable Table of Contents (1-click).",
     target: "tab",
     inputs: [],
+    sampleTest: {
+      input: "# Guide\n## Install\n### CLI",
+      output: "## Table of Contents\n\n- [Guide](#guide)\n  - [Install](#install)\n    - [CLI](#cli)",
+    },
     code: `async function run(inputs, context) {
   if (!context.targetText) throw new Error("No Markdown content found.");
   const lines = context.targetText.split(/\\r?\\n/);
@@ -791,6 +901,11 @@ export const BUILTIN_TEMPLATES_V2: readonly ScriptTemplateEntry[] = [
         defaultValue: true,
       },
     ],
+    sampleTest: {
+      input: "foo says hello to foo",
+      inputs: { rules: "foo => bar\nhello => hi", caseSensitive: true },
+      output: "bar says hi to bar",
+    },
     code: `async function run(inputs, context) {
   let text = context.targetText;
   if (!text) throw new Error("Active tab is empty.");

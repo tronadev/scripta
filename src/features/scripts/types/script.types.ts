@@ -31,6 +31,15 @@ export interface ScriptFolder {
   updatedAt: number;
 }
 
+export interface ScriptSampleTest {
+  /** Sample targetText (tab content or selected text) */
+  input: string;
+  /** Optional sample inputs object (e.g. { mode: "Decode from Base64" }) */
+  inputs?: Record<string, unknown>;
+  /** Sample expected output preview */
+  output: string;
+}
+
 export interface UserScript {
   schemaVersion: 2;
   id: string;
@@ -43,6 +52,7 @@ export interface UserScript {
   inputs: ScriptInputDef[];
   code: string;
   sampleInput?: string;
+  sampleTest?: ScriptSampleTest;
   author?: string;
   version?: string;
   pinned?: boolean;

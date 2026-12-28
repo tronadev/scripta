@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { ScriptFolder, UserScript } from "../types/script.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { SampleTestPopover } from "./SampleTestPopover";
 
 export interface ScriptCardProps {
   script: UserScript;
@@ -159,6 +160,12 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {script.sampleTest && (
+            <SampleTestPopover
+              sampleTest={script.sampleTest}
+              scriptName={script.name}
+            />
+          )}
           <button
             type="button"
             onClick={() => onRun(script)}

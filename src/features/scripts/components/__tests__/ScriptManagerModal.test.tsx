@@ -60,6 +60,18 @@ describe("ScriptManagerModal", () => {
     await user.click(screen.getByRole("radio", { name: "Templates" }));
     expect(screen.getByText("Text Formatter")).toBeInTheDocument();
 
+    // Open Sample Test popover for Text Formatter template
+    await user.click(
+      screen.getByRole("button", {
+        name: "View sample test for Text Formatter",
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Sample test for Text Formatter" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^apple\s+banana\s+cherry$/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
     await user.click(
       screen.getByRole("button", { name: "Add options for Text Formatter" }),
     );
@@ -105,5 +117,17 @@ describe("ScriptManagerModal", () => {
       screen.getByRole("tab", { name: /Test Run/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /JSON/i })).toBeInTheDocument();
+
+    // Switch to Test Run tab and verify mock test input switcher & empty-tab warning
+    await user.click(screen.getByRole("tab", { name: /Test Run/i }));
+    expect(screen.getByText("Test Input")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Switch to Custom Text to test with sample input/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Custom Text" }));
+    expect(
+      screen.getByRole("textbox", { name: "Custom test input text" }),
+    ).toBeInTheDocument();
   });
 });

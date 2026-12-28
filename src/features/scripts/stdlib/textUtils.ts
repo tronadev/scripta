@@ -119,3 +119,79 @@ export function convertCase(text: string, targetCase: string): string {
       return text;
   }
 }
+
+export function countWords(text: string): {
+  words: number;
+  chars: number;
+  charsNoSpaces: number;
+  lines: number;
+  paragraphs: number;
+} {
+  const str = String(text ?? "");
+  const trimmed = str.trim();
+  return {
+    words: trimmed ? trimmed.split(/\s+/).length : 0,
+    chars: str.length,
+    charsNoSpaces: str.replace(/\s/g, "").length,
+    lines: str ? str.split(/\r?\n/).length : 0,
+    paragraphs: trimmed
+      ? trimmed.split(/(?:\r?\n){2,}/).filter((p) => p.trim()).length
+      : 0,
+  };
+}
+
+export function stripEmptyLines(text: string): string {
+  if (!text) return "";
+  return String(text)
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .join("\n");
+}
+
+export function numberLines(
+  text: string,
+  start = 1,
+  separator = ". ",
+): string {
+  if (!text) return "";
+  const sep = separator ?? ". ";
+  let num = Number.isFinite(start) ? start : 1;
+  return String(text)
+    .split(/\r?\n/)
+    .map((line) => (line.trim() ? `${num++}${sep}${line}` : line))
+    .join("\n");
+}
+
+export function extractMatches(
+  text: string,
+  pattern: string,
+  deduplicate = true,
+): string[] {
+  if (!text || !pattern) return [];
+  const regex = new RegExp(pattern, "g");
+  const matches = String(text).match(regex) ?? [];
+  return deduplicate ? Array.from(new Set(matches)) : matches;
+}
+
+export function removeAccents(str: string): string {
+  if (!str) return "";
+  return String(str)
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+export function stripHtml(html: string): string {
+  if (!html) return "";
+  return String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+}

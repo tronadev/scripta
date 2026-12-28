@@ -7,11 +7,13 @@ import {
 } from "../stdlib";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { EmptyState } from "../../../shared/components/EmptyState";
+import { SampleTestPopover } from "./SampleTestPopover";
 
 const CATEGORY_OPTIONS = [
   { value: "all", label: "All" },
   { value: "text", label: "Text" },
   { value: "data", label: "Data" },
+  { value: "math", label: "Math" },
   { value: "encoding", label: "Encoding" },
 ] as const;
 
@@ -120,6 +122,10 @@ export const StdlibReferenceView: React.FC<StdlibReferenceViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    <SampleTestPopover
+                      sampleTest={entry.sampleTest}
+                      scriptName={entry.name}
+                    />
                     {onInsertSnippet && (
                       <button
                         type="button"

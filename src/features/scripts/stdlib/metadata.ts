@@ -1,4 +1,6 @@
-export type StdlibCategory = "text" | "data" | "encoding";
+import type { ScriptSampleTest } from "../types/script.types";
+
+export type StdlibCategory = "text" | "data" | "math" | "encoding";
 
 export interface StdlibEntry {
   name: string;
@@ -7,10 +9,11 @@ export interface StdlibEntry {
   description: string;
   example: string;
   snippet: string;
+  sampleTest: ScriptSampleTest;
 }
 
 export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
-  // Text
+  // Text (12)
   {
     name: "capitalize",
     category: "text",
@@ -18,14 +21,22 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Capitalizes the first letter of each word.",
     example: 'context.utils.capitalize("hello world") // "Hello World"',
     snippet: "context.utils.capitalize(text)",
+    sampleTest: {
+      input: "hello world from scripta",
+      output: "Hello World From Scripta",
+    },
   },
   {
     name: "slugify",
     category: "text",
     signature: "(str: string) => string",
-    description: "Converts text into an ASCII-safe URL slug.",
+    description: "Converts text (including Vietnamese accents & đ/Đ) into an ASCII-safe URL slug.",
     example: 'context.utils.slugify("Xin chào Scripta!") // "xin-chao-scripta"',
     snippet: "context.utils.slugify(text)",
+    sampleTest: {
+      input: "Hướng dẫn sử dụng Scripta đẹp!",
+      output: "huong-dan-su-dung-scripta-dep",
+    },
   },
   {
     name: "sortLines",
@@ -34,6 +45,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Sorts lines alphabetically with optional descending and case-folding.",
     example: 'context.utils.sortLines("b\\na\\nc", false, true)',
     snippet: "context.utils.sortLines(text, false, true)",
+    sampleTest: {
+      input: "cherry\napple\nbanana",
+      inputs: { descending: false, ignoreCase: true },
+      output: "apple\nbanana\ncherry",
+    },
   },
   {
     name: "removeDuplicateLines",
@@ -42,6 +58,10 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Removes duplicate lines while preserving first-seen order.",
     example: 'context.utils.removeDuplicateLines("a\\nb\\na") // "a\\nb"',
     snippet: "context.utils.removeDuplicateLines(text)",
+    sampleTest: {
+      input: "alpha\nbeta\nalpha\ngamma",
+      output: "alpha\nbeta\ngamma",
+    },
   },
   {
     name: "trimLines",
@@ -50,6 +70,10 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Trims leading and trailing whitespace from every line.",
     example: 'context.utils.trimLines("  hi  \\n  yo ")',
     snippet: "context.utils.trimLines(text)",
+    sampleTest: {
+      input: "  hello  \n   world\t",
+      output: "hello\nworld",
+    },
   },
   {
     name: "filterLines",
@@ -58,6 +82,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Keeps or removes lines matching a regular expression pattern.",
     example: 'context.utils.filterLines(text, "ERROR|WARN", false)',
     snippet: 'context.utils.filterLines(text, "pattern", false)',
+    sampleTest: {
+      input: "INFO ok\nWARN slow\nERROR fail",
+      inputs: { pattern: "ERROR|WARN", invert: false },
+      output: "WARN slow\nERROR fail",
+    },
   },
   {
     name: "insertSeparator",
@@ -66,6 +95,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Inserts a custom delimiter after every character or word.",
     example: 'context.utils.insertSeparator("abc", "-") // "a-b-c"',
     snippet: 'context.utils.insertSeparator(text, "-", "Every Character")',
+    sampleTest: {
+      input: "Scripta",
+      inputs: { separator: "-", mode: "Every Character" },
+      output: "S-c-r-i-p-t-a",
+    },
   },
   {
     name: "convertCase",
@@ -74,8 +108,87 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Converts text to UPPERCASE, lowercase, Title Case, camelCase, PascalCase, snake_case, kebab-case, or CONSTANT_CASE.",
     example: 'context.utils.convertCase("hello world", "camelCase") // "helloWorld"',
     snippet: 'context.utils.convertCase(text, "camelCase")',
+    sampleTest: {
+      input: "hello_world_example",
+      inputs: { targetCase: "camelCase" },
+      output: "helloWorldExample",
+    },
   },
-  // Data
+  {
+    name: "countWords",
+    category: "text",
+    signature: "(text: string) => { words, chars, charsNoSpaces, lines, paragraphs }",
+    description: "Returns word, character, line, and paragraph statistics.",
+    example: 'context.utils.countWords("Hello world\\nLine 2")',
+    snippet: "context.utils.countWords(text)",
+    sampleTest: {
+      input: "Hello world\nLine two",
+      output: '{\n  "words": 4,\n  "chars": 20,\n  "charsNoSpaces": 17,\n  "lines": 2,\n  "paragraphs": 1\n}',
+    },
+  },
+  {
+    name: "stripEmptyLines",
+    category: "text",
+    signature: "(text: string) => string",
+    description: "Removes blank and whitespace-only lines.",
+    example: 'context.utils.stripEmptyLines("a\\n\\n  \\nb") // "a\\nb"',
+    snippet: "context.utils.stripEmptyLines(text)",
+    sampleTest: {
+      input: "line 1\n\n   \nline 2",
+      output: "line 1\nline 2",
+    },
+  },
+  {
+    name: "numberLines",
+    category: "text",
+    signature: "(text: string, start?: number, separator?: string) => string",
+    description: "Prefixes non-empty lines with sequential numbers.",
+    example: 'context.utils.numberLines("a\\nb", 1, ". ")',
+    snippet: 'context.utils.numberLines(text, 1, ". ")',
+    sampleTest: {
+      input: "First\nSecond\nThird",
+      inputs: { start: 1, separator: ". " },
+      output: "1. First\n2. Second\n3. Third",
+    },
+  },
+  {
+    name: "extractMatches",
+    category: "text",
+    signature: "(text: string, pattern: string, deduplicate?: boolean) => string[]",
+    description: "Extracts all regex matches (emails, URLs, numbers, etc.) as an array.",
+    example: 'context.utils.extractMatches(text, "[\\\\w.+-]+@[\\\\w.-]+\\\\.[a-z]{2,}")',
+    snippet: 'context.utils.extractMatches(text, "pattern", true)',
+    sampleTest: {
+      input: "Mail a@x.com, b@y.vn, and a@x.com",
+      inputs: { pattern: "[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}", deduplicate: true },
+      output: '["a@x.com", "b@y.vn"]',
+    },
+  },
+  {
+    name: "removeAccents",
+    category: "text",
+    signature: "(str: string) => string",
+    description: "Strips Vietnamese and Unicode diacritics while keeping spaces and casing.",
+    example: 'context.utils.removeAccents("Xin chào Việt Nam!")',
+    snippet: "context.utils.removeAccents(text)",
+    sampleTest: {
+      input: "Đường phố Hà Nội đẹp",
+      output: "Duong pho Ha Noi dep",
+    },
+  },
+  {
+    name: "stripHtml",
+    category: "text",
+    signature: "(html: string) => string",
+    description: "Removes HTML tags, script/style blocks, and common entities into plain text.",
+    example: 'context.utils.stripHtml("<p>Hello <b>World</b></p>")',
+    snippet: "context.utils.stripHtml(text)",
+    sampleTest: {
+      input: "<p>Hello <b>Scripta</b> &amp; friends</p>",
+      output: "Hello Scripta & friends",
+    },
+  },
+  // Data (12)
   {
     name: "jsonPrettify",
     category: "data",
@@ -83,6 +196,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Parses and pretty-prints JSON with custom indentation.",
     example: "context.utils.jsonPrettify(text, 2)",
     snippet: "context.utils.jsonPrettify(text, 2)",
+    sampleTest: {
+      input: '{"name":"Scripta","v":2}',
+      inputs: { indent: 2 },
+      output: '{\n  "name": "Scripta",\n  "v": 2\n}',
+    },
   },
   {
     name: "jsonMinify",
@@ -91,6 +209,10 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Parses and minifies JSON into compact single-line format.",
     example: "context.utils.jsonMinify(text)",
     snippet: "context.utils.jsonMinify(text)",
+    sampleTest: {
+      input: '{\n  "name": "Scripta",\n  "v": 2\n}',
+      output: '{"name":"Scripta","v":2}',
+    },
   },
   {
     name: "csvToJson",
@@ -99,6 +221,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Converts delimited CSV rows into a formatted JSON array.",
     example: 'context.utils.csvToJson(text, ",")',
     snippet: 'context.utils.csvToJson(text, ",")',
+    sampleTest: {
+      input: "name,age\nAda,36",
+      inputs: { delimiter: "," },
+      output: '[\n  {\n    "name": "Ada",\n    "age": "36"\n  }\n]',
+    },
   },
   {
     name: "jsonToCsv",
@@ -107,6 +234,87 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Converts a JSON array of objects into escaped CSV rows.",
     example: 'context.utils.jsonToCsv(text, ",")',
     snippet: 'context.utils.jsonToCsv(text, ",")',
+    sampleTest: {
+      input: '[{"name":"Ada","age":36}]',
+      inputs: { delimiter: "," },
+      output: "name,age\nAda,36",
+    },
+  },
+  {
+    name: "csvToMarkdownTable",
+    category: "data",
+    signature: "(csvText: string, delimiter?: string) => string",
+    description: "Converts CSV rows directly into a GitHub Markdown table.",
+    example: 'context.utils.csvToMarkdownTable("name,role\\nAda,Dev")',
+    snippet: 'context.utils.csvToMarkdownTable(text, ",")',
+    sampleTest: {
+      input: "name,role\nAda,Dev\nBob,QA",
+      inputs: { delimiter: "," },
+      output: "| name | role |\n| --- | --- |\n| Ada | Dev |\n| Bob | QA |",
+    },
+  },
+  {
+    name: "jsonSortKeys",
+    category: "data",
+    signature: "(jsonStr: string, indent?: number) => string",
+    description: "Recursively sorts all object keys alphabetically for clean diffs.",
+    example: 'context.utils.jsonSortKeys(\'{"b":1,"a":2}\')',
+    snippet: "context.utils.jsonSortKeys(text, 2)",
+    sampleTest: {
+      input: '{"z":1,"a":{"d":4,"b":2}}',
+      inputs: { indent: 2 },
+      output: '{\n  "a": {\n    "b": 2,\n    "d": 4\n  },\n  "z": 1\n}',
+    },
+  },
+  {
+    name: "jsonFlatten",
+    category: "data",
+    signature: "(jsonStr: string, delimiter?: string) => string",
+    description: "Flattens nested JSON objects into dot-notation key/value pairs.",
+    example: 'context.utils.jsonFlatten(\'{"user":{"name":"Ada"}}\')',
+    snippet: 'context.utils.jsonFlatten(text, ".")',
+    sampleTest: {
+      input: '{"user":{"name":"Ada","role":"Dev"}}',
+      inputs: { delimiter: "." },
+      output: '{\n  "user.name": "Ada",\n  "user.role": "Dev"\n}',
+    },
+  },
+  {
+    name: "jsonUnflatten",
+    category: "data",
+    signature: "(jsonStr: string, delimiter?: string) => string",
+    description: "Expands dot-notation JSON keys back into nested objects.",
+    example: 'context.utils.jsonUnflatten(\'{"user.name":"Ada"}\')',
+    snippet: 'context.utils.jsonUnflatten(text, ".")',
+    sampleTest: {
+      input: '{"user.name":"Ada","user.role":"Dev"}',
+      inputs: { delimiter: "." },
+      output: '{\n  "user": {\n    "name": "Ada",\n    "role": "Dev"\n  }\n}',
+    },
+  },
+  {
+    name: "parseQueryString",
+    category: "data",
+    signature: "(query: string) => string",
+    description: "Parses a URL query string into formatted JSON.",
+    example: 'context.utils.parseQueryString("?a=1&b=hello")',
+    snippet: "context.utils.parseQueryString(text)",
+    sampleTest: {
+      input: "?page=2&tag=js&tag=ts",
+      output: '{\n  "page": "2",\n  "tag": [\n    "js",\n    "ts"\n  ]\n}',
+    },
+  },
+  {
+    name: "toQueryString",
+    category: "data",
+    signature: "(jsonStr: string) => string",
+    description: "Serializes a JSON object into a URL query string.",
+    example: 'context.utils.toQueryString(\'{"page":2,"q":"scripta"}\')',
+    snippet: "context.utils.toQueryString(text)",
+    sampleTest: {
+      input: '{"page":2,"tag":["js","ts"]}',
+      output: "page=2&tag=js&tag=ts",
+    },
   },
   {
     name: "colorConvert",
@@ -115,8 +323,102 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Converts a HEX color (#rgb or #rrggbb) into RGB, RGBA, or HSL.",
     example: 'context.utils.colorConvert("#10b981", "RGB") // "rgb(16, 185, 129)"',
     snippet: 'context.utils.colorConvert(text, "RGB")',
+    sampleTest: {
+      input: "#10b981",
+      inputs: { targetFormat: "RGB" },
+      output: "rgb(16, 185, 129)",
+    },
   },
-  // Encoding
+  {
+    name: "parseTimestamp",
+    category: "data",
+    signature: "(input: string | number) => { iso, local, unixSeconds, unixMs }",
+    description: "Converts a Unix timestamp (seconds/ms) or date string into ISO, local, and Unix formats.",
+    example: "context.utils.parseTimestamp(1700000000)",
+    snippet: "context.utils.parseTimestamp(text)",
+    sampleTest: {
+      input: "1700000000",
+      output: '{\n  "iso": "2023-11-14T22:13:20.000Z",\n  "unixSeconds": 1700000000,\n  "unixMs": 1700000000000\n}',
+    },
+  },
+  // Math (6)
+  {
+    name: "convertBase",
+    category: "math",
+    signature: "(value: string | number, fromBase?: number, toBase?: number) => string",
+    description: "Converts numbers between any base 2–36 (BIN, OCT, DEC, HEX) using BigInt precision.",
+    example: 'context.utils.convertBase("255", 10, 16) // "FF"',
+    snippet: "context.utils.convertBase(text, 10, 16)",
+    sampleTest: {
+      input: "255",
+      inputs: { fromBase: 10, toBase: 16 },
+      output: "FF",
+    },
+  },
+  {
+    name: "numberStats",
+    category: "math",
+    signature: "(text: string) => { count, sum, avg, min, max, median }",
+    description: "Extracts all numbers from text/columns and computes summary statistics.",
+    example: 'context.utils.numberStats("10, 20, 30, 40")',
+    snippet: "context.utils.numberStats(text)",
+    sampleTest: {
+      input: "10\n20\n30\n40",
+      output: '{\n  "count": 4,\n  "sum": 100,\n  "avg": 25,\n  "min": 10,\n  "max": 40,\n  "median": 25\n}',
+    },
+  },
+  {
+    name: "formatNumber",
+    category: "math",
+    signature: "(value: number | string, decimals?: number, locale?: string) => string",
+    description: "Formats numbers with thousands separators and optional fixed decimal places.",
+    example: 'context.utils.formatNumber(1234567.89, 2)',
+    snippet: 'context.utils.formatNumber(text, 2, "en-US")',
+    sampleTest: {
+      input: "1234567.891",
+      inputs: { decimals: 2, locale: "en-US" },
+      output: "1,234,567.89",
+    },
+  },
+  {
+    name: "formatBytes",
+    category: "math",
+    signature: "(bytes: number | string, decimals?: number) => string",
+    description: "Converts raw byte counts into human-readable units (B, KB, MB, GB, TB).",
+    example: "context.utils.formatBytes(1536) // \"1.5 KB\"",
+    snippet: "context.utils.formatBytes(text, 2)",
+    sampleTest: {
+      input: "1536",
+      inputs: { decimals: 2 },
+      output: "1.5 KB",
+    },
+  },
+  {
+    name: "convertUnit",
+    category: "math",
+    signature: "(value: number | string, fromUnit: string, toUnit: string) => number",
+    description: "Converts common length (mm..mi), mass (mg..lb), and temperature (c/f/k) units.",
+    example: 'context.utils.convertUnit(100, "c", "f") // 212',
+    snippet: 'context.utils.convertUnit(text, "km", "mi")',
+    sampleTest: {
+      input: "100",
+      inputs: { fromUnit: "c", toUnit: "f" },
+      output: "212",
+    },
+  },
+  {
+    name: "romanConvert",
+    category: "math",
+    signature: "(value: number | string) => string | number",
+    description: "Converts between integers (1–3999) and Roman numerals both ways.",
+    example: 'context.utils.romanConvert(2026) // "MMXXVI"',
+    snippet: "context.utils.romanConvert(text)",
+    sampleTest: {
+      input: "2026",
+      output: "MMXXVI",
+    },
+  },
+  // Encoding (8)
   {
     name: "base64Encode",
     category: "encoding",
@@ -124,6 +426,10 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Encodes UTF-8 text into Base64.",
     example: 'context.utils.base64Encode("Scripta")',
     snippet: "context.utils.base64Encode(text)",
+    sampleTest: {
+      input: "Hello Scripta!",
+      output: "SGVsbG8gU2NyaXB0YSE=",
+    },
   },
   {
     name: "base64Decode",
@@ -132,6 +438,10 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Decodes Base64 text back into UTF-8.",
     example: 'context.utils.base64Decode("U2NyaXB0YQ==")',
     snippet: "context.utils.base64Decode(text)",
+    sampleTest: {
+      input: "SGVsbG8gU2NyaXB0YSE=",
+      output: "Hello Scripta!",
+    },
   },
   {
     name: "urlEncodeDecode",
@@ -140,6 +450,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Encodes or decodes a URI component string.",
     example: 'context.utils.urlEncodeDecode("a b&c", false)',
     snippet: "context.utils.urlEncodeDecode(text, false)",
+    sampleTest: {
+      input: "hello world & café",
+      inputs: { isDecode: false },
+      output: "hello%20world%20%26%20caf%C3%A9",
+    },
   },
   {
     name: "htmlEntities",
@@ -148,6 +463,11 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Escapes or unescapes HTML special entities (&, <, >, \", ').",
     example: 'context.utils.htmlEntities("<div>hi</div>", false)',
     snippet: "context.utils.htmlEntities(text, false)",
+    sampleTest: {
+      input: '<div class="x">A & B</div>',
+      inputs: { isDecode: false },
+      output: "&lt;div class=&quot;x&quot;&gt;A &amp; B&lt;/div&gt;",
+    },
   },
   {
     name: "xorCipher",
@@ -156,5 +476,48 @@ export const STDLIB_ENTRIES: readonly StdlibEntry[] = [
     description: "Lightweight password-based XOR cipher encoded as Base64 (not for sensitive secrets).",
     example: 'context.utils.xorCipher(text, "secret", false)',
     snippet: "context.utils.xorCipher(text, inputs.password, false)",
+    sampleTest: {
+      input: "hello scripta",
+      inputs: { password: "key", isDecrypt: false },
+      output: "<Base64 XOR ciphertext>",
+    },
+  },
+  {
+    name: "decodeJwt",
+    category: "encoding",
+    signature: "(token: string) => string",
+    description: "Decodes a JWT header and payload into pretty JSON (offline, no signature check).",
+    example: "context.utils.decodeJwt(text)",
+    snippet: "context.utils.decodeJwt(text)",
+    sampleTest: {
+      input: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyXzEiLCJuYW1lIjoiQWRhIn0.sig",
+      output: '{\n  "header": {\n    "alg": "HS256"\n  },\n  "payload": {\n    "sub": "user_1",\n    "name": "Ada"\n  }\n}',
+    },
+  },
+  {
+    name: "toHex",
+    category: "encoding",
+    signature: "(str: string, isDecode?: boolean) => string",
+    description: "Converts UTF-8 text to space-separated hex bytes or decodes hex back to text.",
+    example: 'context.utils.toHex("Hi") // "48 69"',
+    snippet: "context.utils.toHex(text, false)",
+    sampleTest: {
+      input: "Hi",
+      inputs: { isDecode: false },
+      output: "48 69",
+    },
+  },
+  {
+    name: "hashString",
+    category: "encoding",
+    signature: '(str: string, algorithm?: "SHA-256" | "SHA-1" | "SHA-384" | "SHA-512") => Promise<string>',
+    description: "Computes a cryptographic hex digest asynchronously via Web Crypto API.",
+    example: 'await context.utils.hashString("hello", "SHA-256")',
+    snippet: 'await context.utils.hashString(text, "SHA-256")',
+    sampleTest: {
+      input: "hello",
+      inputs: { algorithm: "SHA-256" },
+      output: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    },
   },
 ] as const;

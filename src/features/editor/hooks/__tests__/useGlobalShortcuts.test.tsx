@@ -76,4 +76,43 @@ describe("useGlobalShortcuts", () => {
 
     expect(dispatched).toBe(true);
   });
+
+  it("ignores events already handled (defaultPrevented) by inner editors or popups", () => {
+    const moveUpHandler = vi.fn();
+    commandBus.register("edit.moveLineUp", moveUpHandler);
+
+    render(<ShortcutHost />);
+
+    const event = new KeyboardEvent("keydown", {
+      code: "ArrowUp",
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    event.preventDefault();
+    window.dispatchEvent(event);
+
+    expect(moveUpHandler).not.toHaveBeenCalled();
+  });
+
+  it("does not dispatch global editor shortcuts when focus is inside an aria-modal dialog", () => {
+    const moveDownHandler = vi.fn();
+    commandBus.register("edit.moveLineDown", moveDownHandler);
+
+    render(
+      <div>
+        <ShortcutHost />
+        <div role="dialog" aria-modal="true">
+          <div data-testid="modal-editor" tabIndex={0}>
+            Modal Editor
+          </div>
+        </div>
+      </div>,
+    );
+
+    const modalEditor = screen.getByTestId("modal-editor");
+    fireEvent.keyDown(modalEditor, { code: "ArrowDown", altKey: true });
+
+    expect(moveDownHandler).not.toHaveBeenCalled();
+  });
 });

@@ -11,8 +11,18 @@ export function useGlobalShortcuts(): void {
     const commandIds = Object.keys(COMMANDS) as CommandId[];
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Avoid firing shortcuts when user is typing inside text inputs / textareas (unless Alt modifier is used)
+      // Respect shortcuts already handled by embedded editors, popups, or autocompletion
+      if (e.defaultPrevented) {
+        return;
+      }
+
+      // Do not route global editor shortcuts into the main background editor while inside a modal
       const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[aria-modal="true"]')) {
+        return;
+      }
+
+      // Avoid firing shortcuts when user is typing inside text inputs / textareas (unless Alt modifier is used)
       const isInputFocused =
         target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
 

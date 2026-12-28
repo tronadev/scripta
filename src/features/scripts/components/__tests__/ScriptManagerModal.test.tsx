@@ -130,4 +130,35 @@ describe("ScriptManagerModal", () => {
       screen.getByRole("textbox", { name: "Custom test input text" }),
     ).toBeInTheDocument();
   });
+
+  it("ignores Escape keydown events already handled (defaultPrevented) by popups or autocomplete", () => {
+    const onClose = vi.fn();
+
+    render(
+      <EditorViewProvider>
+        <ScriptManagerModal
+          isOpen={true}
+          onClose={onClose}
+          onRunScript={vi.fn()}
+        />
+      </EditorViewProvider>,
+    );
+
+    const preventedEsc = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    preventedEsc.preventDefault();
+    window.dispatchEvent(preventedEsc);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const normalEsc = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(normalEsc);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

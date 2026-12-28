@@ -17,6 +17,10 @@ import {
   WrapText,
 } from "lucide-react";
 import { useEmbeddedCodeMirror } from "../hooks/useEmbeddedCodeMirror";
+import {
+  createDynamicScriptJsCompletion,
+  createScriptJsonCompletionSource,
+} from "../services/scriptCompletionSource";
 import { useScriptRunner } from "../hooks/useScriptRunner";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
@@ -92,7 +96,7 @@ const DEFAULT_SCRIPT_CODE = `// Available in context:
 // - context.replaceCurrentTab(content)     (undoable Ctrl+Z)
 // - context.replaceSelection(content)      (undoable Ctrl+Z)
 // - context.appendToCurrentTab(content)
-// - context.utils.*                        (18 built-in helpers)
+// - context.utils.*                        (40 built-in helpers)
 // - context.log(...args)
 // - context.fetch(...)                     (opt-in network permission)
 
@@ -180,6 +184,23 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
 
   const { runScript, abortRun, isRunning, lastResult } = useScriptRunner();
 
+  const [jsCompletion] = useState(() =>
+    createDynamicScriptJsCompletion(script?.inputs ?? []),
+  );
+  useEffect(() => {
+    jsCompletion.setInputs(inputs);
+  }, [jsCompletion, inputs]);
+
+  const jsCompletionSources = useMemo(
+    () => [jsCompletion.source],
+    [jsCompletion],
+  );
+
+  const jsonCompletionSources = useMemo(
+    () => [createScriptJsonCompletionSource()],
+    [],
+  );
+
   const {
     containerRef: codeContainerRef,
     viewRef: codeViewRef,
@@ -189,6 +210,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     languageExtension: javascript(),
     themeMode,
     onDocChange: setCode,
+    completionSources: jsCompletionSources,
   });
 
   const {
@@ -199,6 +221,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     initialDoc: "{}",
     languageExtension: json(),
     themeMode,
+    completionSources: jsonCompletionSources,
   });
 
   const isDirty = useMemo(() => {

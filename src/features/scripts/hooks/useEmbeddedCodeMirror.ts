@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { EditorState, Compartment, type Extension } from "@codemirror/state";
+import {
+  EditorState,
+  Compartment,
+  Prec,
+  type Extension,
+} from "@codemirror/state";
 import {
   EditorView,
   keymap,
   lineNumbers,
   highlightActiveLine,
   highlightActiveLineGutter,
+  tooltips,
 } from "@codemirror/view";
 import {
   defaultKeymap,
@@ -19,6 +25,14 @@ import {
   syntaxHighlighting,
   defaultHighlightStyle,
 } from "@codemirror/language";
+import {
+  acceptCompletion,
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+  type CompletionSource,
+} from "@codemirror/autocomplete";
 import { oneDark } from "@codemirror/theme-one-dark";
 
 const subscribeSystemTheme = (callback: () => void): (() => void) => {
@@ -44,6 +58,8 @@ export interface UseEmbeddedCodeMirrorOptions {
   themeMode: "dark" | "light" | "system";
   readOnly?: boolean;
   onDocChange?: (doc: string) => void;
+  completionSources?: readonly CompletionSource[];
+  enableCloseBrackets?: boolean;
 }
 
 /**
@@ -58,6 +74,8 @@ export function useEmbeddedCodeMirror({
   themeMode,
   readOnly = false,
   onDocChange,
+  completionSources,
+  enableCloseBrackets = true,
 }: UseEmbeddedCodeMirrorOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -106,11 +124,32 @@ export function useEmbeddedCodeMirror({
       bracketMatching(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       languageExtension,
+      tooltips({ parent: document.body }),
+      autocompletion({
+        activateOnTyping: true,
+        icons: true,
+        maxRenderedOptions: 40,
+      }),
+      ...(completionSources && completionSources.length > 0
+        ? [
+            EditorState.languageData.of(() =>
+              completionSources.map((autocomplete) => ({ autocomplete })),
+            ),
+          ]
+        : []),
+      ...(enableCloseBrackets ? [closeBrackets()] : []),
       baseTheme,
       compartments.theme.of(isDark ? oneDark : []),
       compartments.wordWrap.of([]),
       compartments.editable.of(EditorView.editable.of(!readOnly)),
-      keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+      Prec.high(keymap.of([{ key: "Tab", run: acceptCompletion }])),
+      keymap.of([
+        ...completionKeymap,
+        ...(enableCloseBrackets ? closeBracketsKeymap : []),
+        ...defaultKeymap,
+        ...historyKeymap,
+        indentWithTab,
+      ]),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           onDocChangeRef.current?.(update.state.doc.toString());

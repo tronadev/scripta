@@ -4,6 +4,8 @@ import { useUiStore } from "../store/uiStore";
 import { DropdownMenu } from "../../shared/components/DropdownMenu";
 import { Z_INDEX } from "../../core/constants/zIndex";
 import { useEditorCommands } from "../../features/editor/hooks/useEditorCommands";
+import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "../../features/workspace/hooks/useWorkspaceVault";
 import { APP_TITLE } from "../../core/constants/app";
 import { DonateMenuItems } from "./DonateMenuItems";
 import { FileMenu } from "./menus/FileMenu";
@@ -18,9 +20,14 @@ import { MobileBrandMenu } from "./menus/MobileBrandMenu";
 export const MenuBar: React.FC = () => {
   const openModal = useUiStore((s) => s.openModal);
   const editorCmds = useEditorCommands();
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
 
   const triggerClass =
     "px-2 py-0.5 rounded hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] transition-colors inline-block cursor-pointer shrink-0 whitespace-nowrap";
+  const lockedMenuClass = isWorkspaceLocked
+    ? "opacity-40 pointer-events-none"
+    : "";
 
   return (
     <div
@@ -29,25 +36,35 @@ export const MenuBar: React.FC = () => {
     >
       <DropdownMenu.Group openOnHover>
         <FileMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-        <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-        <ViewMenu triggerClass={triggerClass} editorCmds={editorCmds} />
-        <ScriptsMenu triggerClass={triggerClass} />
+        <div
+          className={`flex items-center gap-1 transition-opacity ${lockedMenuClass}`}
+          aria-disabled={isWorkspaceLocked || undefined}
+        >
+          <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
+          <ViewMenu triggerClass={triggerClass} editorCmds={editorCmds} />
+          <ScriptsMenu triggerClass={triggerClass} />
+        </div>
 
         {/* Desktop-only Menus */}
         <div className="hidden md:flex items-center gap-1">
-          <DropdownMenu
-            alignGutter
-            trigger={<span className={triggerClass}>Encoding</span>}
+          <div
+            className={`flex items-center gap-1 transition-opacity ${lockedMenuClass}`}
+            aria-disabled={isWorkspaceLocked || undefined}
           >
-            <EncodingMenuItems />
-          </DropdownMenu>
+            <DropdownMenu
+              alignGutter
+              trigger={<span className={triggerClass}>Encoding</span>}
+            >
+              <EncodingMenuItems />
+            </DropdownMenu>
 
-          <DropdownMenu
-            trigger={<span className={triggerClass}>Syntax</span>}
-            scrollable
-          >
-            <LanguageMenuItems />
-          </DropdownMenu>
+            <DropdownMenu
+              trigger={<span className={triggerClass}>Syntax</span>}
+              scrollable
+            >
+              <LanguageMenuItems />
+            </DropdownMenu>
+          </div>
 
           <DropdownMenu trigger={<span className={triggerClass}>Settings</span>}>
             <DropdownMenu.Item

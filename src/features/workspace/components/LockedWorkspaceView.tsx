@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyRound, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Lock, RefreshCw, Unlock } from "lucide-react";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useWorkspaceStore } from "../store/workspaceStore";
@@ -17,19 +17,27 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
 
   const [mode, setMode] = useState<"password" | "recovery">("password");
   const [secret, setSecret] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const hasRecoveryKey = Boolean(workspace.vault?.recoveryWrappedDek);
   const tabCount = workspace.tabCount ?? workspace.tabs.length;
 
+  const updateCapsLock = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (mode === "password" && typeof e.getModifierState === "function") {
+      setCapsLockOn(e.getModifierState("CapsLock"));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!secret.trim()) {
       setErrorMsg(
         mode === "password"
-          ? "Please enter your Master Password."
-          : "Please enter your Recovery Key.",
+          ? "Please enter your master password."
+          : "Please enter your recovery key.",
       );
       return;
     }
@@ -43,6 +51,8 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
         mode,
       );
       setSecret("");
+      setShowPassword(false);
+      setCapsLockOn(false);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to unlock workspace.",
@@ -53,8 +63,14 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
   };
 
   return (
-    <div className="h-full w-full flex items-center justify-center p-6 bg-[var(--bg-editor)]">
-      <div className="w-full max-w-md rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm space-y-5">
+    <div
+      className="h-full w-full flex items-center justify-center p-6 bg-[var(--bg-editor)] relative overflow-hidden"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 7%, transparent) 0%, transparent 55%)",
+      }}
+    >
+      <div className="w-full max-w-md rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-xl space-y-5 relative">
         <div className="flex flex-col items-center text-center space-y-2">
           <div className="w-12 h-12 rounded-xl bg-[var(--bg-app)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)]">
             <Lock className="w-6 h-6" />
@@ -63,9 +79,9 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
             {workspace.name}
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
-            This Encrypted Workspace is locked ({tabCount}{" "}
+            This encrypted workspace is locked ({tabCount}{" "}
             {tabCount === 1 ? "tab" : "tabs"}). Enter your{" "}
-            {mode === "password" ? "Master Password" : "Recovery Key"} to unlock
+            {mode === "password" ? "master password" : "recovery key"} to unlock
             for this session.
           </p>
         </div>
@@ -81,21 +97,53 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
           <div>
-            <label className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1">
+            <label
+              htmlFor="vault-unlock-input"
+              className="block text-[0.6875rem] font-medium text-[var(--text-muted)] mb-1"
+            >
               {mode === "password" ? "Master Password" : "Recovery Key"}
             </label>
-            <input
-              type={mode === "password" ? "password" : "text"}
-              autoFocus
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-              placeholder={
-                mode === "password"
-                  ? "Enter master password..."
-                  : "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-              }
-              className="w-full px-3 py-2 text-xs bg-[var(--bg-app)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] font-mono"
-            />
+            <div className="relative">
+              <input
+                id="vault-unlock-input"
+                type={mode === "password" && !showPassword ? "password" : "text"}
+                autoFocus
+                autoComplete={mode === "password" ? "current-password" : "off"}
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
+                onKeyDown={updateCapsLock}
+                onKeyUp={updateCapsLock}
+                onBlur={() => setCapsLockOn(false)}
+                placeholder={
+                  mode === "password"
+                    ? "Enter master password..."
+                    : "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                }
+                className={`w-full py-2 text-xs bg-[var(--bg-app)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/25 transition-shadow ${
+                  mode === "password" ? "pl-3 pr-9 font-sans" : "px-3 font-mono"
+                }`}
+              />
+              {mode === "password" && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+            {mode === "password" && capsLockOn && (
+              <p className="mt-1 text-[0.6875rem] text-[var(--status-warning-text)]">
+                Caps Lock is on
+              </p>
+            )}
           </div>
 
           <button
@@ -106,7 +154,7 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
             {isUnlocking ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
             ) : mode === "password" ? (
-              <ShieldCheck className="w-4 h-4" />
+              <Unlock className="w-4 h-4" />
             ) : (
               <KeyRound className="w-4 h-4" />
             )}
@@ -123,9 +171,11 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
                   prev === "password" ? "recovery" : "password",
                 );
                 setSecret("");
+                setShowPassword(false);
+                setCapsLockOn(false);
                 setErrorMsg(null);
               }}
-              className="text-[var(--accent)] hover:underline cursor-pointer"
+              className="text-[var(--text-main)]/75 hover:text-[var(--text-highlight)] hover:underline cursor-pointer"
             >
               {mode === "password"
                 ? "Use Recovery Key instead"
@@ -150,7 +200,7 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
                 onClick={() =>
                   void workspaceCoordinator.switchWorkspace(target.id)
                 }
-                className="text-[var(--text-muted)] hover:text-[var(--text-main)] hover:underline cursor-pointer"
+                className="text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] hover:underline font-medium cursor-pointer"
               >
                 {label}
               </button>

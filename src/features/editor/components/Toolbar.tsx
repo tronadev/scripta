@@ -170,9 +170,10 @@ export const Toolbar: React.FC = () => {
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
   );
   const showCloudDot =
-    Boolean(activeWorkspace?.lastSyncedAt) ||
-    autoSyncEnabled ||
-    Boolean(syncRuntime && syncRuntime.phase !== "idle");
+    !isWorkspaceLocked &&
+    (Boolean(activeWorkspace?.lastSyncedAt) ||
+      autoSyncEnabled ||
+      Boolean(syncRuntime && syncRuntime.phase !== "idle"));
   const cloudDotColor =
     syncRuntime?.phase === "syncing"
       ? "var(--accent-blue)"
@@ -221,11 +222,16 @@ export const Toolbar: React.FC = () => {
       className="h-11 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 flex items-center justify-between gap-2 shrink-0 select-none relative"
     >
       {/* Group: File Operations */}
-      <div className="flex items-center gap-0.5">
+      <div
+        className={`flex items-center gap-0.5 transition-opacity ${
+          isWorkspaceLocked ? "opacity-40 pointer-events-none" : ""
+        }`}
+        aria-disabled={isWorkspaceLocked || undefined}
+      >
         <button
           onClick={() => createTab()}
           disabled={isWorkspaceLocked}
-          className="toolbar-btn disabled:opacity-40 disabled:cursor-not-allowed"
+          className="toolbar-btn disabled:cursor-not-allowed"
           title={
             isWorkspaceLocked
               ? "Unlock workspace to create tabs"
@@ -238,7 +244,7 @@ export const Toolbar: React.FC = () => {
         <button
           onClick={() => openFileAction()}
           disabled={isWorkspaceLocked}
-          className="toolbar-btn disabled:opacity-40 disabled:cursor-not-allowed"
+          className="toolbar-btn disabled:cursor-not-allowed"
           title={
             isWorkspaceLocked
               ? "Unlock workspace to open files"
@@ -250,7 +256,8 @@ export const Toolbar: React.FC = () => {
 
         <button
           onClick={() => saveCurrentTab()}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Save File (Alt+S)"
         >
           <Save className="w-4 h-4 text-[var(--accent-blue)]" />
@@ -258,7 +265,8 @@ export const Toolbar: React.FC = () => {
 
         <button
           onClick={() => saveCurrentTabAs()}
-          className="toolbar-btn hidden sm:flex"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn hidden sm:flex disabled:cursor-not-allowed"
           title="Save As... (Alt+Shift+S)"
         >
           <FileDown className="w-4 h-4 text-[var(--text-muted)]" />
@@ -269,7 +277,8 @@ export const Toolbar: React.FC = () => {
         {/* Group: Undo & Redo */}
         <button
           onClick={editorCmds.undo}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Undo (Ctrl+Z)"
         >
           <Undo2 className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--text-main)]" />
@@ -277,7 +286,8 @@ export const Toolbar: React.FC = () => {
 
         <button
           onClick={editorCmds.redo}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Redo (Ctrl+Y)"
         >
           <Redo2 className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--text-main)]" />
@@ -288,7 +298,8 @@ export const Toolbar: React.FC = () => {
         {/* Group: Search & View */}
         <button
           onClick={() => toggleSearch()}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Find / Replace (Alt+F)"
         >
           <Search className="w-4 h-4 text-[var(--accent-purple)]" />
@@ -296,7 +307,8 @@ export const Toolbar: React.FC = () => {
 
         <button
           onClick={() => setFontSize(1)}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Increase Font Size"
         >
           <AArrowUp className="w-4 h-4 text-[var(--text-muted)]" />
@@ -304,7 +316,8 @@ export const Toolbar: React.FC = () => {
 
         <button
           onClick={() => setFontSize(-1)}
-          className="toolbar-btn"
+          disabled={isWorkspaceLocked}
+          className="toolbar-btn disabled:cursor-not-allowed"
           title="Decrease Font Size"
         >
           <AArrowDown className="w-4 h-4 text-[var(--text-muted)]" />
@@ -316,7 +329,8 @@ export const Toolbar: React.FC = () => {
         <div className="flex items-center bg-[var(--bg-surface)] p-0.5 rounded-sm border border-[var(--border-color)]">
           <button
             onClick={() => setPreviewMode("editor-only")}
-            className={`px-2 py-1 rounded-xs text-xs flex items-center gap-1.5 transition-colors ${
+            disabled={isWorkspaceLocked}
+            className={`px-2 py-1 rounded-xs text-xs flex items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
               previewMode === "editor-only"
                 ? "bg-[var(--bg-app)] text-[var(--text-highlight)] font-semibold shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -330,7 +344,8 @@ export const Toolbar: React.FC = () => {
           {/* Hidden on mobile (<md): Split view is cramped on mobile */}
           <button
             onClick={() => setPreviewMode("split")}
-            className={`hidden md:flex px-2 py-1 rounded-xs text-xs items-center gap-1.5 transition-colors ${
+            disabled={isWorkspaceLocked}
+            className={`hidden md:flex px-2 py-1 rounded-xs text-xs items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
               previewMode === "split"
                 ? "bg-[var(--bg-app)] text-[var(--text-highlight)] font-semibold shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -343,7 +358,8 @@ export const Toolbar: React.FC = () => {
 
           <button
             onClick={() => setPreviewMode("preview-only")}
-            className={`px-2 py-1 rounded-xs text-xs flex items-center gap-1.5 transition-colors ${
+            disabled={isWorkspaceLocked}
+            className={`px-2 py-1 rounded-xs text-xs flex items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
               previewMode === "preview-only"
                 ? "bg-[var(--bg-app)] text-[var(--text-highlight)] font-semibold shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -396,44 +412,54 @@ export const Toolbar: React.FC = () => {
           </div>
         )}
 
-        {/* Word Wrap Toggle (Desktop) */}
-        <button
-          onClick={toggleLineWrapping}
-          className={`toolbar-btn hidden md:flex items-center gap-1 ${
-            lineWrapping
-              ? "bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30 font-medium"
-              : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+        {/* Editor Formatting Tools (Desktop - dimmed & disabled while locked) */}
+        <div
+          className={`hidden md:flex items-center gap-1.5 transition-opacity ${
+            isWorkspaceLocked ? "opacity-40 pointer-events-none" : ""
           }`}
-          title={`Word Wrap: ${lineWrapping ? "ON" : "OFF"}`}
+          aria-disabled={isWorkspaceLocked || undefined}
         >
-          <WrapText className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Code Folding Buttons (Desktop) */}
-        <div className="hidden md:flex items-center bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xs p-0.5 gap-0.5">
+          {/* Word Wrap Toggle */}
           <button
-            onClick={editorCmds.foldAll}
-            className="toolbar-btn p-1 h-6 w-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            title="Fold All Code"
+            onClick={toggleLineWrapping}
+            disabled={isWorkspaceLocked}
+            className={`toolbar-btn flex items-center gap-1 disabled:cursor-not-allowed ${
+              lineWrapping && !isWorkspaceLocked
+                ? "bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30 font-medium"
+                : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
+            }`}
+            title={`Word Wrap: ${lineWrapping ? "ON" : "OFF"}`}
           >
-            <FoldVertical className="w-3.5 h-3.5" />
+            <WrapText className="w-3.5 h-3.5" />
           </button>
-          <button
-            onClick={editorCmds.unfoldAll}
-            className="toolbar-btn p-1 h-6 w-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)]"
-            title="Unfold All Code"
-          >
-            <UnfoldVertical className="w-3.5 h-3.5" />
-          </button>
-        </div>
 
-        {/* Convert Case Dropdown (Desktop) */}
-        <div className="hidden md:block">
+          {/* Code Folding Buttons */}
+          <div className="flex items-center bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xs p-0.5 gap-0.5">
+            <button
+              onClick={editorCmds.foldAll}
+              disabled={isWorkspaceLocked}
+              className="toolbar-btn p-1 h-6 w-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:cursor-not-allowed"
+              title="Fold All Code"
+            >
+              <FoldVertical className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={editorCmds.unfoldAll}
+              disabled={isWorkspaceLocked}
+              className="toolbar-btn p-1 h-6 w-6 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:cursor-not-allowed"
+              title="Unfold All Code"
+            >
+              <UnfoldVertical className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Convert Case Dropdown */}
           <DropdownMenu
             align="right"
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                disabled={isWorkspaceLocked}
+                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] disabled:cursor-not-allowed"
                 title="Convert Case to..."
               >
                 <CaseSensitive className="w-4 h-4" />
@@ -514,7 +540,7 @@ export const Toolbar: React.FC = () => {
                         : "text-[var(--accent-yellow)]"
                     }`}
                   />
-                  {activeWorkspace?.lastSyncedAt && (
+                  {activeWorkspace?.lastSyncedAt && !isWorkspaceLocked && (
                     <span
                       className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--accent-blue)] ring-1 ring-[var(--bg-toolbar)]"
                       title="Cloud Synced"

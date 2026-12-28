@@ -15,7 +15,6 @@ import {
   Sun,
   Moon,
   Laptop,
-  Sparkles,
   X,
   MoreVertical,
   Folder,
@@ -42,6 +41,8 @@ import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
 import { BookmarkMenuItems } from "./BookmarkMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { detectLanguageFromContent } from "../../../core/utils/fileDetection";
+import { getFileIconConfig } from "../../../core/constants/fileTypeIcons";
+import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorCommands } from "../hooks/useEditorCommands";
 import { Z_INDEX } from "../../../core/constants/zIndex";
 import {
@@ -52,6 +53,25 @@ import {
 } from "../services/shareService";
 import { ConvertCaseMenuItems } from "./ConvertCaseMenuItems";
 
+const LANGUAGE_DISPLAY_NAMES: Partial<Record<SupportedLanguage, string>> = {
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  markdown: "Markdown",
+  mermaid: "Mermaid",
+  python: "Python",
+  json: "JSON",
+  html: "HTML",
+  css: "CSS",
+  svg: "SVG",
+  csv: "CSV",
+  latex: "LaTeX",
+  plaintext: "Plain Text",
+};
+
+const formatLanguageDisplayName = (lang: SupportedLanguage): string =>
+  LANGUAGE_DISPLAY_NAMES[lang] ??
+  lang.charAt(0).toUpperCase() + lang.slice(1);
+
 export const Toolbar: React.FC = () => {
   const tabs = useEditorStore((s) => s.tabs);
   const activeTabId = useEditorStore((s) => s.activeTabId);
@@ -60,9 +80,9 @@ export const Toolbar: React.FC = () => {
     (s) => s.setLanguageForActiveTab,
   );
 
-  const [dismissedTabSuggestion, setDismissedTabSuggestion] = useState<
-    string | null
-  >(null);
+  const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const editorCmds = useEditorCommands();
 
@@ -120,10 +140,26 @@ export const Toolbar: React.FC = () => {
   const detected = activeTab?.content
     ? detectLanguageFromContent(activeTab.content)
     : null;
+  const suggestionKey =
+    activeTab && detected ? `${activeTab.id}-${detected}` : null;
+  const detectedLabel = detected ? formatLanguageDisplayName(detected) : "";
+  const detectedIconPath = detected
+    ? getFileIconConfig(detected, undefined, undefined, "accent").path
+    : null;
   const hasSuggestion =
     Boolean(detected) &&
     detected !== activeTab?.language &&
-    dismissedTabSuggestion !== `${activeTab?.id}-${detected}`;
+    suggestionKey !== null &&
+    !dismissedSuggestions.has(suggestionKey);
+
+  const dismissSuggestion = () => {
+    if (!suggestionKey) return;
+    setDismissedSuggestions((prev) => {
+      const next = new Set(prev);
+      next.add(suggestionKey);
+      return next;
+    });
+  };
 
   return (
     <div
@@ -260,27 +296,39 @@ export const Toolbar: React.FC = () => {
       <div className="flex items-center gap-1.5">
         {/* Smart Language Suggestion Pill (Desktop only directly, or mobile via More) */}
         {hasSuggestion && detected && (
-          <div className="hidden md:flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-sm bg-[var(--accent)]/15 border border-[var(--accent)]/40 text-xs text-[var(--accent)] animate-fade-in shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-            <button
-              onClick={() => setLanguageForActiveTab(detected)}
-              className="font-medium text-[0.6875rem] hover:underline cursor-pointer flex items-center gap-1"
-              title={`Content looks like ${detected.toUpperCase()}. Click to switch language.`}
-            >
-              <span>Switch to</span>
-              <strong className="uppercase font-bold tracking-wide">
-                {detected}
-              </strong>
-            </button>
-            <button
-              onClick={() =>
-                setDismissedTabSuggestion(`${activeTab?.id}-${detected}`)
-              }
-              className="p-0.5 hover:text-white rounded-xs hover:bg-[var(--bg-surface-elevated)] transition-colors ml-0.5"
-              title="Dismiss suggestion"
-            >
-              <X className="w-3 h-3" />
-            </button>
+          <div className="hidden md:flex items-center gap-1.5">
+            <div className="h-[30px] inline-flex items-center rounded-sm bg-[var(--accent)]/12 border border-[var(--accent)]/35 text-[var(--accent)] overflow-hidden shadow-2xs">
+              <button
+                onClick={() => setLanguageForActiveTab(detected)}
+                className="h-full px-2 flex items-center gap-1.5 text-xs font-medium whitespace-nowrap hover:bg-[var(--accent)]/15 transition-colors cursor-pointer"
+                title={`Detected ${detectedLabel} syntax. Click to switch editor syntax mode only (keeps filename unchanged).`}
+              >
+                {detectedIconPath && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="w-3.5 h-3.5 shrink-0"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d={detectedIconPath} />
+                  </svg>
+                )}
+                <span>Use {detectedLabel}</span>
+              </button>
+              <span
+                className="w-px h-4 bg-[var(--accent)]/25 shrink-0"
+                aria-hidden="true"
+              />
+              <button
+                onClick={dismissSuggestion}
+                className="h-full px-1.5 flex items-center justify-center text-[var(--accent)]/80 hover:text-[var(--text-highlight)] hover:bg-[var(--accent)]/15 transition-colors cursor-pointer"
+                title="Dismiss suggestion for this tab"
+                aria-label="Dismiss syntax suggestion"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <div className="w-[1px] h-5 bg-[var(--border-color)]" />
           </div>
         )}
 
@@ -568,9 +616,18 @@ export const Toolbar: React.FC = () => {
               <>
                 <DropdownMenu.Item
                   icon={
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    detectedIconPath ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-3.5 h-3.5 text-[var(--accent)]"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d={detectedIconPath} />
+                      </svg>
+                    ) : undefined
                   }
-                  label={`Switch to ${detected.toUpperCase()}`}
+                  label={`Use ${detectedLabel}`}
                   onSelect={() => setLanguageForActiveTab(detected)}
                 />
                 <DropdownMenu.Separator />

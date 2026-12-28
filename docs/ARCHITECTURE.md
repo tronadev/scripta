@@ -92,3 +92,22 @@ Key architectural invariants:
 - Configured via `vite-plugin-pwa` using Workbox `generateSW`.
 - Pre-caches core JavaScript chunks, web fonts, stylesheets, and SVG icons.
 - Runtime `CacheFirst` caching (30 days) for Pyodide WASM assets from jsDelivr.
+
+---
+
+## 7. Cloud Sync Engine, Auto-Sync & Encrypted Workspaces (Vault)
+
+- **Pluggable Provider Registry (`src/features/storage/registry/`)**: `CloudProviderRegistry` registers `CloudProviderDescriptor` plugins (`dropbox`, `github`) with declared `capabilities`, typed `CloudStorageError` codes (`AUTH_EXPIRED`, `CONFLICT`, `RATE_LIMIT`, `NETWORK`, `PAYLOAD_TOO_LARGE`, `VAULT_LOCKED`), and generic OAuth callback routing with CSRF `state` verification.
+- **Pure Sync Engine & Envelope v2 (`src/features/storage/engine/`)**:
+  - Canonical fixed path `workspaces/{workspaceId}.scripta.json` enables native provider **CAS** (`Dropbox update: rev`, `GitHub sha`) and free provider version history.
+  - Lightweight `workspaces/index.json` accelerates remote listing while `payloadMigrator.ts` maintains backward compatibility with legacy v1 raw/encrypted files.
+  - **Write-before-delete** guarantees legacy files are removed only after canonical writes succeed.
+  - **Local Safety Snapshots** (`STORES.LOCAL_SNAPSHOTS`, `TextEditorDB` v9, max 5 per workspace) are saved automatically before overwrite/restore operations.
+- **4-Layer Auto-Sync Concurrency (`autoSyncScheduler.ts`, `syncConcurrency.ts`)**:
+  - Reschedulable `setTimeout` (default `60s`, off by default), `SingleFlightCoordinator` coalescing, `revisionAtStart` + SHA-256 `contentHash` deduplication.
+  - Cross-tab locking via `navigator.locks` (with `localStorage` lease fallback) + `BroadcastChannel("scripta-sync-events")`.
+  - Pauses automatically on `offline`, hidden tab, locked vault, `409 Conflict`, or `AUTH_EXPIRED`; exponential backoff on `429`/`5xx`.
+- **Encrypted Workspaces — Vault v2 (`src/features/workspace/security/`)**:
+  - Two-tier **KEK + DEK** encryption (`PBKDF2-SHA256` 210,000 iterations wraps a random 256-bit `AES-GCM` DEK, plus optional one-time Recovery Key).
+  - Unlocked DEKs live **exclusively in RAM** (`workspaceKeyring`, non-extractable `CryptoKey`) with idle auto-lock (default 15m) and cross-tab `BroadcastChannel("scripta-vault")` locking.
+  - Zero-leak session guard prevents plaintext tabs of Encrypted Workspaces from ever entering `STORES.SESSION` (`tabs_session`).

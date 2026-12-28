@@ -62,3 +62,13 @@ Scripta marries lightning speed and ergonomics with an interactive **Live File V
 
 - Write self-contained JavaScript automation scripts in a 2-column editor with live dry-run testing, folders, persistent drag-and-drop ordering, pinned quick-run items, undoable `replaceSelection`/`replaceCurrentTab` actions, and 18 built-in `context.utils` helpers.
 - See the full [User Scripts Guide](USER_SCRIPTS_GUIDE.md) for Context API docs, security permissions, and examples.
+
+### 7. Cloud Sync, Auto-Sync & Encrypted Workspaces (Vault)
+
+- **Cloud Providers**: Connect **Dropbox** (OAuth 2.0 PKCE App Folder) or **GitHub** (Personal Access Token + repository/branch) via **Cloud Sync & Backup (`Alt+Shift+C`)**.
+- **Periodic Auto-Sync**: Opt-in background sync (default off; `30s / 60s / 120s / 300s`, recommended `60s`) that only pushes when edits exist, pauses safely on offline/conflicts/locked vaults, and coordinates across open browser tabs.
+- **Conflict Protection & Local Snapshots**: Edits from multiple devices never silently overwrite each other. When a conflict occurs, choose **Pull Cloud Version** or **Force Push Local**; a local safety snapshot (up to 5 per workspace) is saved automatically so you can **Undo** restores.
+- **Encrypted Workspaces (Vault)**:
+  - Enable Zero-Knowledge AES-256-GCM encryption from **Workspace Information → Encryption (Vault)**.
+  - Save the one-time **Recovery Key** displayed after enabling encryption—if you lose both Master Password and Recovery Key, data cannot be recovered.
+  - Unlock once per session to edit and auto-sync seamlessly; workspaces auto-lock after inactivity (default `15 min`, configurable) or immediately via **Lock** in the Status Bar / Workspace menu.

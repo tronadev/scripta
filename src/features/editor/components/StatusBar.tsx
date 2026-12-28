@@ -1,7 +1,21 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
+import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
+import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
+import { useSettingsStore } from "../../settings/store/settingsStore";
+import { useUiStore } from "../../../app/store/uiStore";
 import { formatByteSize } from "../../../core/utils/fileDetection";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  LockOpen,
+  RefreshCw,
+} from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { COMMON_ENCODINGS } from "../../../core/utils/encodingUtils";
 
@@ -13,12 +27,30 @@ export const StatusBar: React.FC = () => {
   const setEncodingForActiveTab = useEditorStore((s) => s.setEncodingForActiveTab);
   const convertEncodingForActiveTab = useEditorStore((s) => s.convertEncodingForActiveTab);
 
+  const activeWorkspace = useWorkspaceStore((s) =>
+    s.workspaces.find((w) => w.id === s.activeWorkspaceId),
+  );
+  const isLocked = useIsWorkspaceLocked(activeWorkspace?.id);
+  const autoSyncEnabled = useSettingsStore(
+    (s) => s.settings.cloudAutoSyncEnabled ?? false,
+  );
+  const syncRuntime = useSyncRuntimeStore((s) =>
+    activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const openModal = useUiStore((s) => s.openModal);
+
   const byteSize = useMemo(
     () => new Blob([activeTab?.content || ""]).size,
     [activeTab?.content],
   );
 
   if (!activeTab) return null;
+
+  const isEncryptedUnlocked = Boolean(activeWorkspace?.vault) && !isLocked;
+  const showCloudIndicator =
+    Boolean(activeWorkspace?.lastSyncedAt) ||
+    autoSyncEnabled ||
+    Boolean(syncRuntime && syncRuntime.phase !== "idle");
 
   const linesCount =
     cursorPos.linesCount ??
@@ -68,8 +100,70 @@ export const StatusBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Phải: Encoding, Line Endings, Save Status & Language */}
+      {/* Phải: Vault Lock, Cloud Sync, Encoding, Line Endings, Save Status & Language */}
       <div className="flex items-center gap-3">
+        {isEncryptedUnlocked && activeWorkspace && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                void workspaceCoordinator.lockWorkspace(activeWorkspace.id)
+              }
+              className="flex items-center gap-1 text-[var(--accent)] hover:opacity-80 cursor-pointer"
+              title="Lock Encrypted Workspace"
+            >
+              <LockOpen className="w-3 h-3" />
+              <span className="hidden lg:inline">Lock</span>
+            </button>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+          </>
+        )}
+
+        {showCloudIndicator && (
+          <>
+            <button
+              type="button"
+              onClick={() => openModal("cloudSync")}
+              className="flex items-center gap-1 hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+              title={
+                syncRuntime?.lastError ||
+                `Cloud Sync: ${syncRuntime?.phase ?? "synced"} (click to manage)`
+              }
+            >
+              {syncRuntime?.phase === "syncing" ? (
+                <RefreshCw className="w-3 h-3 animate-spin text-[var(--accent-blue)]" />
+              ) : syncRuntime?.phase === "conflict" ? (
+                <AlertTriangle className="w-3 h-3 text-[var(--status-warning-text)]" />
+              ) : syncRuntime?.phase === "offline" ||
+                syncRuntime?.phase === "auth-expired" ? (
+                <CloudOff className="w-3 h-3 text-[var(--status-danger-text)]" />
+              ) : syncRuntime?.phase === "error" ? (
+                <AlertCircle className="w-3 h-3 text-[var(--status-danger-text)]" />
+              ) : syncRuntime?.phase === "dirty" ? (
+                <Cloud className="w-3 h-3 text-[var(--accent-yellow)]" />
+              ) : (
+                <Cloud className="w-3 h-3 text-[var(--accent)]" />
+              )}
+              <span className="hidden lg:inline">
+                {syncRuntime?.phase === "syncing"
+                  ? "Syncing"
+                  : syncRuntime?.phase === "conflict"
+                    ? "Conflict"
+                    : syncRuntime?.phase === "dirty"
+                      ? "Pending"
+                      : syncRuntime?.phase === "offline"
+                        ? "Offline"
+                        : syncRuntime?.phase === "auth-expired"
+                          ? "Reconnect"
+                          : syncRuntime?.phase === "paused-locked"
+                            ? "Locked"
+                            : "Synced"}
+              </span>
+            </button>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+          </>
+        )}
+
         {/* Status indicator */}
         <div className="flex items-center gap-1">
           {activeTab.isModified ? (

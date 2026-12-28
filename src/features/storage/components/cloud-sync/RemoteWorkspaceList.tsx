@@ -29,6 +29,7 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
         Available Workspaces in {currentProviderName}
       </span>
       <button
+        type="button"
         onClick={onRefresh}
         disabled={isLoadingList}
         className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer"
@@ -51,7 +52,7 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
         description="Upload a workspace from the Sync tab to see it listed here."
       />
     ) : (
-      <div className="divide-y-2 divide-[var(--border-subtle)] max-h-[360px] overflow-y-auto pr-1">
+      <div className="divide-y divide-[var(--border-subtle)] pr-1">
         {remoteFiles.map((file) => (
           <div
             key={file.path}
@@ -67,18 +68,35 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
+                  <div className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5 flex-wrap">
                     <span className="truncate">{file.name}</span>
+                    {file.isEncrypted && (
+                      <span
+                        style={{
+                          backgroundColor: "var(--status-success-bg)",
+                          borderColor: "var(--status-success-border)",
+                          color: "var(--status-success-text)",
+                        }}
+                        className="text-[0.625rem] px-1.5 py-0.2 rounded border font-mono"
+                      >
+                        {file.schemaVersion === 2 ? "Vault" : "Encrypted"}
+                      </span>
+                    )}
+                    {file.schemaVersion === 1 && (
+                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+                        v1 Legacy
+                      </span>
+                    )}
                     {typeof file.tabCount === "number" && (
                       <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         {file.tabCount} {file.tabCount === 1 ? "tab" : "tabs"}
                       </span>
                     )}
-                    {file.size && (
+                    {file.size ? (
                       <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         {(file.size / 1024).toFixed(1)} KB
                       </span>
-                    )}
+                    ) : null}
                   </div>
                   <div className="text-[0.625rem] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono mt-0.5">
                     <span>{file.isEncrypted ? "Encrypted" : "Raw"}</span>
@@ -91,6 +109,7 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => onRestore(file)}
                   disabled={restoringFile === file.path}
                   className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent)] hover:opacity-90 disabled:opacity-50 text-[var(--text-on-accent)] text-xs font-semibold rounded-lg transition-opacity cursor-pointer shadow-xs"
@@ -105,6 +124,7 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => onDelete(file)}
                   title="Delete from cloud"
                   className="p-1.5 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] rounded transition-colors cursor-pointer"

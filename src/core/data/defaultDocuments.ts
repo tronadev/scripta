@@ -59,9 +59,8 @@ graph TD
 ---
 
 ### 📜 Legal & Privacy Documentation:
-- [Terms of Service](https://www.trongajtt.com/apps/scripta/terms)
-- [Privacy Policy](https://www.trongajtt.com/apps/scripta/policy)
+- [Terms of Service](https://www.tronadev.com/apps/scripta/terms)
+- [Privacy Policy](https://www.tronadev.com/apps/scripta/policy)
 
 *Tip: Press **Ctrl+O** to open a file from your computer or drag & drop files anywhere onto the window!*
 `;
-

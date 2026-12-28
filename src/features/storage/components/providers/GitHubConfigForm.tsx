@@ -125,7 +125,7 @@ export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
             <input
               type="text"
               name="owner"
-              placeholder="e.g. TrongAJTT"
+              placeholder="e.g. TronaDev"
               defaultValue={githubAuth?.owner || ""}
               className="w-full px-3 py-2 text-xs bg-[var(--bg-app)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
               required

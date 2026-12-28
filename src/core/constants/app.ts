@@ -3,20 +3,20 @@ import packageJson from "../../../package.json";
 export const APP_NAME = "Scripta";
 export const APP_VERSION = packageJson.version;
 export const APP_TITLE = `${APP_NAME} v${APP_VERSION}`;
-export const APP_REPOSITORY = "https://github.com/TrongAJTT/scripta";
-export const APP_HOMEPAGE = "https://scripta.trongajtt.com";
-export const APP_CHANGELOG_URL = "https://www.trongajtt.com/apps/scripta/changelog";
+export const APP_REPOSITORY = "https://github.com/tronadev/scripta";
+export const APP_HOMEPAGE = "https://scripta.tronadev.com";
+export const APP_CHANGELOG_URL = "https://www.tronadev.com/apps/scripta/changelog";
 
 export const LEGAL_LINKS = {
-  TERMS: "https://www.trongajtt.com/apps/scripta/terms",
-  PRIVACY: "https://www.trongajtt.com/apps/scripta/policy",
+  TERMS: "https://www.tronadev.com/apps/scripta/terms",
+  PRIVACY: "https://www.tronadev.com/apps/scripta/policy",
 } as const;
 
 export const DONATE_LINKS = {
   BUY_ME_A_COFFEE: "https://buymeacoffee.com/trongajtt",
-  GITHUB_SPONSOR: "https://github.com/sponsors/TrongAJTT",
-  VIETQR: "https://www.trongajtt.com/donate?vietqr=1",
-  AUTHOR_DONATE: "https://www.trongajtt.com/donate",
+  GITHUB_SPONSOR: "https://github.com/sponsors/tronadev",
+  VIETQR: "https://www.tronadev.com/donate?vietqr=1",
+  AUTHOR_DONATE: "https://www.tronadev.com/donate",
 } as const;
 
 export const CLOUD_STORAGE = {

@@ -61,7 +61,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
       footer={
         <div className="flex items-center justify-between w-full">
           <span className="text-[0.6875rem] text-[var(--text-muted)]">
-            © {new Date().getFullYear()} TrongAJTT. Open Source under Apache 2.0
+            © {new Date().getFullYear()} TronaDev. Open Source under Apache 2.0
             License.
           </span>
           <button

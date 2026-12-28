@@ -14,8 +14,8 @@
 [![PWA](https://img.shields.io/badge/PWA-Ready-f59e0b.svg?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 
   <p align="center">
-    <a href="https://scripta.trongajtt.com"><b>🌐 Launch App (scripta.trongajtt.com)</b></a> •
-    <a href="https://www.trongajtt.com/apps/scripta">Product Page</a> •
+    <a href="https://scripta.tronadev.com"><b>🌐 Launch App (scripta.tronadev.com)</b></a> •
+    <a href="https://www.tronadev.com/apps/scripta">Product Page</a> •
     <a href="#-key-features">Key Features</a> •
     <a href="#-screenshots">Screenshots</a> •
     <a href="#-tech-stack">Tech Stack</a> •
@@ -96,15 +96,15 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 | Split Editor & Live Previews | Line Bookmarks & Navigation |
 | :---: | :---: |
-| ![Split Editor & Live Previews](https://cdn.trongajtt.com/apps/scripta/split-editor-preview.webp) | ![Line Bookmarks & Navigation](https://cdn.trongajtt.com/apps/scripta/bookmarks-menu.webp) |
+| ![Split Editor & Live Previews](https://cdn.tronadev.com/apps/scripta/split-editor-preview.webp) | ![Line Bookmarks & Navigation](https://cdn.tronadev.com/apps/scripta/bookmarks-menu.webp) |
 
 | Dual-Zone Drag & Drop | Find & Replace |
 | :---: | :---: |
-| ![Dual-Zone Drag & Drop](https://cdn.trongajtt.com/apps/scripta/dual-zone-drop.webp) | ![Find & Replace](https://cdn.trongajtt.com/apps/scripta/find-replace.webp) |
+| ![Dual-Zone Drag & Drop](https://cdn.tronadev.com/apps/scripta/dual-zone-drop.webp) | ![Find & Replace](https://cdn.tronadev.com/apps/scripta/find-replace.webp) |
 
 | Interactive Shortcut Mapper | Preferences & Personalization |
 | :---: | :---: |
-| ![Interactive Shortcut Mapper](https://cdn.trongajtt.com/apps/scripta/shortcut-mapper.webp) | ![Preferences & Personalization](https://cdn.trongajtt.com/apps/scripta/preferences-dialog.webp) |
+| ![Interactive Shortcut Mapper](https://cdn.tronadev.com/apps/scripta/shortcut-mapper.webp) | ![Preferences & Personalization](https://cdn.tronadev.com/apps/scripta/preferences-dialog.webp) |
 
 ---
 
@@ -152,7 +152,7 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/TrongAJTT/scripta.git
+git clone https://github.com/tronadev/scripta.git
 cd scripta
 
 # 2. Install dependencies
@@ -213,8 +213,8 @@ git commit -m "feat(editor): add cool new capability"
 If you find Scripta useful, consider starring the repository ⭐ or supporting continued development:
 
 - ☕ [Buy Me A Coffee](https://buymeacoffee.com/trongajtt)
-- 💖 [GitHub Sponsors](https://github.com/sponsors/TrongAJTT)
-- 🌐 [Author Website & Donate](https://www.trongajtt.com/donate)
+- 💖 [GitHub Sponsors](https://github.com/sponsors/tronadev)
+- 🌐 [Author Website & Donate](https://www.tronadev.com/donate)
 
 ---
 
@@ -223,5 +223,5 @@ If you find Scripta useful, consider starring the repository ⭐ or supporting c
 Distributed under the **Apache License 2.0**. See [`LICENSE`](LICENSE) for more information.
  
 <div align="center">
-  <sub>Crafted with ❤️ by <a href="https://github.com/TrongAJTT">TrongAJTT</a> and contributors.</sub>
+  <sub>Crafted with ❤️ by <a href="https://github.com/tronadev">TronaDev</a> and contributors.</sub>
 </div>

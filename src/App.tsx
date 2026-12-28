@@ -228,7 +228,7 @@ export const App: React.FC = () => {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={(e) => void handleDrop(e)}
-      className="h-screen w-screen flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
+      className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
     >
       {/* 1. Top Menu Bar */}
       <MenuBar />

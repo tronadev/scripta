@@ -13,6 +13,7 @@ import {
   highlightActiveLineGutter,
   tooltips,
 } from "@codemirror/view";
+import { getCodeMirrorTooltipPortal } from "../../../shared/utils/cmTooltipPortal";
 import {
   defaultKeymap,
   history,
@@ -124,7 +125,7 @@ export function useEmbeddedCodeMirror({
       bracketMatching(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       languageExtension,
-      tooltips({ parent: document.body }),
+      tooltips({ parent: getCodeMirrorTooltipPortal(), position: "fixed" }),
       autocompletion({
         activateOnTyping: true,
         icons: true,

@@ -1,5 +1,6 @@
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { keymap, tooltips } from "@codemirror/view";
+import { getCodeMirrorTooltipPortal } from "../../../shared/utils/cmTooltipPortal";
 import {
   acceptCompletion,
   autocompletion,
@@ -297,7 +298,7 @@ export function buildEditorAutocompleteExtension(
   extraSources.push(completeAnyWord);
 
   return [
-    tooltips({ parent: document.body }),
+    tooltips({ parent: getCodeMirrorTooltipPortal(), position: "fixed" }),
     autocompletion({
       activateOnTyping,
       icons: true,

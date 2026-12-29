@@ -46,6 +46,12 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "csv",
       defaultPreviewType: "csv",
       showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { csvHighlightExtension } = await import(
+          "../../features/editor/services/csvHighlight"
+        );
+        return csvHighlightExtension();
+      },
     },
     html: {
       id: "html",

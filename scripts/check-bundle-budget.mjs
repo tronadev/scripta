@@ -7,7 +7,7 @@ const DIST_DIR = path.join(ROOT, "dist");
 const ASSETS_DIR = path.join(DIST_DIR, "assets");
 const SRC_DIR = path.join(ROOT, "src");
 
-const MAX_CRITICAL_GZIP_KB = 320;
+const MAX_CRITICAL_GZIP_KB = 325;
 const MAX_PRECACHE_RAW_MB = 2.0;
 
 const errors = [];

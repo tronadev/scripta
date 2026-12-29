@@ -110,6 +110,8 @@ export interface CloudProviderDescriptor {
   readonly adapter: CloudStorageAdapter;
   getConnectionSummary(): Promise<ProviderConnectionSummary>;
   startOAuthFlow?(): Promise<void>;
+  /** Query parameter names consumed by this provider's OAuth callback (stripped after handling). */
+  readonly oauthCallbackParams?: readonly string[];
   canHandleOAuthCallback?(params: URLSearchParams): boolean;
   handleOAuthCallback?(params: URLSearchParams): Promise<boolean>;
 }

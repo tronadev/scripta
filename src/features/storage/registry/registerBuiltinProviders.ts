@@ -29,6 +29,7 @@ export const dropboxProviderDescriptor: CloudProviderDescriptor = {
   startOAuthFlow() {
     return dropboxAdapter.startAuthFlow();
   },
+  oauthCallbackParams: ["code", "state", "error", "error_description"],
   canHandleOAuthCallback(params) {
     return dropboxAdapter.canHandleOAuthCallback(params);
   },

@@ -20,7 +20,23 @@ interface CloudStorageState {
   clearInitError: () => void;
 }
 
+const DEFAULT_OAUTH_CALLBACK_PARAMS = [
+  "code",
+  "state",
+  "error",
+  "error_description",
+  "scope",
+] as const;
+
 let isProcessingOAuthCallback = false;
+
+function stripQueryParamsFromCurrentUrl(paramsToRemove: readonly string[]): string {
+  const url = new URL(window.location.href);
+  for (const key of paramsToRemove) {
+    url.searchParams.delete(key);
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 export const useCloudStorageStore = create<CloudStorageState>((set) => ({
   providers: {},
@@ -35,7 +51,9 @@ export const useCloudStorageStore = create<CloudStorageState>((set) => ({
       const handler = cloudProviderRegistry.findOAuthCallbackHandler(urlParams);
       if (handler?.handleOAuthCallback && !isProcessingOAuthCallback) {
         isProcessingOAuthCallback = true;
-        const cleanUrl = window.location.origin + window.location.pathname;
+        const paramsToRemove =
+          handler.oauthCallbackParams ?? DEFAULT_OAUTH_CALLBACK_PARAMS;
+        const cleanUrl = stripQueryParamsFromCurrentUrl(paramsToRemove);
         window.history.replaceState({}, document.title, cleanUrl);
 
         try {

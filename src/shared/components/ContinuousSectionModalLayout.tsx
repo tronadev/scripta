@@ -140,7 +140,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
         </div>
 
         {/* Right Active Content Pane */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--bg-modal-pane)]">
           {sections.find((sec) => sec.id === activeDesktopId)?.content}
         </div>
       </div>

@@ -312,19 +312,37 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     setSyncSuccessMsg(null);
     setSyncErrorMsg(null);
 
+    const isCurrentWorkspace =
+      Boolean(activeWorkspace) && activeWorkspace?.id === file.workspaceId;
+
     let password: string | undefined;
     if (file.isEncrypted) {
       const input = await dialog.prompt({
-        title: "Decrypt & Restore Workspace",
-        message: `Enter the Master Password to unlock ${formatRemoteLabel(file)}:`,
+        title: isCurrentWorkspace
+          ? "Pull & Replace Current Workspace"
+          : "Decrypt & Restore Workspace",
+        message: isCurrentWorkspace
+          ? `Enter the Master Password to pull ${formatRemoteLabel(file)} from ${currentDescriptor.name} and replace your current local workspace (a local snapshot is saved first):`
+          : `Enter the Master Password to unlock ${formatRemoteLabel(file)}:`,
         placeholder: "Master password...",
         inputType: "password",
-        confirmText: "Decrypt & Restore",
+        confirmText: isCurrentWorkspace
+          ? "Decrypt & Replace"
+          : "Decrypt & Restore",
         cancelText: "Cancel",
         validate: (v) => (!v || !v.trim() ? "Password is required" : null),
       });
       if (!input) return;
       password = input;
+    } else if (isCurrentWorkspace) {
+      const confirmed = await dialog.confirm({
+        title: "Pull & Replace Current Workspace",
+        message: `Replace your currently open workspace ${formatRemoteLabel(file)} with the cloud version from ${currentDescriptor.name}? A local safety snapshot will be saved automatically.`,
+        confirmText: "Pull & Replace",
+        cancelText: "Cancel",
+        variant: "warning",
+      });
+      if (!confirmed) return;
     }
 
     setRestoringFile(file.path);
@@ -396,10 +414,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   };
 
   const handleDeleteRemote = async (file: SyncedWorkspaceFileInfo) => {
+    const isCurrentWorkspace =
+      Boolean(activeWorkspace) && activeWorkspace?.id === file.workspaceId;
     const confirmed = await dialog.confirm({
-      title: "Delete Cloud Workspace",
-      message: `Are you sure you want to delete ${formatRemoteLabel(file)} from ${currentDescriptor.name}? This action cannot be undone.`,
-      confirmText: "Delete",
+      title: isCurrentWorkspace
+        ? "Delete Current Workspace Backup"
+        : "Delete Cloud Workspace",
+      message: isCurrentWorkspace
+        ? `This is the cloud backup for your currently open workspace ${formatRemoteLabel(file)}. Deleting it removes the copy on ${currentDescriptor.name} (your local workspace stays intact). This action cannot be undone.`
+        : `Are you sure you want to delete ${formatRemoteLabel(file)} from ${currentDescriptor.name}? This action cannot be undone.`,
+      confirmText: isCurrentWorkspace ? "Delete Cloud Backup" : "Delete",
       cancelText: "Cancel",
       variant: "danger",
     });
@@ -473,7 +497,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       trigger={
         <button
           type="button"
-          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-control)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2 min-w-0">
             <span className="truncate">{currentDescriptor.name}</span>
@@ -636,7 +660,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-control)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -693,7 +717,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           </div>
         </aside>
 
-        <div className="flex-1 overflow-y-auto p-5 min-h-0">
+        <div className="flex-1 overflow-y-auto p-5 min-h-0 bg-[var(--bg-modal-pane)]">
           {notifications}
           {activeContent}
         </div>
@@ -717,7 +741,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             fullWidth
           />
         </div>
-        <div className="p-4 overflow-y-auto flex-1 min-h-0">
+        <div className="p-4 overflow-y-auto flex-1 min-h-0 bg-[var(--bg-modal-pane)]">
           {notifications}
           {activeContent}
         </div>

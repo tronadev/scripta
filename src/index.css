@@ -132,6 +132,8 @@
     --bg-tab-hover: #2a2a40;
     --bg-statusbar: #11111b;
     --bg-preview: #1e1e2e;
+    --bg-modal-pane: #1e1e2e;
+    --bg-control: #1e1e2e;
 
     --border-color: #313244;
     --border-subtle: #27273a;
@@ -188,6 +190,8 @@
     --bg-tab-hover: #ccd0da;
     --bg-statusbar: #dce0e8;
     --bg-preview: #ffffff;
+    --bg-modal-pane: #f7f8fa;
+    --bg-control: #ffffff;
 
     --border-color: #ccd0da;
     --border-subtle: #bcc0cc;

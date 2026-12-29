@@ -3,6 +3,7 @@ import { Cloud, Download, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import type { SyncedWorkspaceFileInfo } from "../../services/workspaceSyncService";
 import { EmptyState } from "../../../../shared/components/EmptyState";
 import { formatDateTime } from "../../../../core/utils/dateUtils";
+import { formatBytes } from "../../../../core/constants/previewLimits";
 import {
   getDuplicateWorkspaceNames,
   getShortWorkspaceId,
@@ -34,19 +35,20 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
   return (
   <div className="space-y-3">
     <div className="flex items-center justify-between mb-2">
-      <span className="text-xs font-medium text-[var(--text-muted)]">
+      <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
         Available Workspaces in {currentProviderName}
-      </span>
+      </h3>
       <button
         type="button"
         onClick={onRefresh}
         disabled={isLoadingList}
-        className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer"
+        title={`Refresh list from ${currentProviderName}`}
+        className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--accent)] hover:underline cursor-pointer disabled:opacity-60"
       >
         <RefreshCw
           className={`w-3 h-3 ${isLoadingList ? "animate-spin" : ""}`}
         />
-        Refresh List
+        Refresh
       </button>
     </div>
 
@@ -56,9 +58,9 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
         title={
           isLoadingList
             ? "Scanning remote storage..."
-            : `No workspaces found in ${currentProviderName}`
+            : `No workspaces in ${currentProviderName} yet`
         }
-        description="Upload a workspace from the Sync tab to see it listed here."
+        description="Upload a workspace from Sync Current to see it listed here."
       />
     ) : (
       <div className="divide-y divide-[var(--border-subtle)] pr-1">
@@ -78,11 +80,20 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="shrink-0">
+                <div
+                  className="shrink-0"
+                  title={
+                    file.isEncrypted
+                      ? file.schemaVersion === 2
+                        ? "Encrypted Vault backup"
+                        : "Encrypted backup"
+                      : "Unencrypted backup"
+                  }
+                >
                   {file.isEncrypted ? (
                     <ShieldCheck className="w-4 h-4 text-[var(--status-success-text)]" />
                   ) : (
-                    <Cloud className="w-4 h-4 text-[var(--accent-blue)]" />
+                    <Cloud className="w-4 h-4 text-[var(--text-muted)]" />
                   )}
                 </div>
                 <div className="min-w-0">
@@ -121,50 +132,62 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
                       </span>
                     )}
                     {file.schemaVersion === 1 && (
-                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+                      <span
+                        title="Legacy v1 backup — restoring automatically converts it to the latest workspace format"
+                        style={{
+                          backgroundColor: "var(--status-warning-bg)",
+                          borderColor: "var(--status-warning-border)",
+                          color: "var(--status-warning-text)",
+                        }}
+                        className="text-[0.625rem] px-1.5 py-0.2 rounded border font-mono"
+                      >
                         v1 Legacy
                       </span>
                     )}
-                    {typeof file.tabCount === "number" && (
-                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-                        {file.tabCount} {file.tabCount === 1 ? "tab" : "tabs"}
-                      </span>
-                    )}
-                    {file.size ? (
-                      <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-                        {(file.size / 1024).toFixed(1)} KB
-                      </span>
-                    ) : null}
                   </div>
-                  <div className="text-[0.625rem] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono mt-0.5">
-                    <span>{file.isEncrypted ? "Encrypted" : "Raw"}</span>
-                    {file.updatedAt && (
-                      <span>• {formatDateTime(file.updatedAt)}</span>
-                    )}
+                  <div className="text-[0.6875rem] text-[var(--text-muted)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono mt-0.5">
+                    {[
+                      typeof file.tabCount === "number"
+                        ? `${file.tabCount} ${file.tabCount === 1 ? "tab" : "tabs"}`
+                        : null,
+                      file.size
+                        ? formatBytes(
+                            file.size,
+                            file.size >= 1024 * 1024 ? 2 : 1,
+                          )
+                        : null,
+                      file.updatedAt ? formatDateTime(file.updatedAt) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => onRestore(file)}
                   disabled={restoringFile === file.path}
-                  className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent)] hover:opacity-90 disabled:opacity-50 text-[var(--text-on-accent)] text-xs font-semibold rounded-lg transition-opacity cursor-pointer shadow-xs"
-                  title="Restore workspace"
+                  className="flex items-center justify-center gap-1.5 min-w-[5.25rem] px-2.5 py-1 bg-[var(--bg-control)] border border-[var(--border-color)] hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--bg-tab-hover)] disabled:opacity-50 text-[var(--text-main)] text-xs font-medium rounded transition-colors cursor-pointer"
+                  title={
+                    isCurrent
+                      ? `Pull cloud version and overwrite local "${file.name}" (a local snapshot is saved first)`
+                      : `Restore "${file.name}" from ${currentProviderName}`
+                  }
                 >
                   {restoringFile === file.path ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Download className="w-3.5 h-3.5" />
                   )}
-                  <span>Restore</span>
+                  <span>{isCurrent ? "Pull" : "Restore"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onDelete(file)}
-                  title="Delete from cloud"
+                  title={`Delete from ${currentProviderName}`}
                   className="p-1.5 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] rounded transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

@@ -50,4 +50,54 @@ describe("pyodideService", () => {
     expect(instance).toBe(mockPyodide);
     expect(attempts).toBe(2);
   });
+
+  it("preloads all core Pyodide artifacts directly into CacheStorage with progress", async () => {
+    const stored = new Map<string, Response>();
+    const mockCache = {
+      match: vi.fn(async (url: string) => stored.get(url)),
+      put: vi.fn(async (url: string, res: Response) => {
+        stored.set(url, res);
+      }),
+    };
+    Object.defineProperty(window, "caches", {
+      value: { open: vi.fn(async () => mockCache) },
+      configurable: true,
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        return new Response(`body:${url}`, {
+          status: 200,
+          headers: { "content-length": "1024" },
+        });
+      }),
+    );
+
+    const {
+      preloadPyodideAssets,
+      PYODIDE_CORE_FILES,
+      PYODIDE_CDN_BASE,
+    } = await import("../pyodideService");
+
+    const progress: Array<{ loadedFiles: number; totalFiles: number }> = [];
+    await preloadPyodideAssets((p) => {
+      progress.push({ loadedFiles: p.loadedFiles, totalFiles: p.totalFiles });
+    });
+
+    expect(mockCache.put).toHaveBeenCalledTimes(PYODIDE_CORE_FILES.length);
+    for (const file of PYODIDE_CORE_FILES) {
+      expect(stored.has(`${PYODIDE_CDN_BASE}${file}`)).toBe(true);
+    }
+    expect(progress[0]).toEqual({
+      loadedFiles: 0,
+      totalFiles: PYODIDE_CORE_FILES.length,
+    });
+    expect(progress[progress.length - 1]).toEqual({
+      loadedFiles: PYODIDE_CORE_FILES.length,
+      totalFiles: PYODIDE_CORE_FILES.length,
+    });
+
+    vi.unstubAllGlobals();
+  });
 });

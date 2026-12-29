@@ -28,20 +28,10 @@ export function ensureBuiltinResourcesRegistered(): OptionalResourceRegistry {
       cacheName === PYODIDE_CACHE_NAME ||
       url.includes("cdn.jsdelivr.net/pyodide"),
     preload: async (onProgress) => {
-      onProgress?.({
-        loadedFiles: 0,
-        totalFiles: 1,
-        currentFile: "pyodide.js",
-      });
-      const { getPyodide } = await import(
+      const { preloadPyodideAssets } = await import(
         "../../features/preview/services/pyodideService"
       );
-      await getPyodide();
-      onProgress?.({
-        loadedFiles: 1,
-        totalFiles: 1,
-        currentFile: "pyodide.js",
-      });
+      await preloadPyodideAssets(onProgress);
     },
   });
 

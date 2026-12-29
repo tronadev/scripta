@@ -15,6 +15,8 @@ vi.mock("../../../core/utils/idbStorage", () => ({
 
 import { useEditorStore } from "../../../features/tabs/store";
 import { useWorkspaceStore } from "../../../features/workspace/store/workspaceStore";
+import { useSettingsStore } from "../../../features/settings/store/settingsStore";
+import { resetCapturedDocumentTitle } from "../../../features/workspace/utils/workspaceUrl";
 import { workspaceCoordinator } from "../workspaceCoordinator";
 
 describe("workspaceCoordinator", () => {
@@ -146,5 +148,63 @@ describe("workspaceCoordinator", () => {
     expect(plainWs.vault).toBeUndefined();
     expect(plainWs.encryptedPayload).toBeUndefined();
     expect(plainWs.tabs).toHaveLength(2);
+  });
+
+  it("syncs ?ws= query param on switch and handles browser Back/Forward popstate when enabled", async () => {
+    document.title = "Scripta Default";
+    resetCapturedDocumentTitle();
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, syncWorkspaceUrlAndTitle: true },
+    }));
+    window.history.replaceState({}, "", "/");
+    await workspaceCoordinator.init();
+    const firstId = useWorkspaceStore.getState().activeWorkspaceId!;
+    expect(new URLSearchParams(window.location.search).get("ws")).toBe(firstId);
+    expect(document.title).toBe("Scripta - Default");
+
+    const second = await workspaceCoordinator.createWorkspace("Second");
+    expect(new URLSearchParams(window.location.search).get("ws")).toBe(
+      second.id,
+    );
+    expect(document.title).toBe("Scripta - Second");
+
+    // Rename updates tab title reactively
+    await useWorkspaceStore.getState().renameWorkspace(second.id, "Renamed");
+    expect(document.title).toBe("Scripta - Renamed");
+
+    // Back/Forward navigates without pushing a new entry
+    const historyLenBeforePop = window.history.length;
+    window.history.replaceState({}, "", `/?ws=${firstId}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+
+    await vi.waitFor(() => {
+      expect(useWorkspaceStore.getState().activeWorkspaceId).toBe(firstId);
+    });
+    expect(window.history.length).toBe(historyLenBeforePop);
+    expect(document.title).toBe("Scripta - Default");
+
+    // popstate to a deleted/unknown workspace repairs URL back to active workspace
+    window.history.replaceState({}, "", "/?ws=missing-id");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(new URLSearchParams(window.location.search).get("ws")).toBe(firstId);
+
+    // Turning setting off clears ?ws= and restores default title
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, syncWorkspaceUrlAndTitle: false },
+    }));
+    expect(new URLSearchParams(window.location.search).get("ws")).toBeNull();
+    expect(document.title).toBe("Scripta Default");
+  });
+
+  it("leaves URL untouched when syncWorkspaceUrlAndTitle setting is disabled", async () => {
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, syncWorkspaceUrlAndTitle: false },
+    }));
+    window.history.replaceState({}, "", "/");
+    await workspaceCoordinator.init();
+    expect(new URLSearchParams(window.location.search).get("ws")).toBeNull();
+
+    await workspaceCoordinator.createWorkspace("Second");
+    expect(new URLSearchParams(window.location.search).get("ws")).toBeNull();
   });
 });

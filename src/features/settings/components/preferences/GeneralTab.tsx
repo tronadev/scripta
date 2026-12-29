@@ -99,6 +99,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           options={uiScaleSelectOptions}
           onChange={(uiScale) => updateSettings({ uiScale })}
         />
+
+        <div className="pt-1">
+          <ToggleSwitch
+            label="Workspace URL &amp; Tab Title"
+            description="Sync active workspace to ?ws= for Back/Forward navigation and show Scripta - Workspace Name in the browser tab title."
+            checked={settings.syncWorkspaceUrlAndTitle ?? false}
+            onChange={(syncWorkspaceUrlAndTitle) =>
+              updateSettings({ syncWorkspaceUrlAndTitle })
+            }
+          />
+        </div>
       </div>
 
       {/* Updates Section */}

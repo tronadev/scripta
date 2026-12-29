@@ -127,6 +127,8 @@ export interface EditorSettings {
   cloudAutoSyncProviderId?: string | null;
   /** Default idle auto-lock minutes for Encrypted Workspaces (0 = never), default 15 */
   vaultAutoLockMinutes?: number;
+  /** Sync active workspace to ?ws= query param (Back/Forward) and tab title ("Scripta - <name>") */
+  syncWorkspaceUrlAndTitle?: boolean;
 }
 
 export interface RecentFileEntry {

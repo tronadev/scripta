@@ -29,7 +29,10 @@ export interface WorkspaceStoreState {
   activeWorkspaceId: string | null;
   isLoading: boolean;
 
-  initWorkspaces: (initialSnapshot?: WorkspaceSessionSnapshot) => Promise<void>;
+  initWorkspaces: (
+    initialSnapshot?: WorkspaceSessionSnapshot,
+    preferredWorkspaceId?: string | null,
+  ) => Promise<void>;
   persistActiveSnapshot: (snapshot: WorkspaceSessionSnapshot) => Promise<void>;
   persistActiveEncryptedSnapshot: (
     snapshot: EncryptedWorkspaceSnapshot,
@@ -72,7 +75,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   activeWorkspaceId: null,
   isLoading: true,
 
-  initWorkspaces: async (initialSnapshot) => {
+  initWorkspaces: async (initialSnapshot, preferredWorkspaceId) => {
     try {
       const storedWorkspaces = await loadWorkspaces();
       let activeId = await loadActiveWorkspaceId();
@@ -102,7 +105,15 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         return;
       }
 
-      if (!activeId || !storedWorkspaces.some((w) => w.id === activeId)) {
+      if (
+        preferredWorkspaceId &&
+        storedWorkspaces.some((w) => w.id === preferredWorkspaceId)
+      ) {
+        if (activeId !== preferredWorkspaceId) {
+          activeId = preferredWorkspaceId;
+          await saveActiveWorkspaceId(activeId);
+        }
+      } else if (!activeId || !storedWorkspaces.some((w) => w.id === activeId)) {
         activeId = storedWorkspaces[0].id;
         await saveActiveWorkspaceId(activeId);
       }

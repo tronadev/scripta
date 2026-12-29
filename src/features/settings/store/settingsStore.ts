@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   cloudAutoSyncIntervalSec: 60,
   cloudAutoSyncProviderId: null,
   vaultAutoLockMinutes: 15,
+  syncWorkspaceUrlAndTitle: false,
 };
 
 /**

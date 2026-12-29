@@ -17,6 +17,7 @@ import {
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { workspaceKeyring } from "../../features/workspace/security/workspaceKeyring";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
+import { workspaceBrowserSync } from "./workspaceBrowserSync";
 
 export interface DecryptedWorkspaceContent {
   description?: string;
@@ -83,7 +84,14 @@ let unsubscribeTabMutationGuard: (() => void) | null = null;
  */
 export const workspaceCoordinator = {
   async init(): Promise<void> {
-    await useWorkspaceStore.getState().initWorkspaces(captureEditorSnapshot());
+    const urlWorkspaceId = workspaceBrowserSync.readInitialWorkspaceId();
+    await useWorkspaceStore
+      .getState()
+      .initWorkspaces(captureEditorSnapshot(), urlWorkspaceId);
+
+    workspaceBrowserSync.start((workspaceId) =>
+      workspaceCoordinator.switchWorkspace(workspaceId),
+    );
 
     const activeWs = getActiveWorkspace();
     if (isWorkspaceEncrypted(activeWs) && activeWs) {
@@ -126,6 +134,7 @@ export const workspaceCoordinator = {
   },
 
   dispose(): void {
+    workspaceBrowserSync.stop();
     unsubscribeSessionSync?.();
     unsubscribeSessionSync = null;
     unsubscribeSessionGuard?.();
@@ -301,6 +310,9 @@ export const workspaceCoordinator = {
   async deleteWorkspace(workspaceId: string): Promise<void> {
     cancelPendingSessionSave();
     workspaceKeyring.lock(workspaceId, true);
+    if (useWorkspaceStore.getState().activeWorkspaceId === workspaceId) {
+      workspaceBrowserSync.setNextHistoryMode("replace");
+    }
     const nextActiveWs = await useWorkspaceStore
       .getState()
       .removeWorkspace(workspaceId);
@@ -354,6 +366,7 @@ export const workspaceCoordinator = {
     }
 
     await useWorkspaceStore.getState().upsertWorkspace(targetWs);
+    workspaceBrowserSync.setNextHistoryMode(isNewCopy ? "push" : "replace");
     await useWorkspaceStore.getState().setActiveWorkspace(targetWs.id);
 
     if (targetWs.vault) {

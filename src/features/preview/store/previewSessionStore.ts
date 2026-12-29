@@ -8,17 +8,16 @@ import { create } from "zustand";
 export interface TabPreviewSession {
   filterQuery: string;
   currentPage: number;
-  pageSize: number;
+  /** Optional per-tab overrides; undefined inherits from global Preferences. */
+  pageSize?: number;
   sortState: { column: string | null; direction: "asc" | "desc" | null };
-  showRowNumbers: boolean;
+  showRowNumbers?: boolean;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {
   filterQuery: "",
   currentPage: 1,
-  pageSize: 50,
   sortState: { column: null, direction: null },
-  showRowNumbers: true,
 };
 
 interface PreviewSessionState {

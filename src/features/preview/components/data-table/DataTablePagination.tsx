@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronLeft, ChevronRight, Hash } from "lucide-react";
+import { TABLE_PAGE_SIZE_OPTIONS } from "../../../../core/types/file.types";
 
 interface DataTablePaginationProps {
   totalRows: number;
@@ -60,11 +61,11 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
           onChange={(e) => onChangePageSize(Number(e.target.value))}
           className="px-1.5 py-0.5 rounded bg-[var(--bg-app)] border border-[var(--border-color)] text-[0.6875rem] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
         >
-          <option value={25}>25</option>
-          <option value={50}>50</option>
-          <option value={100}>100</option>
-          <option value={250}>250</option>
-          <option value={-1}>All</option>
+          {TABLE_PAGE_SIZE_OPTIONS.map((size) => (
+            <option key={size} value={size}>
+              {size === -1 ? "All" : size}
+            </option>
+          ))}
         </select>
       </div>
 

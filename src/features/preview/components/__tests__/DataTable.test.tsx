@@ -160,4 +160,54 @@ describe("DataTable", () => {
     await user.click(toggleBtn);
     expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument();
   });
+
+  it("inherits defaultShowRowNumbers and defaultPageSize until overridden per tab", async () => {
+    const user = userEvent.setup();
+    const manyRows = Array.from({ length: 60 }, (_, idx) => ({
+      name: `Row ${idx + 1}`,
+      score: idx,
+    }));
+
+    const { rerender } = render(
+      <DataTable
+        tabId="dt-defaults"
+        columns={columns}
+        rows={manyRows}
+        defaultShowRowNumbers={false}
+        defaultPageSize={25}
+      />,
+    );
+
+    expect(screen.queryByRole("columnheader", { name: "#" })).toBeNull();
+    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+
+    // Changing global defaults adapts immediately while no per-tab override exists
+    rerender(
+      <DataTable
+        tabId="dt-defaults"
+        columns={columns}
+        rows={manyRows}
+        defaultShowRowNumbers={true}
+        defaultPageSize={50}
+      />,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+
+    // Manual footer override persists even when global defaults change again
+    await user.click(screen.getByRole("button", { name: /Row #/i }));
+    rerender(
+      <DataTable
+        tabId="dt-defaults"
+        columns={columns}
+        rows={manyRows}
+        defaultShowRowNumbers={true}
+        defaultPageSize={25}
+      />,
+    );
+
+    expect(screen.queryByRole("columnheader", { name: "#" })).toBeNull();
+    expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
+  });
 });

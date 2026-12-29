@@ -7,6 +7,7 @@ import {
   Settings,
   Workflow,
   Braces,
+  Table2,
   Gauge,
   HardDrive,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   EditorTab,
   MermaidTab,
   JsonTab,
+  CsvTab,
   PerformanceTab,
   ResourcesTab,
 } from "./preferences";
@@ -33,6 +35,7 @@ export type SettingsCategory =
   | "editor"
   | "mermaid"
   | "json"
+  | "csv"
   | "performance"
   | "resources";
 
@@ -87,6 +90,11 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       showStatusBar: true,
       mermaidTheme: "auto",
       jsonTheme: "default",
+      csvRainbowColors: true,
+      csvColumnTooltip: true,
+      csvSemanticHighlight: true,
+      tableDefaultRowNumbers: true,
+      tableDefaultPageSize: 50,
       previewPerfPreset: "balanced",
     });
   };
@@ -136,6 +144,14 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       desc: "Syntax colors for interactive JSON tree viewer",
       icon: <Braces className="w-4 h-4" />,
       content: <JsonTab />,
+    },
+    {
+      id: "csv",
+      group: "Previewers",
+      label: "CSV & Tables",
+      desc: "Rainbow CSV editor options and table preview defaults",
+      icon: <Table2 className="w-4 h-4" />,
+      content: <CsvTab />,
     },
     {
       id: "performance",

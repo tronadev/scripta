@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { EditorState, Compartment } from "@codemirror/state";
 import {
   EditorView,
@@ -73,7 +79,9 @@ const getSystemPrefersDark = (): boolean =>
 import { getCodeMirrorTooltipPortal } from "../../../shared/utils/cmTooltipPortal";
 import {
   getCachedLanguageCodeMirrorExtension,
+  isLanguageExtensionConfigurable,
   loadLanguageCodeMirrorExtension,
+  type LanguageExtensionOptions,
 } from "../../../core/languages/languageRegistry";
 
 export const CodeEditor: React.FC<CodeEditorProps> = ({
@@ -130,6 +138,26 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const showWhitespace = useSettingsStore((s) => s.settings.showWhitespace);
   const autocompleteMode = useSettingsStore(
     (s) => s.settings.autocompleteMode ?? "smart",
+  );
+  const csvRainbowColors = useSettingsStore(
+    (s) => s.settings.csvRainbowColors ?? true,
+  );
+  const csvColumnTooltip = useSettingsStore(
+    (s) => s.settings.csvColumnTooltip ?? true,
+  );
+
+  const isConfigurableLanguage = isLanguageExtensionConfigurable(language);
+  const languageOptions = useMemo<LanguageExtensionOptions | undefined>(
+    () =>
+      isConfigurableLanguage
+        ? {
+            csv: {
+              rainbowColors: csvRainbowColors,
+              columnTooltip: csvColumnTooltip,
+            },
+          }
+        : undefined,
+    [isConfigurableLanguage, csvRainbowColors, csvColumnTooltip],
   );
 
   const systemPrefersDark = useSyncExternalStore(
@@ -225,7 +253,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         customShortcuts,
         keymap.of([...defaultKeymap, ...historyKeymap]),
-        compartments.language.of(getCachedLanguageCodeMirrorExtension(language)),
+        compartments.language.of(
+          getCachedLanguageCodeMirrorExtension(language, languageOptions),
+        ),
         compartments.theme.of(isDarkMode ? oneDark : []),
         compartments.fontSize.of(baseTheme),
         compartments.wrapping.of(
@@ -328,20 +358,22 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   }, [content]);
 
-  // Update language dynamically without recreating state
+  // Update language and its dynamic options without recreating state
   useEffect(() => {
     let isCancelled = false;
-    void loadLanguageCodeMirrorExtension(language).then((ext) => {
-      if (!isCancelled && viewRef.current) {
-        viewRef.current.dispatch({
-          effects: compartments.language.reconfigure(ext),
-        });
-      }
-    });
+    void loadLanguageCodeMirrorExtension(language, languageOptions).then(
+      (ext) => {
+        if (!isCancelled && viewRef.current) {
+          viewRef.current.dispatch({
+            effects: compartments.language.reconfigure(ext),
+          });
+        }
+      },
+    );
     return () => {
       isCancelled = true;
     };
-  }, [compartments, language]);
+  }, [compartments, language, languageOptions]);
 
   // Update theme dynamically
   useEffect(() => {

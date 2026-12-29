@@ -14,6 +14,7 @@ import { DataTable } from "../components/DataTable";
 import { DataTableHeaderActions } from "../components/DataTableHeaderActions";
 import { useEditorStore } from "../../tabs/store";
 import { usePreviewSessionStore } from "../store/previewSessionStore";
+import { useTablePreviewSettings } from "../hooks/useTablePreviewSettings";
 import { EmptyState } from "../../../shared/components/EmptyState";
 
 export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
@@ -22,6 +23,8 @@ export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
 }) => {
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const updateSession = usePreviewSessionStore((s) => s.updateSession);
+  const { csvSemanticHighlight, defaultRowNumbers, defaultPageSize } =
+    useTablePreviewSettings();
   const searchQuery =
     usePreviewSessionStore((s) => s.sessions[tab.id]?.filterQuery) ?? "";
   const setSearchQuery = useCallback(
@@ -143,7 +146,9 @@ export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
         columns={parsed.columns}
         rows={parsed.rows}
         searchQuery={searchQuery}
-        inferCellTypes
+        inferCellTypes={csvSemanticHighlight}
+        defaultPageSize={defaultPageSize}
+        defaultShowRowNumbers={defaultRowNumbers}
         onUpdateCell={handleUpdateCell}
         onRenameColumn={handleRenameColumn}
         onDeleteRow={handleDeleteRow}

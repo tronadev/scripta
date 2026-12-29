@@ -8,6 +8,7 @@ import {
   type Tooltip,
   type ViewUpdate,
 } from "@codemirror/view";
+import type { CsvHighlightOptions } from "../../../core/types/file.types";
 import { detectDelimiter } from "../../preview/services/csvParser";
 import {
   getColumnAtOffset,
@@ -36,7 +37,10 @@ function getDocSample(doc: EditorView["state"]["doc"]): string {
   return doc.sliceString(0, sampleEnd);
 }
 
-function buildCsvDecorations(view: EditorView): DecorationSet {
+function buildCsvDecorations(
+  view: EditorView,
+  rainbowColors: boolean,
+): DecorationSet {
   const { doc } = view.state;
   if (doc.length === 0) return Decoration.none;
 
@@ -79,11 +83,25 @@ function buildCsvDecorations(view: EditorView): DecorationSet {
           for (let i = 0; i < tokens.fields.length; i++) {
             const field = tokens.fields[i];
             if (field.to > field.from) {
-              const colorDeco =
-                tokens.hasUnclosedQuote && i === tokens.fields.length - 1
-                  ? UNCLOSED_QUOTE_DECO
-                  : colDecos[i % RAINBOW_COLUMN_COUNT];
-              builder.add(line.from + field.from, line.from + field.to, colorDeco);
+              if (tokens.hasUnclosedQuote && i === tokens.fields.length - 1) {
+                builder.add(
+                  line.from + field.from,
+                  line.from + field.to,
+                  UNCLOSED_QUOTE_DECO,
+                );
+              } else if (rainbowColors) {
+                builder.add(
+                  line.from + field.from,
+                  line.from + field.to,
+                  colDecos[i % RAINBOW_COLUMN_COUNT],
+                );
+              } else if (isHeader) {
+                builder.add(
+                  line.from + field.from,
+                  line.from + field.to,
+                  HEADER_PLAIN_DECO,
+                );
+              }
             }
             if (i < tokens.delimiters.length) {
               const delimPos = line.from + tokens.delimiters[i];
@@ -101,24 +119,28 @@ function buildCsvDecorations(view: EditorView): DecorationSet {
   return builder.finish();
 }
 
-const csvHighlightPlugin = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet;
+const HEADER_PLAIN_DECO = Decoration.mark({ class: "cm-csv-header" });
 
-    constructor(view: EditorView) {
-      this.decorations = buildCsvDecorations(view);
-    }
+function createCsvHighlightPlugin(rainbowColors: boolean) {
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
 
-    update(update: ViewUpdate) {
-      if (update.docChanged || update.viewportChanged) {
-        this.decorations = buildCsvDecorations(update.view);
+      constructor(view: EditorView) {
+        this.decorations = buildCsvDecorations(view, rainbowColors);
       }
-    }
-  },
-  {
-    decorations: (v) => v.decorations,
-  },
-);
+
+      update(update: ViewUpdate) {
+        if (update.docChanged || update.viewportChanged) {
+          this.decorations = buildCsvDecorations(update.view, rainbowColors);
+        }
+      }
+    },
+    {
+      decorations: (v) => v.decorations,
+    },
+  );
+}
 
 const csvColumnTooltipExtension = showTooltip.compute(
   ["doc", "selection"],
@@ -223,6 +245,16 @@ const csvTheme = EditorView.theme({
  * header styling, muted delimiters, structural error hints, and a
  * lightweight active-cursor column tooltip.
  */
-export function csvHighlightExtension(): Extension {
-  return [csvHighlightPlugin, csvColumnTooltipExtension, csvTheme];
+export function csvHighlightExtension(
+  options: CsvHighlightOptions = {},
+): Extension {
+  const { rainbowColors = true, columnTooltip = true } = options;
+  const extensions: Extension[] = [
+    createCsvHighlightPlugin(rainbowColors),
+    csvTheme,
+  ];
+  if (columnTooltip) {
+    extensions.push(csvColumnTooltipExtension);
+  }
+  return extensions;
 }

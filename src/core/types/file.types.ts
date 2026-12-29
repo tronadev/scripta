@@ -97,6 +97,16 @@ export type PreviewPerformancePreset =
 
 export type AutocompleteMode = "smart" | "manual" | "off";
 
+export const TABLE_PAGE_SIZE_OPTIONS = [25, 50, 100, 250, -1] as const;
+export type TablePageSize = (typeof TABLE_PAGE_SIZE_OPTIONS)[number];
+
+export interface CsvHighlightOptions {
+  /** Cycle semantic rainbow colors across columns (default true). */
+  rainbowColors?: boolean;
+  /** Show active-cursor column name tooltip on data rows (default true). */
+  columnTooltip?: boolean;
+}
+
 export interface EditorSettings {
   theme: ThemeMode;
   uiScale?: number; // Interface zoom percentage (85-150), default 100
@@ -129,6 +139,16 @@ export interface EditorSettings {
   vaultAutoLockMinutes?: number;
   /** Sync active workspace to ?ws= query param (Back/Forward) and tab title ("Scripta - <name>") */
   syncWorkspaceUrlAndTitle?: boolean;
+  /** Rainbow column coloring in CodeMirror 6 CSV/TSV editor (default true) */
+  csvRainbowColors?: boolean;
+  /** Active-cursor column tooltip in CodeMirror 6 CSV/TSV editor (default true) */
+  csvColumnTooltip?: boolean;
+  /** Built-in semantic type highlighting in CSV Preview (default true) */
+  csvSemanticHighlight?: boolean;
+  /** Default visibility of the row number (#) column for tabular previews (default true) */
+  tableDefaultRowNumbers?: boolean;
+  /** Default rows per page for tabular previews (25 / 50 / 100 / 250 / -1 All), default 50 */
+  tableDefaultPageSize?: TablePageSize;
 }
 
 export interface RecentFileEntry {

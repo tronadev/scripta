@@ -1,5 +1,17 @@
 import type { Extension } from "@codemirror/state";
-import type { PreviewType, SupportedLanguage } from "../types/file.types";
+import type {
+  CsvHighlightOptions,
+  PreviewType,
+  SupportedLanguage,
+} from "../types/file.types";
+
+export interface LanguageExtensionOptions {
+  csv?: CsvHighlightOptions;
+}
+
+export type LanguageExtensionFactory = (
+  options?: LanguageExtensionOptions,
+) => Extension;
 
 export interface LanguageDescriptor {
   id: SupportedLanguage;
@@ -9,6 +21,7 @@ export interface LanguageDescriptor {
   defaultPreviewType: PreviewType;
   showInMenu?: boolean;
   loadCodeMirrorExtension?: () => Promise<Extension>;
+  loadCodeMirrorExtensionFactory?: () => Promise<LanguageExtensionFactory>;
 }
 
 const loadJsExtension = async (typescript: boolean): Promise<Extension> => {
@@ -46,11 +59,12 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "csv",
       defaultPreviewType: "csv",
       showInMenu: true,
-      loadCodeMirrorExtension: async () => {
+      loadCodeMirrorExtensionFactory: async () => {
         const { csvHighlightExtension } = await import(
           "../../features/editor/services/csvHighlight"
         );
-        return csvHighlightExtension();
+        return (options?: LanguageExtensionOptions) =>
+          csvHighlightExtension(options?.csv);
       },
     },
     html: {
@@ -230,22 +244,43 @@ export function getMenuLanguageDescriptors(): LanguageDescriptor[] {
   return Object.values(LANGUAGE_REGISTRY).filter((d) => d.showInMenu);
 }
 
-const codeMirrorExtensionCache = new Map<SupportedLanguage, Extension>();
+const codeMirrorFactoryCache = new Map<
+  SupportedLanguage,
+  LanguageExtensionFactory
+>();
+
+export function isLanguageExtensionConfigurable(
+  lang: SupportedLanguage,
+): boolean {
+  return Boolean(LANGUAGE_REGISTRY[lang]?.loadCodeMirrorExtensionFactory);
+}
 
 export async function loadLanguageCodeMirrorExtension(
   lang: SupportedLanguage,
+  options?: LanguageExtensionOptions,
 ): Promise<Extension> {
-  const cached = codeMirrorExtensionCache.get(lang);
-  if (cached) return cached;
+  const cached = codeMirrorFactoryCache.get(lang);
+  if (cached) return cached(options);
 
-  const loader = LANGUAGE_REGISTRY[lang]?.loadCodeMirrorExtension;
-  const ext: Extension = loader ? await loader() : [];
-  codeMirrorExtensionCache.set(lang, ext);
+  const descriptor = LANGUAGE_REGISTRY[lang];
+  if (descriptor?.loadCodeMirrorExtensionFactory) {
+    const factory = await descriptor.loadCodeMirrorExtensionFactory();
+    codeMirrorFactoryCache.set(lang, factory);
+    return factory(options);
+  }
+
+  const ext: Extension = descriptor?.loadCodeMirrorExtension
+    ? await descriptor.loadCodeMirrorExtension()
+    : [];
+  const staticFactory: LanguageExtensionFactory = () => ext;
+  codeMirrorFactoryCache.set(lang, staticFactory);
   return ext;
 }
 
 export function getCachedLanguageCodeMirrorExtension(
   lang: SupportedLanguage,
+  options?: LanguageExtensionOptions,
 ): Extension {
-  return codeMirrorExtensionCache.get(lang) ?? [];
+  const cached = codeMirrorFactoryCache.get(lang);
+  return cached ? cached(options) : [];
 }

@@ -13,6 +13,10 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 import { CsvAdapter } from "../CsvAdapter";
 import { useEditorStore } from "../../../tabs/store";
 import { usePreviewSessionStore } from "../../store/previewSessionStore";
+import {
+  DEFAULT_SETTINGS,
+  useSettingsStore,
+} from "../../../settings/store/settingsStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
 function makeCsvTab(id: string, name: string, content: string): FileTab {
@@ -45,6 +49,7 @@ function renderCsvWithHeader(tab: FileTab) {
 describe("CsvAdapter", () => {
   beforeEach(() => {
     usePreviewSessionStore.setState({ sessions: {} });
+    useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS } });
   });
 
   it("renders empty state when CSV content is blank", () => {
@@ -86,5 +91,27 @@ describe("CsvAdapter", () => {
     const updated = useEditorStore.getState().tabs[0].content;
     expect(updated).toBe("id,name,score\r\n1,Alicia,96.5");
     expect(updated).not.toContain("scripta.csv.decoration");
+  });
+
+  it("reacts to csvSemanticHighlight and tableDefaultRowNumbers settings", () => {
+    const content = [
+      "id,name,score,active",
+      "1,Alice,96.5,true",
+      "2,Diana,94.2,false",
+    ].join("\n");
+
+    useSettingsStore.setState((s) => ({
+      settings: {
+        ...s.settings,
+        csvSemanticHighlight: false,
+        tableDefaultRowNumbers: false,
+      },
+    }));
+
+    renderCsvWithHeader(makeCsvTab("csv-settings", "team.csv", content));
+
+    expect(screen.queryByRole("columnheader", { name: "#" })).toBeNull();
+    expect(screen.getByText("96.5")).not.toHaveClass("tabular-nums");
+    expect(screen.getByText("true")).not.toHaveClass("font-semibold");
   });
 });

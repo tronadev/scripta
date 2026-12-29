@@ -29,6 +29,11 @@ describe("PreferencesModal", () => {
         uiScale: 100,
         mermaidTheme: "auto",
         jsonTheme: "default",
+        csvRainbowColors: true,
+        csvColumnTooltip: true,
+        csvSemanticHighlight: true,
+        tableDefaultRowNumbers: true,
+        tableDefaultPageSize: 50,
         previewPerfPreset: "balanced",
       },
     }));
@@ -196,5 +201,50 @@ describe("PreferencesModal", () => {
     expect(
       screen.getAllByText("Disable autocomplete suggestions in the main editor.")[0],
     ).toBeInTheDocument();
+  });
+
+  it("updates CSV & Tables preferences and restores them on Reset All Settings", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(dialog, "confirm").mockResolvedValueOnce(
+      true as Awaited<ReturnType<typeof dialog.confirm>>,
+    );
+
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "CSV & Tables" }));
+    expect(screen.getAllByText("CSV Editor").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Table Preview").length).toBeGreaterThan(0);
+
+    await user.click(screen.getAllByText("Rainbow CSV Coloring")[0]);
+    expect(useSettingsStore.getState().settings.csvRainbowColors).toBe(false);
+
+    await user.click(screen.getAllByText("Cursor Column Tooltip")[0]);
+    expect(useSettingsStore.getState().settings.csvColumnTooltip).toBe(false);
+
+    await user.click(screen.getAllByText("Semantic Cell Highlighting (CSV)")[0]);
+    expect(useSettingsStore.getState().settings.csvSemanticHighlight).toBe(
+      false,
+    );
+
+    await user.click(screen.getAllByText("Show Row Numbers (#) by Default")[0]);
+    expect(useSettingsStore.getState().settings.tableDefaultRowNumbers).toBe(
+      false,
+    );
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Default Page Size" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /100 rows/i }));
+    expect(useSettingsStore.getState().settings.tableDefaultPageSize).toBe(100);
+
+    await user.click(
+      screen.getByRole("button", { name: /Reset All Settings/i }),
+    );
+    const reset = useSettingsStore.getState().settings;
+    expect(reset.csvRainbowColors).toBe(true);
+    expect(reset.csvColumnTooltip).toBe(true);
+    expect(reset.csvSemanticHighlight).toBe(true);
+    expect(reset.tableDefaultRowNumbers).toBe(true);
+    expect(reset.tableDefaultPageSize).toBe(50);
   });
 });

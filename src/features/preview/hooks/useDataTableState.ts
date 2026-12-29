@@ -18,6 +18,8 @@ interface UseDataTableStateOptions {
   columns: string[];
   rows: Record<string, unknown>[];
   searchQuery: string;
+  defaultPageSize?: number;
+  defaultShowRowNumbers?: boolean;
 }
 
 const DEFAULT_SORT: SortState = { column: null, direction: null };
@@ -39,14 +41,16 @@ export function useDataTableState({
   columns,
   rows,
   searchQuery,
+  defaultPageSize = 50,
+  defaultShowRowNumbers = true,
 }: UseDataTableStateOptions) {
   const updateSession = usePreviewSessionStore((s) => s.updateSession);
   const rawSession = usePreviewSessionStore((s) => s.sessions[tabId]);
 
   const sortState: SortState = rawSession?.sortState ?? DEFAULT_SORT;
   const currentPage = rawSession?.currentPage ?? 1;
-  const pageSize = rawSession?.pageSize ?? 50;
-  const showRowNumbers = rawSession?.showRowNumbers ?? true;
+  const pageSize = rawSession?.pageSize ?? defaultPageSize;
+  const showRowNumbers = rawSession?.showRowNumbers ?? defaultShowRowNumbers;
 
   const setSortState = useCallback(
     (updater: SortState | ((prev: SortState) => SortState)) => {
@@ -71,9 +75,10 @@ export function useDataTableState({
 
   const toggleRowNumbers = useCallback(() => {
     const prev =
-      usePreviewSessionStore.getState().sessions[tabId]?.showRowNumbers ?? true;
+      usePreviewSessionStore.getState().sessions[tabId]?.showRowNumbers ??
+      defaultShowRowNumbers;
     updateSession(tabId, { showRowNumbers: !prev });
-  }, [tabId, updateSession]);
+  }, [tabId, defaultShowRowNumbers, updateSession]);
 
   const handleSort = useCallback(
     (column: string) => {

@@ -22,6 +22,7 @@ import { useSettingsStore } from "../../settings/store/settingsStore";
 import { analyzeJsonForTables } from "../services/jsonTableUtils";
 import { DataTable } from "../components/DataTable";
 import { DataTableHeaderActions } from "../components/DataTableHeaderActions";
+import { useTablePreviewSettings } from "../hooks/useTablePreviewSettings";
 
 interface JsonNodeProps {
   name?: string | number;
@@ -221,6 +222,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
 }) => {
   const jsonTheme = useSettingsStore((s) => s.settings.jsonTheme || "default");
   const themeColors = JSON_THEMES[jsonTheme] || JSON_THEMES.default;
+  const { defaultRowNumbers, defaultPageSize } = useTablePreviewSettings();
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
 
   const [expandMode, setExpandMode] = useState<{
@@ -627,6 +629,8 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           columns={currentCandidate.columns}
           rows={currentCandidate.rows}
           searchQuery={searchQuery}
+          defaultPageSize={defaultPageSize}
+          defaultShowRowNumbers={defaultRowNumbers}
           onUpdateCell={handleUpdateCell}
           onRenameColumn={handleRenameColumn}
           onDeleteRow={handleDeleteRow}

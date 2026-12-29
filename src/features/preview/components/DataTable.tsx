@@ -23,6 +23,10 @@ export interface DataTableProps {
   searchQuery?: string;
   /** Enables view-only semantic type inference for string cells (e.g. CSV). */
   inferCellTypes?: boolean;
+  /** Default page size inherited when the tab has no manual override. */
+  defaultPageSize?: number;
+  /** Default row number (#) visibility inherited when the tab has no manual override. */
+  defaultShowRowNumbers?: boolean;
   onUpdateCell?: (rowIndex: number, column: string, newValue: string) => void;
   onRenameColumn?: (oldColumn: string, newColumn: string) => void;
   onMoveColumn?: (column: string, direction: "left" | "right") => void;
@@ -37,6 +41,8 @@ export const DataTable: React.FC<DataTableProps> = ({
   rows,
   searchQuery = "",
   inferCellTypes = false,
+  defaultPageSize = 50,
+  defaultShowRowNumbers = true,
   onUpdateCell,
   onRenameColumn,
   onDeleteRow,
@@ -59,7 +65,14 @@ export const DataTable: React.FC<DataTableProps> = ({
     totalPages,
     isAllPages,
     paginatedRows,
-  } = useDataTableState({ tabId, columns, rows, searchQuery });
+  } = useDataTableState({
+    tabId,
+    columns,
+    rows,
+    searchQuery,
+    defaultPageSize,
+    defaultShowRowNumbers,
+  });
 
   const numericColumns = useMemo(
     () => getNumericColumns(columns, rows, inferCellTypes),

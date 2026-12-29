@@ -50,6 +50,11 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   cloudAutoSyncProviderId: null,
   vaultAutoLockMinutes: 15,
   syncWorkspaceUrlAndTitle: false,
+  csvRainbowColors: true,
+  csvColumnTooltip: true,
+  csvSemanticHighlight: true,
+  tableDefaultRowNumbers: true,
+  tableDefaultPageSize: 50,
 };
 
 /**

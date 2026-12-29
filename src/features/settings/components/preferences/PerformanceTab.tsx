@@ -101,7 +101,6 @@ export const PerformanceTab: React.FC = () => {
                 <DataTable
                   columns={LIMIT_COLUMNS}
                   rows={limitRows}
-                  tableName="PreviewLimits"
                   isReadOnly={true}
                 />
               </div>

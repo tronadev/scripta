@@ -10,7 +10,7 @@ export interface TabPreviewSession {
   currentPage: number;
   pageSize: number;
   sortState: { column: string | null; direction: "asc" | "desc" | null };
-  isMergedView: boolean;
+  showRowNumbers: boolean;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {
@@ -18,7 +18,7 @@ const DEFAULT_SESSION: TabPreviewSession = {
   currentPage: 1,
   pageSize: 50,
   sortState: { column: null, direction: null },
-  isMergedView: false,
+  showRowNumbers: true,
 };
 
 interface PreviewSessionState {

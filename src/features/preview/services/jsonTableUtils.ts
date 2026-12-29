@@ -17,69 +17,6 @@ export interface JsonTableAnalysis {
   defaultCandidateIndex: number;
 }
 
-export type CellValueKind =
-  | "primitive"
-  | "empty"
-  | "shallow-array"
-  | "shallow-object"
-  | "complex";
-
-export interface AnalyzedCellValue {
-  kind: CellValueKind;
-  raw: unknown;
-  displayText?: string;
-  items?: unknown[];
-  entries?: [string, unknown][];
-}
-
-/**
- * Classify and format a cell value for table rendering, especially for shallow nesting.
- */
-export function analyzeCellValue(value: unknown): AnalyzedCellValue {
-  if (value === null || value === undefined || value === "") {
-    return { kind: "empty", raw: value };
-  }
-
-  if (typeof value !== "object") {
-    return {
-      kind: "primitive",
-      raw: value,
-      displayText: String(value),
-    };
-  }
-
-  if (Array.isArray(value)) {
-    if (value.length <= 4) {
-      return {
-        kind: "shallow-array",
-        raw: value,
-        items: value,
-      };
-    }
-    return {
-      kind: "complex",
-      raw: value,
-      displayText: `Array (${value.length} items)`,
-    };
-  }
-
-  // Object
-  const entries = Object.entries(value as Record<string, unknown>);
-  if (entries.length <= 4) {
-    return {
-      kind: "shallow-object",
-      raw: value,
-      entries,
-    };
-  }
-
-  return {
-    kind: "complex",
-    raw: value,
-    displayText: `Object (${entries.length} keys)`,
-  };
-}
-
 /**
  * Checks if a given array is composed predominantly of objects and extracts union columns.
  */

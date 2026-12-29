@@ -626,7 +626,6 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           tabId={tab.id}
           columns={currentCandidate.columns}
           rows={currentCandidate.rows}
-          tableName={`${tab.name.replace(/\.[^/.]+$/, "")}_${currentCandidate.title}`}
           searchQuery={searchQuery}
           onUpdateCell={handleUpdateCell}
           onRenameColumn={handleRenameColumn}

@@ -16,7 +16,7 @@ describe("DataTable", () => {
     usePreviewSessionStore.setState({ sessions: {} });
   });
 
-  it("renders rows, filters by searchQuery, and sorts on column header click", async () => {
+  it("renders rows, filters by searchQuery with highlight, and sorts on column header click", async () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <DataTable tabId="dt-1" columns={columns} rows={rows} />,
@@ -33,7 +33,7 @@ describe("DataTable", () => {
     expect(bodyRows[1]).toHaveTextContent("Bob");
     expect(bodyRows[2]).toHaveTextContent("Charlie");
 
-    // Filter with searchQuery
+    // Filter with searchQuery and verify <mark> highlight
     rerender(
       <DataTable
         tabId="dt-1"
@@ -42,8 +42,13 @@ describe("DataTable", () => {
         searchQuery="bob"
       />,
     );
-    expect(screen.getByText("Bob")).toBeInTheDocument();
+    const match = screen.getByText("Bob");
+    expect(match.tagName).toBe("MARK");
     expect(screen.queryByText("Alice")).toBeNull();
+    expect(screen.getByText(/Showing/i)).toHaveTextContent(
+      "Showing 1 of 3 rows • 2 columns",
+    );
+    expect(screen.getByText("score").closest("th")).toHaveClass("text-right");
   });
 
   it("supports inline cell editing when not read-only", async () => {
@@ -84,5 +89,75 @@ describe("DataTable", () => {
     await user.dblClick(screen.getByText("Alice"));
     expect(screen.queryByDisplayValue("Alice")).toBeNull();
     expect(onUpdateCell).not.toHaveBeenCalled();
+  });
+
+  it("applies semantic highlighting for string values when inferCellTypes is enabled", () => {
+    render(
+      <DataTable
+        tabId="dt-infer"
+        columns={["id", "score", "active", "note"]}
+        rows={[{ id: "007", score: "91.0", active: "true", note: "N/A" }]}
+        inferCellTypes
+      />,
+    );
+
+    expect(screen.getByText("91.0")).toHaveClass("tabular-nums");
+    expect(screen.getByText("true")).toHaveClass("font-semibold");
+    expect(screen.getByText("N/A")).toHaveClass("italic");
+    expect(screen.getByText("007")).not.toHaveClass("tabular-nums");
+  });
+
+  it("preserves stored currentPage across unmount/remount when searchQuery is unchanged", () => {
+    const manyRows = Array.from({ length: 60 }, (_, idx) => ({
+      name: `Row ${idx + 1}`,
+      score: idx,
+    }));
+
+    usePreviewSessionStore.getState().updateSession("dt-page", {
+      filterQuery: "Row",
+      currentPage: 2,
+      pageSize: 25,
+    });
+
+    const { unmount } = render(
+      <DataTable
+        tabId="dt-page"
+        columns={columns}
+        rows={manyRows}
+        searchQuery="Row"
+      />,
+    );
+
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    unmount();
+
+    render(
+      <DataTable
+        tabId="dt-page"
+        columns={columns}
+        rows={manyRows}
+        searchQuery="Row"
+      />,
+    );
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+  });
+
+  it("toggles the row number (#) column from the footer and persists per tab", async () => {
+    const user = userEvent.setup();
+    render(<DataTable tabId="dt-nums" columns={columns} rows={rows} />);
+
+    expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument();
+    const toggleBtn = screen.getByRole("button", { name: /Row #/i });
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(toggleBtn);
+    expect(screen.queryByRole("columnheader", { name: "#" })).toBeNull();
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
+    expect(
+      usePreviewSessionStore.getState().sessions["dt-nums"]?.showRowNumbers,
+    ).toBe(false);
+
+    await user.click(toggleBtn);
+    expect(screen.getByRole("columnheader", { name: "#" })).toBeInTheDocument();
   });
 });

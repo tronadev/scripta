@@ -1,34 +1,33 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Rows3 } from "lucide-react";
-import type { CsvMergeConfig } from "../../types/csvDecoration.types";
+import { ChevronLeft, ChevronRight, Hash } from "lucide-react";
 
 interface DataTablePaginationProps {
   totalRows: number;
+  unfilteredTotalRows: number;
+  isFiltered: boolean;
   columnCount: number;
-  canMerge: boolean;
-  effectiveMergedView: boolean;
-  mergeConfig?: CsvMergeConfig;
   pageSize: number;
+  showRowNumbers: boolean;
   currentPage: number;
   totalPages: number;
   isAllPages: boolean;
-  onToggleMergedView: () => void;
   onChangePageSize: (size: number) => void;
+  onToggleRowNumbers: () => void;
   onChangePage: (page: number) => void;
 }
 
 export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
   totalRows,
+  unfilteredTotalRows,
+  isFiltered,
   columnCount,
-  canMerge,
-  effectiveMergedView,
-  mergeConfig,
   pageSize,
+  showRowNumbers,
   currentPage,
   totalPages,
   isAllPages,
-  onToggleMergedView,
   onChangePageSize,
+  onToggleRowNumbers,
   onChangePage,
 }) => (
   <div
@@ -37,34 +36,20 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
   >
     <div className="flex items-center gap-2">
       <span>
-        Total <strong>{totalRows}</strong> {totalRows === 1 ? "row" : "rows"}
+        {isFiltered ? (
+          <>
+            Showing <strong>{totalRows}</strong> of{" "}
+            <strong>{unfilteredTotalRows}</strong>{" "}
+            {unfilteredTotalRows === 1 ? "row" : "rows"}
+          </>
+        ) : (
+          <>
+            Total <strong>{totalRows}</strong>{" "}
+            {totalRows === 1 ? "row" : "rows"}
+          </>
+        )}
         {columnCount > 0 && ` • ${columnCount} columns`}
       </span>
-
-      {canMerge && (
-        <>
-          <div className="h-3 w-[1px] bg-[var(--border-color)]" />
-          <button
-            type="button"
-            onClick={onToggleMergedView}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-semibold transition cursor-pointer ${
-              effectiveMergedView
-                ? "bg-[var(--accent-blue)] text-[var(--text-on-accent)] shadow-xs"
-                : "text-[var(--accent-blue)] hover:bg-[var(--accent-blue)]/15 border border-[var(--accent-blue)]/30"
-            }`}
-            title={
-              effectiveMergedView
-                ? "Exit Merged View (switch back to editable table)"
-                : `Render Merged View (Read-only, ${mergeConfig?.mode === "empty" ? "If Empty" : `By ID: ${mergeConfig?.idColumn}`})`
-            }
-          >
-            <Rows3 className="w-3.5 h-3.5" />
-            <span>
-              {effectiveMergedView ? "Merged View: ON" : "Render Merged"}
-            </span>
-          </button>
-        </>
-      )}
 
       <div className="h-3 w-[1px] bg-[var(--border-color)] hidden sm:block" />
 
@@ -82,6 +67,23 @@ export const DataTablePagination: React.FC<DataTablePaginationProps> = ({
           <option value={-1}>All</option>
         </select>
       </div>
+
+      <div className="h-3 w-[1px] bg-[var(--border-color)] hidden sm:block" />
+
+      <button
+        type="button"
+        aria-pressed={showRowNumbers}
+        onClick={onToggleRowNumbers}
+        className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.6875rem] border transition-colors cursor-pointer ${
+          showRowNumbers
+            ? "bg-[var(--accent)]/15 border-[var(--accent)]/40 text-[var(--accent)] font-medium"
+            : "bg-transparent border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)]"
+        }`}
+        title={showRowNumbers ? "Hide row numbers (#)" : "Show row numbers (#)"}
+      >
+        <Hash className="w-3 h-3" />
+        <span className="hidden sm:inline">Row #</span>
+      </button>
     </div>
 
     {!isAllPages && totalPages > 1 && (

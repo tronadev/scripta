@@ -2,12 +2,9 @@ import React, { useState, useRef } from "react";
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
+  useDroppable,
   DragOverlay,
 } from "@dnd-kit/core";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -23,6 +20,11 @@ import { TabContextMenu } from "./TabContextMenu";
 import { TabGroupChip } from "./TabGroupChip";
 import { TabGroupContextMenu } from "./TabGroupContextMenu";
 import { SortableTabItem } from "./SortableTabItem";
+import {
+  TABBAR_END_ID,
+  toGroupHeaderId,
+  useTabBarDnd,
+} from "../hooks/useTabBarDnd";
 import { ContextMenu } from "../../../shared/components/ContextMenu";
 import { SampleFilesMenuItems } from "../../editor/components/SampleFilesMenuItems";
 import { MdiIcon } from "../../../shared/components/MdiIcon";
@@ -36,6 +38,32 @@ export interface TabBarProps {
   onOpenDrawer?: () => void;
   onTabClick?: () => void;
 }
+
+const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> = ({
+  isVertical,
+  isDragging,
+}) => {
+  const { setNodeRef, isOver } = useDroppable({ id: TABBAR_END_ID });
+  return (
+    <div
+      ref={setNodeRef}
+      aria-hidden="true"
+      className={
+        isVertical
+          ? `w-full flex-1 min-h-[24px] rounded transition-colors ${
+              isOver && isDragging
+                ? "border-t-2 border-[var(--accent)] bg-[var(--accent)]/10"
+                : ""
+            }`
+          : `h-full flex-1 min-w-[24px] rounded transition-colors ${
+              isOver && isDragging
+                ? "border-l-2 border-[var(--accent)] bg-[var(--accent)]/10"
+                : ""
+            }`
+      }
+    />
+  );
+};
 
 export const TabBar: React.FC<TabBarProps> = ({
   orientation = "horizontal",
@@ -52,9 +80,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   const toggleTabGroupCollapse = useEditorStore(
     (s) => s.toggleTabGroupCollapse,
   );
-  const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);
   const createTab = useEditorStore((s) => s.createTab);
-  const reorderTabs = useEditorStore((s) => s.reorderTabs);
   const tabIconTheme = useSettingsStore(
     (s) => s.settings.tabIconTheme || "vibrant",
   );
@@ -89,24 +115,24 @@ export const TabBar: React.FC<TabBarProps> = ({
     }
   };
 
-  // Active dragged tab for DragOverlay visual preview
-  const [activeDragId, setActiveDragId] = useState<string | null>(null);
-
-  // Sensor configuration: requires 8px movement before dragging begins
-  // This allows normal clicks and short pointer taps to pass through reliably.
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-  );
-
   const isVertical = orientation === "vertical";
   const isVerticalSetting =
     tabBarPosition === "left" || tabBarPosition === "right";
   // Only limit to 2 tabs on mobile horizontal bar if Tab Bar Position is vertical (left/right)
   const shouldLimitMobileTabs = !isVertical && isVerticalSetting;
+
+  const {
+    sensors,
+    activeDragId,
+    isDraggingAnyGroup,
+    isDetachIntent,
+    activeDragGroup,
+    activeDragTab,
+    handleDragStart,
+    handleDragMove,
+    handleDragEnd,
+    handleDragCancel,
+  } = useTabBarDnd({ tabs, tabGroups, isVertical });
 
   // Calculate 2 most recent tabs for compact mobile view
   const recentTwoIds = (recentTabIds || [])
@@ -145,10 +171,15 @@ export const TabBar: React.FC<TabBarProps> = ({
 
   const visibleUnpinnedTabIds = unpinnedBlocks.flatMap((block) => {
     if (block.type === "tab") return [block.tab.id];
-    const visibleTabs = block.group.collapsed
-      ? block.tabs.filter((t) => t.id === activeTabId)
-      : block.tabs;
-    return visibleTabs.map((t) => t.id);
+    const visibleTabs = isDraggingAnyGroup
+      ? []
+      : block.group.collapsed
+        ? block.tabs.filter((t) => t.id === activeTabId)
+        : block.tabs;
+    return [
+      toGroupHeaderId(block.group.id),
+      ...visibleTabs.map((t) => t.id),
+    ];
   });
 
   const handleCloseTab = async (tab: FileTab) => {
@@ -175,44 +206,14 @@ export const TabBar: React.FC<TabBarProps> = ({
     setContextMenu({ tab, x, y });
   };
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveDragId(String(event.active.id));
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveDragId(null);
-
-    if (!over || active.id === over.id) return;
-
-    const overId = String(over.id);
-    if (overId.startsWith("group-header:")) {
-      const targetGroupId = overId.slice("group-header:".length);
-      const activeTab = tabs.find((t) => t.id === active.id);
-      if (activeTab && !activeTab.isPinned) {
-        assignTabToGroup(activeTab.id, targetGroupId);
-      }
-      return;
-    }
-
-    const fromIndex = tabs.findIndex((t) => t.id === active.id);
-    const toIndex = tabs.findIndex((t) => t.id === over.id);
-    if (fromIndex !== -1 && toIndex !== -1) {
-      reorderTabs(fromIndex, toIndex);
-    }
-  };
-
-  const activeDragTab = activeDragId
-    ? tabs.find((t) => t.id === activeDragId)
-    : null;
-
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setActiveDragId(null)}
+      onDragCancel={handleDragCancel}
     >
       <div
         onDoubleClick={(e) => {
@@ -329,15 +330,57 @@ export const TabBar: React.FC<TabBarProps> = ({
             }
 
             const { group, tabs: groupTabs } = block;
-            const visibleTabs = group.collapsed
-              ? groupTabs.filter((t) => t.id === activeTabId)
-              : groupTabs;
+            const visibleTabs = isDraggingAnyGroup
+              ? []
+              : group.collapsed
+                ? groupTabs.filter((t) => t.id === activeTabId)
+                : groupTabs;
+            const hiddenCount = groupTabs.length - visibleTabs.length;
+            const groupColor =
+              TAB_GROUP_COLOR_MAP[group.color] || "var(--accent-blue)";
+
+            const renderedGroupTabs = visibleTabs.map((tab) => {
+              const isActive = tab.id === activeTabId;
+              const isVisibleOnMobile =
+                !shouldLimitMobileTabs || mobileTabSet.has(tab.id);
+
+              return (
+                <SortableTabItem
+                  key={tab.id}
+                  tab={tab}
+                  isActive={isActive}
+                  isVertical={isVertical}
+                  tabIconTheme={tabIconTheme}
+                  onSelect={() => {
+                    setActiveTab(tab.id);
+                    onTabClick?.();
+                  }}
+                  onClose={handleCloseTab}
+                  onTogglePin={togglePinTab}
+                  onContextMenu={handleContextMenu}
+                  onLongPress={handleLongPress}
+                  className={
+                    shouldLimitMobileTabs && !isVisibleOnMobile
+                      ? "hidden md:flex"
+                      : "flex"
+                  }
+                />
+              );
+            });
 
             return (
-              <React.Fragment key={`group-${group.id}`}>
+              <div
+                key={`group-${group.id}`}
+                className={
+                  isVertical
+                    ? "relative flex flex-col gap-1 w-full shrink-0"
+                    : "relative flex items-center gap-1 shrink-0"
+                }
+              >
                 <TabGroupChip
-                  group={group}
+                  group={isDraggingAnyGroup ? { ...group, collapsed: true } : group}
                   tabCount={groupTabs.length}
+                  hiddenCount={hiddenCount}
                   isVertical={isVertical}
                   onToggleCollapse={toggleTabGroupCollapse}
                   onContextMenu={(e, g) =>
@@ -351,36 +394,33 @@ export const TabBar: React.FC<TabBarProps> = ({
                     setGroupContextMenu({ group: g, x, y })
                   }
                 />
-                {visibleTabs.map((tab) => {
-                  const isActive = tab.id === activeTabId;
-                  const isVisibleOnMobile =
-                    !shouldLimitMobileTabs || mobileTabSet.has(tab.id);
 
-                  return (
-                    <SortableTabItem
-                      key={tab.id}
-                      tab={tab}
-                      isActive={isActive}
-                      isVertical={isVertical}
-                      tabIconTheme={tabIconTheme}
-                      groupColor={TAB_GROUP_COLOR_MAP[group.color]}
-                      onSelect={() => {
-                        setActiveTab(tab.id);
-                        onTabClick?.();
-                      }}
-                      onClose={handleCloseTab}
-                      onTogglePin={togglePinTab}
-                      onContextMenu={handleContextMenu}
-                      onLongPress={handleLongPress}
-                      className={
-                        shouldLimitMobileTabs && !isVisibleOnMobile
-                          ? "hidden md:flex"
-                          : "flex"
-                      }
+                {/* Connected group indicator: horizontal bottom line or vertical left tree rail */}
+                {!isVertical ? (
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: groupColor }}
+                    className="absolute bottom-0 left-0 right-0 h-[2px] z-10 rounded-full opacity-80 pointer-events-none"
+                  />
+                ) : (
+                  visibleTabs.length > 0 && (
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: groupColor }}
+                      className="absolute left-[11px] top-[30px] bottom-1 w-[2px] z-10 rounded-full opacity-60 pointer-events-none"
                     />
-                  );
-                })}
-              </React.Fragment>
+                  )
+                )}
+
+                {visibleTabs.length > 0 &&
+                  (isVertical ? (
+                    <div className="flex flex-col gap-1 pl-5">
+                      {renderedGroupTabs}
+                    </div>
+                  ) : (
+                    renderedGroupTabs
+                  ))}
+              </div>
             );
           })}
         </SortableContext>
@@ -426,11 +466,40 @@ export const TabBar: React.FC<TabBarProps> = ({
           {isVertical && <span>New File</span>}
         </button>
 
+        {/* Trailing end drop zone for ungrouping tabs or moving groups to end */}
+        <TabBarEndDropZone
+          isVertical={isVertical}
+          isDragging={activeDragId !== null}
+        />
+
         {/* Drag Overlay for smooth visual feedback */}
         <DragOverlay>
-          {activeDragTab ? (
+          {activeDragGroup ? (
             <div
-              className={`px-2 flex items-center gap-1.5 rounded shadow-xl border border-[var(--accent)] bg-[var(--bg-tab-active)] opacity-90 cursor-grabbing pointer-events-none ${
+              className={`flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--bg-surface)] shadow-xl opacity-90 cursor-grabbing pointer-events-none text-[0.6875rem] font-semibold text-[var(--text-highlight)] ${
+                isVertical ? "px-2 py-1 w-48" : "h-[28px] px-2.5"
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    TAB_GROUP_COLOR_MAP[activeDragGroup.color] ||
+                    "var(--accent-blue)",
+                }}
+              />
+              <span className="truncate">{activeDragGroup.name}</span>
+              <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
+                ({tabs.filter((t) => t.groupId === activeDragGroup.id).length})
+              </span>
+            </div>
+          ) : activeDragTab ? (
+            <div
+              className={`px-2 flex items-center gap-1.5 rounded shadow-xl border bg-[var(--bg-tab-active)] opacity-90 cursor-grabbing pointer-events-none ${
+                isDetachIntent
+                  ? "border-dashed border-[var(--accent-yellow)]"
+                  : "border-[var(--accent)]"
+              } ${
                 isVertical
                   ? "h-[34px] w-56"
                   : "h-[28px] min-w-[110px] max-w-[220px]"
@@ -456,6 +525,11 @@ export const TabBar: React.FC<TabBarProps> = ({
                 {activeDragTab.isModified ? "*" : ""}
                 {activeDragTab.name}
               </span>
+              {isDetachIntent && (
+                <span className="ml-auto shrink-0 px-1 py-0.5 rounded text-[0.5625rem] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
+                  Ungroup
+                </span>
+              )}
             </div>
           ) : null}
         </DragOverlay>

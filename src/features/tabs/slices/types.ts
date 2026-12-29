@@ -12,6 +12,11 @@ import type {
 import type { ExternalAlertData } from "../../editor/components/ExternalFileAlertModal";
 import type { SupportedEncoding } from "../../../core/utils/encodingUtils";
 
+export type TabGroupMoveTarget =
+  | { type: "end" }
+  | { type: "tab"; tabId: string }
+  | { type: "group"; groupId: string };
+
 export interface TabsSlice {
   tabs: FileTab[];
   tabGroups: TabGroup[];
@@ -50,6 +55,8 @@ export interface TabsSlice {
     tabGroups?: TabGroup[],
   ) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
+  moveTabToEnd: (tabId: string) => void;
+  moveTabGroupToTarget: (groupId: string, target: TabGroupMoveTarget) => void;
   setActiveTab: (id: string) => void;
   updateTabContent: (id: string, content: string) => void;
   updateCursorPos: (id: string, pos: CursorPosition) => void;

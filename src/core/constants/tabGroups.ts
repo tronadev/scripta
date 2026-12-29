@@ -7,11 +7,11 @@ export interface TabGroupColorConfig {
 }
 
 export const TAB_GROUP_COLORS: TabGroupColorConfig[] = [
-  { id: "emerald", label: "Emerald", cssVar: "var(--accent)" },
   { id: "blue", label: "Blue", cssVar: "var(--accent-blue)" },
   { id: "purple", label: "Purple", cssVar: "var(--accent-purple)" },
   { id: "amber", label: "Amber", cssVar: "var(--accent-yellow)" },
   { id: "rose", label: "Rose", cssVar: "var(--accent-red)" },
+  { id: "emerald", label: "Emerald", cssVar: "var(--accent)" },
   { id: "slate", label: "Slate", cssVar: "var(--text-muted)" },
 ];
 

@@ -168,26 +168,86 @@ describe("tabsSlice (via useEditorStore)", () => {
     ).toBe(false);
   });
 
-  it("adopts target tab groupId only when landing inside group span", () => {
+  it("joins target group on outermost drop and ungroups with moveTabToEnd", () => {
     const store = useEditorStore.getState();
     store.createTab("a.txt", "a");
     store.createTab("b.txt", "b");
     store.createTab("c.txt", "c");
     const [tabA, tabB, tabC] = useEditorStore.getState().tabs;
 
-    const groupId = store.createTabGroup("Work", "emerald", tabB.id);
+    const groupId = store.createTabGroup("Work", "blue", tabB.id);
     store.assignTabToGroup(tabC.id, groupId);
 
-    // Drag ungrouped tabA (index 0) past outermost tabC (index 2) -> stays ungrouped
+    // Drag ungrouped tabA (index 0) onto outermost tabC (index 2) -> joins group at end
     store.reorderTabs(0, 2);
     expect(
       useEditorStore.getState().tabs.find((t) => t.id === tabA.id)?.groupId,
-    ).toBeUndefined();
-
-    // Drag ungrouped tabA (now index 2) back onto tabC (index 1, inside [header..tabC]) -> joins group
-    store.reorderTabs(2, 1);
-    expect(
-      useEditorStore.getState().tabs.find((t) => t.id === tabA.id)?.groupId,
     ).toBe(groupId);
+
+    // Drag tabA to tabbar-end -> moves to end and ungroups
+    store.moveTabToEnd(tabA.id);
+    const afterEnd = useEditorStore.getState().tabs;
+    expect(afterEnd[afterEnd.length - 1].id).toBe(tabA.id);
+    expect(afterEnd[afterEnd.length - 1].groupId).toBeUndefined();
+  });
+
+  it("moves an entire tab group together with moveTabGroupToTarget", () => {
+    const store = useEditorStore.getState();
+    store.createTab("a.txt", "a");
+    store.createTab("b.txt", "b");
+    store.createTab("c.txt", "c");
+    const [tabA, tabB, tabC] = useEditorStore.getState().tabs;
+
+    const groupId = store.createTabGroup("Work", "blue", tabA.id);
+    store.assignTabToGroup(tabB.id, groupId);
+
+    store.moveTabGroupToTarget(groupId, { type: "tab", tabId: tabC.id });
+    expect(useEditorStore.getState().tabs.map((t) => t.id)).toEqual([
+      tabC.id,
+      tabA.id,
+      tabB.id,
+    ]);
+  });
+
+  it("keeps remaining group members contiguous when ungrouping a middle tab", () => {
+    const store = useEditorStore.getState();
+    store.createTab("a.txt", "a");
+    store.createTab("b.txt", "b");
+    store.createTab("c.txt", "c");
+    const [tabA, tabB, tabC] = useEditorStore.getState().tabs;
+
+    const groupId = store.createTabGroup("Work", "blue", tabA.id);
+    store.assignTabToGroup(tabB.id, groupId);
+    store.assignTabToGroup(tabC.id, groupId);
+
+    store.assignTabToGroup(tabB.id, null);
+    const nextTabs = useEditorStore.getState().tabs;
+    expect(nextTabs.map((t) => t.id)).toEqual([tabA.id, tabC.id, tabB.id]);
+    expect(nextTabs[0].groupId).toBe(groupId);
+    expect(nextTabs[1].groupId).toBe(groupId);
+    expect(nextTabs[2].groupId).toBeUndefined();
+  });
+
+  it("does not split another group when moving a group onto one of its tabs", () => {
+    const store = useEditorStore.getState();
+    store.createTab("a.txt", "a");
+    store.createTab("b.txt", "b");
+    store.createTab("c.txt", "c");
+    store.createTab("d.txt", "d");
+    const [tabA, tabB, tabC, tabD] = useEditorStore.getState().tabs;
+
+    const g1 = store.createTabGroup("G1", "blue", tabA.id);
+    store.assignTabToGroup(tabB.id, g1);
+    const g2 = store.createTabGroup("G2", "purple", tabC.id);
+    store.assignTabToGroup(tabD.id, g2);
+
+    // Dropping G1 onto tabC (first tab of G2) should move G1 cleanly after all of G2
+    store.moveTabGroupToTarget(g1, { type: "tab", tabId: tabC.id });
+    expect(useEditorStore.getState().tabs.map((t) => t.id)).toEqual([
+      tabC.id,
+      tabD.id,
+      tabA.id,
+      tabB.id,
+    ]);
   });
 });

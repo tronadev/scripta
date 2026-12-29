@@ -110,7 +110,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
             });
             const trimmed = name?.trim();
             if (trimmed) {
-              createTabGroup(trimmed, "emerald", tab.id);
+              createTabGroup(trimmed, "blue", tab.id);
             }
           }}
         />

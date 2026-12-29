@@ -99,14 +99,53 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
 
   assignTabToGroup: (tabId, groupId) => {
     const { tabs, tabGroups, activeTabId } = get();
-    const nextTabs = tabs.map((t) => {
-      if (t.id !== tabId) return t;
-      if (groupId === null) {
-        const { groupId: _removed, ...rest } = t;
-        return rest;
+    const targetIdx = tabs.findIndex((t) => t.id === tabId);
+    if (targetIdx === -1) return;
+
+    const tab = tabs[targetIdx];
+    let nextTabs: FileTab[];
+    if (groupId === null) {
+      const { groupId: _removed, ...ungroupedTab } = tab;
+      if (tab.groupId) {
+        const remaining = tabs.filter((t) => t.id !== tabId);
+        const firstGroupIdx = remaining.findIndex(
+          (t) => t.groupId === tab.groupId,
+        );
+        let lastGroupIdx = -1;
+        for (let i = 0; i < remaining.length; i++) {
+          if (remaining[i].groupId === tab.groupId) lastGroupIdx = i;
+        }
+        if (
+          firstGroupIdx !== -1 &&
+          targetIdx > firstGroupIdx &&
+          targetIdx <= lastGroupIdx
+        ) {
+          remaining.splice(lastGroupIdx + 1, 0, ungroupedTab);
+          nextTabs = remaining;
+        } else {
+          nextTabs = tabs.map((t) => (t.id === tabId ? ungroupedTab : t));
+        }
+      } else {
+        nextTabs = tabs.map((t) => (t.id === tabId ? ungroupedTab : t));
       }
-      return { ...t, isPinned: false, groupId };
-    });
+    } else {
+      const updatedTab: FileTab = { ...tab, isPinned: false, groupId };
+      const remaining = tabs.filter((t) => t.id !== tabId);
+      const firstGroupIdx = remaining.findIndex((t) => t.groupId === groupId);
+      let lastGroupIdx = -1;
+      for (let i = 0; i < remaining.length; i++) {
+        if (remaining[i].groupId === groupId) lastGroupIdx = i;
+      }
+      if (firstGroupIdx !== -1 && tab.groupId !== groupId) {
+        const insertIdx =
+          targetIdx < firstGroupIdx ? firstGroupIdx : lastGroupIdx + 1;
+        remaining.splice(insertIdx, 0, updatedTab);
+        nextTabs = remaining;
+      } else {
+        nextTabs = tabs.map((t) => (t.id === tabId ? updatedTab : t));
+      }
+    }
+
     const nextGroups = pruneEmptyTabGroups(nextTabs, tabGroups);
     set({ tabs: nextTabs, tabGroups: nextGroups });
     debouncedSaveSession(nextTabs, activeTabId, nextGroups);
@@ -614,19 +653,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
 
     let nextGroupId = moved.groupId;
     if (!sourceTab.isPinned && sourceTab.groupId !== targetTab.groupId) {
-      if (targetTab.groupId) {
-        // Only add to target group when landing within [group header .. outermost tab]
-        const maxGroupIdx = tabs.reduce(
-          (max, t, idx) => (t.groupId === targetTab.groupId ? idx : max),
-          -1,
-        );
-        const landsPastOutermost = fromIdx < toIdx && toIdx === maxGroupIdx;
-        if (!landsPastOutermost) {
-          nextGroupId = targetTab.groupId;
-        }
-      } else {
-        nextGroupId = undefined;
-      }
+      nextGroupId = targetTab.groupId;
     }
 
     const updatedMoved =
@@ -640,6 +667,73 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     const nextGroups = pruneEmptyTabGroups(updated, tabGroups);
     set({ tabs: updated, tabGroups: nextGroups });
     debouncedSaveSession(updated, activeTabId, nextGroups);
+  },
+
+  moveTabToEnd: (tabId: string) => {
+    const { tabs, tabGroups, activeTabId } = get();
+    const idx = tabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) return;
+    const tab = tabs[idx];
+    if (tab.isPinned) return;
+
+    const { groupId: _removed, ...ungroupedTab } = tab;
+    const remaining = tabs.filter((t) => t.id !== tabId);
+    const nextTabs = [...remaining, ungroupedTab];
+    const nextGroups = pruneEmptyTabGroups(nextTabs, tabGroups);
+    set({ tabs: nextTabs, tabGroups: nextGroups });
+    debouncedSaveSession(nextTabs, activeTabId, nextGroups);
+  },
+
+  moveTabGroupToTarget: (groupId, target) => {
+    const { tabs, tabGroups, activeTabId } = get();
+    const groupTabs = tabs.filter((t) => t.groupId === groupId);
+    if (groupTabs.length === 0) return;
+
+    const firstGroupIdx = tabs.findIndex((t) => t.groupId === groupId);
+    const remaining = tabs.filter((t) => t.groupId !== groupId);
+
+    const computeGroupInsertIndex = (targetGroupId: string): number | null => {
+      const origTargetFirst = tabs.findIndex(
+        (t) => t.groupId === targetGroupId,
+      );
+      if (origTargetFirst === -1) return null;
+      if (firstGroupIdx < origTargetFirst) {
+        let lastRemIdx = -1;
+        for (let i = 0; i < remaining.length; i++) {
+          if (remaining[i].groupId === targetGroupId) lastRemIdx = i;
+        }
+        return lastRemIdx !== -1 ? lastRemIdx + 1 : remaining.length;
+      }
+      const firstRemIdx = remaining.findIndex(
+        (t) => t.groupId === targetGroupId,
+      );
+      return firstRemIdx !== -1 ? firstRemIdx : 0;
+    };
+
+    let insertIdx: number | null = null;
+    if (target.type === "end") {
+      insertIdx = remaining.length;
+    } else if (target.type === "tab") {
+      const targetTab = tabs.find((t) => t.id === target.tabId);
+      if (!targetTab || targetTab.isPinned) return;
+      if (targetTab.groupId && targetTab.groupId !== groupId) {
+        insertIdx = computeGroupInsertIndex(targetTab.groupId);
+      } else {
+        const origTargetIdx = tabs.findIndex((t) => t.id === target.tabId);
+        const remIdx = remaining.findIndex((t) => t.id === target.tabId);
+        if (remIdx === -1) return;
+        insertIdx = firstGroupIdx < origTargetIdx ? remIdx + 1 : remIdx;
+      }
+    } else if (target.groupId !== groupId) {
+      insertIdx = computeGroupInsertIndex(target.groupId);
+    }
+
+    if (insertIdx === null) return;
+
+    const nextTabs = [...remaining];
+    nextTabs.splice(insertIdx, 0, ...groupTabs);
+    set({ tabs: nextTabs });
+    debouncedSaveSession(nextTabs, activeTabId, tabGroups);
   },
 
   setLanguageForActiveTab: (lang: SupportedLanguage) => {

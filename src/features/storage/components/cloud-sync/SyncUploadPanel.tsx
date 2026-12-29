@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  Cloud,
   CloudOff,
   Download,
   KeyRound,
@@ -23,9 +22,9 @@ import type {
   StorageProviderId,
 } from "../../types/storage.types";
 import type { ComputedSyncStatus } from "../../engine/workspaceSyncEngine";
-import { EmptyState } from "../../../../shared/components/EmptyState";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
 import { SettingSelect } from "../../../../shared/components/SettingSelect";
+import { ProviderNotConnectedState } from "./ProviderNotConnectedState";
 import { formatRelativeSyncTime } from "./remoteWorkspaceUtils";
 
 const AUTO_SYNC_INTERVAL_OPTIONS = [
@@ -80,29 +79,10 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
 }) => {
   if (!isCurrentProviderConnected) {
     return (
-      <EmptyState
-        icon={<Cloud className="w-10 h-10 stroke-[1.25]" />}
-        title={`${provider.name} is not connected`}
-        description={provider.shortDescription}
-        actions={
-          provider.capabilities.supportsOAuthCallback && onStartOAuth ? (
-            <button
-              type="button"
-              onClick={onStartOAuth}
-              className="px-4 py-1.5 bg-[var(--accent-blue)] hover:brightness-110 text-[var(--text-on-accent)] rounded text-xs font-semibold transition-all cursor-pointer"
-            >
-              Connect {provider.name}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="px-4 py-1.5 bg-[var(--accent)] hover:opacity-90 text-[var(--text-on-accent)] rounded text-xs font-semibold transition-opacity cursor-pointer"
-            >
-              Configure {provider.name} Credentials
-            </button>
-          )
-        }
+      <ProviderNotConnectedState
+        provider={provider}
+        onOpenSettings={onOpenSettings}
+        onStartOAuth={onStartOAuth}
       />
     );
   }

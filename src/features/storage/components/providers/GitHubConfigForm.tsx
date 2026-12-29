@@ -1,27 +1,54 @@
-import React, { useState } from "react";
+import React, { useActionState, useState } from "react";
 import { CheckCircle, ExternalLink, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { githubAdapter } from "../../adapters/githubAdapter";
 import { GITHUB_ENDPOINTS } from "../../constants/storageEndpoints";
 import type { GitHubAuthData } from "../../types/storage.types";
 
 interface GitHubConfigFormProps {
   githubAuth: GitHubAuthData | null;
   isGitHubConnected: boolean;
-  isSavingGitHub: boolean;
-  submitGitHubAction: (formData: FormData) => void;
+  onConnected: () => Promise<void>;
+  onError: (message: string) => void;
   onDisconnect: () => void;
 }
 
 export const GitHubConfigForm: React.FC<GitHubConfigFormProps> = ({
   githubAuth,
   isGitHubConnected,
-  isSavingGitHub,
-  submitGitHubAction,
+  onConnected,
+  onError,
   onDisconnect,
 }) => {
   const [token, setToken] = useState(githubAuth?.personalAccessToken || "");
   const [owner, setOwner] = useState(githubAuth?.owner || "");
   const [repo, setRepo] = useState(githubAuth?.repo || "");
   const [showToken, setShowToken] = useState(false);
+
+  const [, submitGitHubAction, isSavingGitHub] = useActionState(
+    async (_prevState: unknown, formData: FormData) => {
+      const nextToken = (formData.get("token") as string)?.trim();
+      const nextOwner = (formData.get("owner") as string)?.trim();
+      const nextRepo = (formData.get("repo") as string)?.trim();
+      const branch = (formData.get("branch") as string)?.trim() || "main";
+
+      if (!nextToken || !nextOwner || !nextRepo) {
+        onError("Please fill in GitHub Token, Owner/Username, and Repo.");
+        return null;
+      }
+
+      try {
+        await githubAdapter.configure(nextToken, nextOwner, nextRepo, branch);
+        await onConnected();
+        return { success: true };
+      } catch (err: unknown) {
+        onError(
+          err instanceof Error ? err.message : "GitHub configuration failed.",
+        );
+        return { error: true };
+      }
+    },
+    null,
+  );
 
   const canSubmit =
     token.trim().length > 0 &&

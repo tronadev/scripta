@@ -6,6 +6,7 @@ import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { renderMermaidDiagram } from "../services/mermaidExportService";
 import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
+import { useVectorPanZoom } from "../hooks/useVectorPanZoom";
 import { MermaidExportMenu } from "../components/MermaidExportMenu";
 import { PreviewZoomControls } from "../components/PreviewZoomControls";
 import { EmptyState } from "../../../shared/components/EmptyState";
@@ -57,18 +58,6 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
   const [svgContent, setSvgContent] = useState<string>("");
   const [renderError, setRenderError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const svgWrapperRef = useRef<HTMLDivElement>(null);
-  const hasAutoFitForTabRef = useRef<string | null>(null);
-  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
-    new Map(),
-  );
-  const pinchStartDistRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef<number>(1);
 
   const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
   const appTheme = useSettingsStore((s) => s.settings.theme);
@@ -81,6 +70,22 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
   const rawContent = tab.content || "";
   const isEmpty = !rawContent.trim();
+
+  const {
+    zoom,
+    setZoom,
+    pan,
+    isPanning,
+    canvasRef,
+    svgWrapperRef,
+    handleFitToView,
+    handleResetView,
+    pointerHandlers,
+  } = useVectorPanZoom({
+    svgContent,
+    active: !isEmpty && Boolean(svgContent),
+    autoFitKey: tab.id,
+  });
 
   // Render immediately on theme change, debounced on content edits (stale-while-error)
   useEffect(() => {
@@ -132,150 +137,6 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
       // Clipboard fallback ignored
     }
   }, [svgContent]);
-
-  const handleResetView = useCallback(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  }, []);
-
-  // Auto-fit diagram once per tab load so diagrams fill the Split pane legibly
-  useEffect(() => {
-    if (!svgContent || isEmpty || hasAutoFitForTabRef.current === tab.id) {
-      return;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      const container = canvasRef.current;
-      const svgEl = svgWrapperRef.current?.querySelector("svg");
-      if (!container || !svgEl) return;
-      if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
-
-      const viewBox = svgEl.viewBox?.baseVal;
-      let naturalWidth = viewBox?.width ?? 0;
-      let naturalHeight = viewBox?.height ?? 0;
-      if (naturalWidth <= 0 || naturalHeight <= 0) {
-        const rect = svgEl.getBoundingClientRect();
-        naturalWidth = rect.width;
-        naturalHeight = rect.height;
-      }
-      if (naturalWidth <= 0 || naturalHeight <= 0) return;
-
-      const availW = Math.max(100, container.clientWidth - 48);
-      const availH = Math.max(100, container.clientHeight - 48);
-      const fitScale = Math.min(availW / naturalWidth, availH / naturalHeight, 1.5);
-      const clampedZoom = Math.max(0.5, Number(fitScale.toFixed(2)));
-      hasAutoFitForTabRef.current = tab.id;
-      setZoom(clampedZoom);
-      setPan({ x: 0, y: 0 });
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, [svgContent, isEmpty, tab.id]);
-
-  const handleFitToView = useCallback(() => {
-    const container = canvasRef.current;
-    const svgEl = svgWrapperRef.current?.querySelector("svg");
-    if (!container || !svgEl) return;
-
-    const rect = svgEl.getBoundingClientRect();
-    const naturalWidth = rect.width / zoom;
-    const naturalHeight = rect.height / zoom;
-    if (naturalWidth <= 0 || naturalHeight <= 0) return;
-
-    const availW = Math.max(100, container.clientWidth - 64);
-    const availH = Math.max(100, container.clientHeight - 64);
-    const fitScale = Math.min(availW / naturalWidth, availH / naturalHeight, 2.5);
-    setZoom(Math.max(0.2, Number(fitScale.toFixed(2))));
-    setPan({ x: 0, y: 0 });
-  }, [zoom]);
-
-  // Non-passive wheel listener for smooth mouse-wheel / trackpad zoom
-  useEffect(() => {
-    const el = canvasRef.current;
-    if (!el) return;
-
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 0.9;
-      setZoom((prev) =>
-        Math.max(0.2, Math.min(5, Number((prev * factor).toFixed(2)))),
-      );
-    };
-
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [svgContent, isEmpty]);
-
-  const getPointerDistance = (
-    p1: { x: number; y: number },
-    p2: { x: number; y: number },
-  ) => Math.hypot(p2.x - p1.x, p2.y - p1.y);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    activePointersRef.current.set(e.pointerId, {
-      x: e.clientX,
-      y: e.clientY,
-    });
-
-    if (activePointersRef.current.size === 1) {
-      setIsPanning(true);
-      pinchStartDistRef.current = null;
-    } else if (activePointersRef.current.size === 2) {
-      const pts = Array.from(activePointersRef.current.values());
-      pinchStartDistRef.current = getPointerDistance(pts[0], pts[1]);
-      pinchStartZoomRef.current = zoom;
-      setIsPanning(false);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const prevPoint = activePointersRef.current.get(e.pointerId);
-    if (!prevPoint) return;
-
-    const nextPoint = { x: e.clientX, y: e.clientY };
-    activePointersRef.current.set(e.pointerId, nextPoint);
-
-    if (activePointersRef.current.size === 1) {
-      const dx = nextPoint.x - prevPoint.x;
-      const dy = nextPoint.y - prevPoint.y;
-      setPan((prev) => ({ x: prev.x + dx, y: prev.y + dy }));
-    } else if (
-      activePointersRef.current.size === 2 &&
-      pinchStartDistRef.current &&
-      pinchStartDistRef.current > 0
-    ) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dist = getPointerDistance(pts[0], pts[1]);
-      const nextZoom = Math.max(
-        0.2,
-        Math.min(
-          5,
-          Number(
-            (
-              pinchStartZoomRef.current *
-              (dist / pinchStartDistRef.current)
-            ).toFixed(2),
-          ),
-        ),
-      );
-      setZoom(nextZoom);
-    }
-  };
-
-  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    activePointersRef.current.delete(e.pointerId);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    if (activePointersRef.current.size < 2) {
-      pinchStartDistRef.current = null;
-    }
-    if (activePointersRef.current.size === 0) {
-      setIsPanning(false);
-    }
-  };
 
   // Inject header controls into unified PreviewPanel bar
   useEffect(() => {
@@ -348,6 +209,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidTheme,
     updateSettings,
     zoom,
+    setZoom,
     handleFitToView,
     handleResetView,
     handleCopySvg,
@@ -404,24 +266,24 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
       {/* Interactive Pan & Zoom Canvas */}
       <div
         ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
+        {...pointerHandlers}
         className={`flex-1 w-full h-full overflow-hidden flex items-center justify-center bg-canvas-dots select-none touch-none ${
           isPanning ? "cursor-grabbing" : "cursor-grab"
         }`}
-        title="Drag to pan • Scroll or Pinch to zoom"
       >
         <div
           ref={svgWrapperRef}
-          className="transition-transform duration-75 ease-out flex items-center justify-center p-6"
+          className="shrink-0 transition-transform duration-75 ease-out flex items-center justify-center p-6"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
             transformOrigin: "center center",
           }}
           dangerouslySetInnerHTML={{ __html: svgContent }}
         />
+      </div>
+
+      <div className="pointer-events-none absolute bottom-2 right-3 text-[0.625rem] text-[var(--text-muted)] opacity-60 select-none">
+        Drag to pan • Scroll or Pinch to zoom
       </div>
     </div>
   );

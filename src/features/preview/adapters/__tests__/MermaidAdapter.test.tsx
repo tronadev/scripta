@@ -99,4 +99,24 @@ describe("MermaidAdapter", () => {
     expect(screen.getByText("Invalid Mermaid Syntax")).toBeInTheDocument();
     expect(screen.getByText("Unknown diagram type")).toBeInTheDocument();
   });
+
+  it("applies natural pixel dimensions from viewBox so 100% width SVGs are not shrink-wrapped", async () => {
+    renderMock.mockResolvedValueOnce({
+      svg: '<svg data-testid="sized-svg" width="100%" style="max-width: 800px" viewBox="0 0 800 400"><text>Flow</text></svg>',
+    });
+
+    render(<MermaidAdapter tab={makeMermaidTab("flowchart LR\nA-->B")} />);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const svgEl = screen.getByTestId("sized-svg");
+    expect(svgEl.style.width).toBe("800px");
+    expect(svgEl.style.height).toBe("400px");
+    expect(svgEl.style.maxWidth).toBe("none");
+    expect(
+      screen.getByText("Drag to pan • Scroll or Pinch to zoom"),
+    ).toBeInTheDocument();
+  });
 });

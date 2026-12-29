@@ -147,4 +147,60 @@ describe("MarkdownAdapter", () => {
 
     expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(3);
   });
+
+  it("opens and closes embedded Mermaid diagram fullscreen lightbox via button and Escape", async () => {
+    renderMermaidDiagramMock.mockResolvedValueOnce({
+      svg: '<svg data-testid="embed-svg" width="100%" viewBox="0 0 600 300"><text>Graph</text></svg>',
+    });
+
+    const md = "```mermaid\nflowchart LR\nA-->B\n```";
+    render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    const expandBtn = await screen.findByRole("button", {
+      name: "Open diagram fullscreen",
+    });
+    act(() => {
+      expandBtn.click();
+    });
+
+    expect(
+      screen.getByRole("dialog", { name: "Mermaid diagram fullscreen preview" }),
+    ).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+
+    expect(
+      screen.queryByRole("dialog", {
+        name: "Mermaid diagram fullscreen preview",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders fenced svg code blocks and inline svg tags with Expand and Export toolbar", async () => {
+    const md = [
+      "```svg",
+      '<svg data-testid="fenced-svg" width="120" height="60" viewBox="0 0 120 60"><rect width="120" height="60" /></svg>',
+      "```",
+      "",
+      '<svg data-testid="inline-svg" width="100" height="50" viewBox="0 0 100 50"><circle cx="25" cy="25" r="20" /></svg>',
+    ].join("\n");
+
+    render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("fenced-svg")).toBeInTheDocument();
+      expect(screen.getByTestId("inline-svg")).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole("button", { name: "Open diagram fullscreen" }),
+      ).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: /Export/i })).toHaveLength(
+        2,
+      );
+    });
+  });
 });

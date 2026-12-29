@@ -2,18 +2,26 @@ import React, { useEffect, useState, useRef } from "react";
 import type { PreviewAdapterProps } from "./types";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import { FileText } from "lucide-react";
+import { FileText, Maximize2 } from "lucide-react";
 import { createRoot, type Root } from "react-dom/client";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { renderMermaidDiagram } from "../services/mermaidExportService";
 import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
 import { MermaidExportMenu } from "../components/MermaidExportMenu";
+import { MermaidLightboxModal } from "../components/MermaidLightboxModal";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
+
+interface ExpandedDiagram {
+  svgContent: string;
+  baseFileName: string;
+}
 
 export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
   const [renderedHtml, setRenderedHtml] = useState<string>("");
   const [hasRenderError, setHasRenderError] = useState<string | null>(null);
+  const [expandedDiagram, setExpandedDiagram] =
+    useState<ExpandedDiagram | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const exportRootsRef = useRef<Map<HTMLElement, Root>>(new Map());
   const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
@@ -38,7 +46,9 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
       setHasRenderError(null);
       try {
         const rawHtml = await marked.parse(tab.content || "");
-        const sanitized = DOMPurify.sanitize(rawHtml);
+        const sanitized = DOMPurify.sanitize(rawHtml, {
+          USE_PROFILES: { html: true, svg: true, svgFilters: true },
+        });
         if (!isCancelled) setRenderedHtml(sanitized);
       } catch (e: unknown) {
         if (!isCancelled)
@@ -54,7 +64,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
     };
   }, [tab.content]);
 
-  // Render embedded mermaid code blocks and re-render existing blocks on theme changes
+  // Render embedded Mermaid / SVG code blocks and inline <svg> tags with Expand + Export toolbar
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -67,6 +77,105 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
       }
     });
 
+    const renderToolbar = (
+      root: Root,
+      svg: string,
+      diagramBaseName: string,
+    ) => {
+      root.render(
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() =>
+              setExpandedDiagram({
+                svgContent: svg,
+                baseFileName: diagramBaseName,
+              })
+            }
+            className="flex items-center justify-center p-1 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+            title="Open fullscreen"
+            aria-label="Open diagram fullscreen"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+          <MermaidExportMenu
+            svgContent={svg}
+            baseFileName={diagramBaseName}
+          />
+        </div>,
+      );
+    };
+
+    const mountVectorWrapper = (
+      svgMarkup: string,
+      baseFileName: string,
+      replaceTarget: Element,
+      extraData?: { mermaidCode?: string },
+    ) => {
+      const wrapper = document.createElement("div");
+      if (extraData?.mermaidCode !== undefined) {
+        wrapper.dataset.mermaidBlock = "true";
+        wrapper.dataset.mermaidCode = extraData.mermaidCode;
+      } else {
+        wrapper.dataset.vectorBlock = "true";
+      }
+      wrapper.className =
+        "my-4 py-2 relative group flex flex-col items-center overflow-x-auto";
+
+      const toolbar = document.createElement("div");
+      toolbar.dataset.mermaidToolbar = "true";
+      toolbar.className =
+        "absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10";
+      wrapper.appendChild(toolbar);
+
+      const diagramContainer = document.createElement("div");
+      diagramContainer.dataset.mermaidDiagram = "true";
+      diagramContainer.className = "w-full flex justify-center";
+      diagramContainer.innerHTML = svgMarkup;
+      wrapper.appendChild(diagramContainer);
+
+      replaceTarget.replaceWith(wrapper);
+
+      const root = createRoot(toolbar);
+      exportRootsRef.current.set(wrapper, root);
+      renderToolbar(root, svgMarkup, baseFileName);
+    };
+
+    // 1. Transform fenced ```svg code blocks
+    const svgCodeTargets = Array.from(
+      container.querySelectorAll<HTMLElement>("pre code.language-svg"),
+    );
+    svgCodeTargets.forEach((codeEl, idx) => {
+      const rawSvg = codeEl.textContent || "";
+      if (!rawSvg.trim() || !codeEl.parentElement) return;
+      const cleanSvg = DOMPurify.sanitize(rawSvg, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+      });
+      if (!cleanSvg.includes("<svg")) return;
+      const baseFileName = tab.name
+        ? `${tab.name}-svg-${idx + 1}`
+        : `svg-${idx + 1}`;
+      mountVectorWrapper(cleanSvg, baseFileName, codeEl.parentElement);
+    });
+
+    // 2. Wrap standalone inline <svg> tags not already managed by a vector/mermaid wrapper
+    const inlineSvgTargets = Array.from(
+      container.querySelectorAll<SVGSVGElement>("svg"),
+    ).filter(
+      (svgEl) =>
+        !svgEl.closest('[data-mermaid-block="true"]') &&
+        !svgEl.closest('[data-vector-block="true"]') &&
+        !svgEl.closest('[data-mermaid-toolbar="true"]'),
+    );
+    inlineSvgTargets.forEach((svgEl, idx) => {
+      const serialized = svgEl.outerHTML;
+      const baseFileName = tab.name
+        ? `${tab.name}-inline-svg-${idx + 1}`
+        : `inline-svg-${idx + 1}`;
+      mountVectorWrapper(serialized, baseFileName, svgEl);
+    });
+
+    // 3. Render fenced ```mermaid code blocks and re-render existing blocks on theme changes
     const targets = Array.from(
       container.querySelectorAll<HTMLElement>(
         'pre code.language-mermaid, [data-mermaid-block="true"]',
@@ -116,45 +225,14 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
                 root = createRoot(toolbar);
                 exportRootsRef.current.set(target, root);
               }
-              root.render(
-                <MermaidExportMenu
-                  svgContent={svg}
-                  baseFileName={diagramBaseName}
-                />,
-              );
+              renderToolbar(root, svg, diagramBaseName);
             }
           } else {
             const parent = target.parentElement;
             if (!parent) continue;
-
-            const wrapper = document.createElement("div");
-            wrapper.dataset.mermaidBlock = "true";
-            wrapper.dataset.mermaidCode = code;
-            wrapper.className =
-              "my-4 relative group rounded-lg border border-[var(--border-color)] bg-[var(--bg-statusbar)] p-4 flex flex-col items-center overflow-x-auto";
-
-            const toolbar = document.createElement("div");
-            toolbar.dataset.mermaidToolbar = "true";
-            toolbar.className =
-              "absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10";
-            wrapper.appendChild(toolbar);
-
-            const diagramContainer = document.createElement("div");
-            diagramContainer.dataset.mermaidDiagram = "true";
-            diagramContainer.className = "w-full flex justify-center";
-            diagramContainer.innerHTML = svg;
-            wrapper.appendChild(diagramContainer);
-
-            parent.replaceWith(wrapper);
-
-            const root = createRoot(toolbar);
-            exportRootsRef.current.set(wrapper, root);
-            root.render(
-              <MermaidExportMenu
-                svgContent={svg}
-                baseFileName={diagramBaseName}
-              />,
-            );
+            mountVectorWrapper(svg, diagramBaseName, parent, {
+              mermaidCode: code,
+            });
           }
         } catch {
           // Keep plain code block or last valid rendered diagram on error
@@ -193,6 +271,13 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
         className="markdown-preview prose prose-sm dark:prose-invert max-w-none break-words"
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
+      {expandedDiagram && (
+        <MermaidLightboxModal
+          svgContent={expandedDiagram.svgContent}
+          baseFileName={expandedDiagram.baseFileName}
+          onClose={() => setExpandedDiagram(null)}
+        />
+      )}
     </div>
   );
 };

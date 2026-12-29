@@ -17,6 +17,7 @@ export const Z_INDEX = {
 
   // Floating widgets inside workspace
   WORKSPACE_FLOATING: 50, // e.g. Drag overlay, find/replace floating box
+  WORKSPACE_TOOLTIP: 60, // Main CodeMirror tooltips (autocomplete, CSV col hint) — always below modals
 
   // Standard Modals (Preferences, ShortcutMapper, ScriptManager, InsertCharacter)
   MODAL_BASE: 1000,

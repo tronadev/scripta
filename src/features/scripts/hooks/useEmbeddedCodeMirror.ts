@@ -125,7 +125,10 @@ export function useEmbeddedCodeMirror({
       bracketMatching(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       languageExtension,
-      tooltips({ parent: getCodeMirrorTooltipPortal(), position: "fixed" }),
+      tooltips({
+        parent: getCodeMirrorTooltipPortal("modal"),
+        position: "fixed",
+      }),
       autocompletion({
         activateOnTyping: true,
         icons: true,

@@ -8,6 +8,7 @@ import {
   highlightActiveLineGutter,
   highlightWhitespace,
   highlightTrailingWhitespace,
+  tooltips,
 } from "@codemirror/view";
 import {
   defaultKeymap,
@@ -69,6 +70,7 @@ const getSystemPrefersDark = (): boolean =>
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
     : false;
 
+import { getCodeMirrorTooltipPortal } from "../../../shared/utils/cmTooltipPortal";
 import {
   getCachedLanguageCodeMirrorExtension,
   loadLanguageCodeMirrorExtension,
@@ -239,6 +241,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             : [],
         ),
         compartments.editable.of(EditorView.editable.of(!isLocked)),
+        tooltips({
+          parent: getCodeMirrorTooltipPortal("workspace"),
+          position: "fixed",
+        }),
         compartments.autocomplete.of(
           buildEditorAutocompleteExtension(language, autocompleteMode),
         ),

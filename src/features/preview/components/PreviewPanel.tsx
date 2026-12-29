@@ -109,7 +109,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
     <div className="h-full w-full flex flex-col bg-[var(--bg-preview)] border-l border-[var(--border-color)] overflow-hidden">
       {/* Unified Single Header Bar */}
       <div className="min-h-7 py-0.5 sm:py-0 sm:h-[29px] px-2 sm:px-3 flex flex-wrap items-center justify-between gap-1.5 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] text-xs text-[var(--text-muted)] font-medium shrink-0 select-none">
-        {/* Leading: Icon + Fixed PREVIEW PANEL Title + optional CONSOLE Badge */}
+        {/* Leading: Icon + Context-aware Panel Title */}
         <div className="flex items-center gap-2 min-w-0">
           {renderIcon()}
           <span
@@ -117,13 +117,8 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
               !thresholdResult && headerActions ? "hidden sm:inline" : ""
             }`}
           >
-            PREVIEW PANEL
+            {adapter.badge === "CONSOLE" ? "CONSOLE" : "PREVIEW PANEL"}
           </span>
-          {adapter.badge === "CONSOLE" && (
-            <span className="px-1.5 py-0.5 rounded text-[0.625rem] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-wide">
-              CONSOLE
-            </span>
-          )}
         </div>
 
         {/* Trailing: Injected UI actions from active adapter + Print button */}

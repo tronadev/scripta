@@ -63,6 +63,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const svgWrapperRef = useRef<HTMLDivElement>(null);
+  const hasAutoFitForTabRef = useRef<string | null>(null);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map(),
   );
@@ -136,6 +137,40 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, []);
+
+  // Auto-fit diagram once per tab load so diagrams fill the Split pane legibly
+  useEffect(() => {
+    if (!svgContent || isEmpty || hasAutoFitForTabRef.current === tab.id) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      const container = canvasRef.current;
+      const svgEl = svgWrapperRef.current?.querySelector("svg");
+      if (!container || !svgEl) return;
+      if (container.clientWidth <= 0 || container.clientHeight <= 0) return;
+
+      const viewBox = svgEl.viewBox?.baseVal;
+      let naturalWidth = viewBox?.width ?? 0;
+      let naturalHeight = viewBox?.height ?? 0;
+      if (naturalWidth <= 0 || naturalHeight <= 0) {
+        const rect = svgEl.getBoundingClientRect();
+        naturalWidth = rect.width;
+        naturalHeight = rect.height;
+      }
+      if (naturalWidth <= 0 || naturalHeight <= 0) return;
+
+      const availW = Math.max(100, container.clientWidth - 48);
+      const availH = Math.max(100, container.clientHeight - 48);
+      const fitScale = Math.min(availW / naturalWidth, availH / naturalHeight, 1.5);
+      const clampedZoom = Math.max(0.5, Number(fitScale.toFixed(2)));
+      hasAutoFitForTabRef.current = tab.id;
+      setZoom(clampedZoom);
+      setPan({ x: 0, y: 0 });
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [svgContent, isEmpty, tab.id]);
 
   const handleFitToView = useCallback(() => {
     const container = canvasRef.current;

@@ -1,11 +1,9 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
-import { useLocalSaveStatus } from "../../tabs/slices/sessionSaveStatus";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
-import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useUiStore } from "../../../app/store/uiStore";
 import { formatByteSize } from "../../../core/utils/fileDetection";
 import {
@@ -32,13 +30,9 @@ export const StatusBar: React.FC = () => {
     s.workspaces.find((w) => w.id === s.activeWorkspaceId),
   );
   const isLocked = useIsWorkspaceLocked(activeWorkspace?.id);
-  const autoSyncEnabled = useSettingsStore(
-    (s) => s.settings.cloudAutoSyncEnabled ?? false,
-  );
   const syncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
   );
-  const localSave = useLocalSaveStatus();
   const openModal = useUiStore((s) => s.openModal);
 
   const byteSize = useMemo(
@@ -49,10 +43,15 @@ export const StatusBar: React.FC = () => {
   if (!activeTab) return null;
 
   const isEncryptedUnlocked = Boolean(activeWorkspace?.vault) && !isLocked;
+  const syncPhase = syncRuntime?.phase;
   const showCloudIndicator =
-    Boolean(activeWorkspace?.lastSyncedAt) ||
-    autoSyncEnabled ||
-    Boolean(syncRuntime && syncRuntime.phase !== "idle");
+    syncPhase === "syncing" ||
+    syncPhase === "dirty" ||
+    syncPhase === "conflict" ||
+    syncPhase === "offline" ||
+    syncPhase === "auth-expired" ||
+    syncPhase === "error" ||
+    syncPhase === "paused-locked";
 
   const linesCount =
     cursorPos.linesCount ??
@@ -129,7 +128,9 @@ export const StatusBar: React.FC = () => {
               className="flex items-center gap-1 hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
               title={
                 syncRuntime?.lastError ||
-                `Cloud Sync: ${syncRuntime?.phase ?? "synced"} (click to manage)`
+                (syncRuntime?.phase === "dirty"
+                  ? "Cloud Sync: Unsynced changes waiting to upload (click to manage)"
+                  : `Cloud Sync: ${syncRuntime?.phase ?? "synced"} (click to manage)`)
               }
             >
               {syncRuntime?.phase === "syncing" ? (
@@ -142,7 +143,7 @@ export const StatusBar: React.FC = () => {
               ) : syncRuntime?.phase === "error" ? (
                 <AlertCircle className="w-3 h-3 text-[var(--status-danger-text)]" />
               ) : syncRuntime?.phase === "dirty" ? (
-                <Cloud className="w-3 h-3 text-[var(--accent-yellow)]" />
+                <Cloud className="w-3 h-3 text-[var(--status-warning-text)]" />
               ) : (
                 <Cloud className="w-3 h-3 text-[var(--accent)]" />
               )}
@@ -152,56 +153,37 @@ export const StatusBar: React.FC = () => {
                   : syncRuntime?.phase === "conflict"
                     ? "Conflict"
                     : syncRuntime?.phase === "dirty"
-                      ? "Pending"
+                      ? "Unsynced"
                       : syncRuntime?.phase === "offline"
                         ? "Offline"
                         : syncRuntime?.phase === "auth-expired"
                           ? "Reconnect"
-                          : syncRuntime?.phase === "paused-locked"
-                            ? "Locked"
-                            : "Synced"}
+                          : syncRuntime?.phase === "error"
+                            ? "Sync Error"
+                            : syncRuntime?.phase === "paused-locked"
+                              ? "Locked"
+                              : "Synced"}
               </span>
             </button>
             <div className="h-3 w-[1px] bg-[var(--border-color)]" />
           </>
         )}
 
-        {localSave.phase !== "idle" && (
-          <>
-            <span
-              className="flex items-center gap-1 text-[var(--text-muted)]"
-              title={
-                localSave.phase === "saving"
-                  ? "Auto-saving session to browser storage..."
-                  : localSave.lastSavedAt
-                    ? `Session auto-saved to browser storage at ${new Date(localSave.lastSavedAt).toLocaleTimeString()}`
-                    : "Session auto-saved to browser storage"
-              }
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  localSave.phase === "saving"
-                    ? "bg-[var(--accent-yellow)] animate-pulse"
-                    : "bg-[var(--accent)]"
-                }`}
-              />
-              <span className="hidden xl:inline">
-                {localSave.phase === "saving" ? "Caching..." : "Cached"}
-              </span>
-            </span>
-            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
-          </>
-        )}
-
-        {/* Status indicator */}
+        {/* File save status indicator */}
         <div className="flex items-center gap-1">
           {activeTab.isModified ? (
-            <span className="flex items-center gap-1 text-[var(--accent-red)]">
+            <span
+              className="flex items-center gap-1 text-[var(--accent-red)]"
+              title="File status: unsaved changes in this tab"
+            >
               <AlertCircle className="w-3 h-3" />
               <span className="hidden md:inline">Modified</span>
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-[var(--accent)]">
+            <span
+              className="flex items-center gap-1 text-[var(--accent)]"
+              title="File status: no unsaved changes in this tab"
+            >
               <CheckCircle2 className="w-3 h-3" />
               <span className="hidden md:inline">Saved</span>
             </span>
@@ -210,7 +192,9 @@ export const StatusBar: React.FC = () => {
 
         <div className="h-3 w-[1px] bg-[var(--border-color)]" />
 
-        <span>
+        <span
+          title={`Line ending: ${activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}`}
+        >
           {activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}
         </span>
 

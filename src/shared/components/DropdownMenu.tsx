@@ -316,7 +316,11 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
           >
             <div
               role="menu"
-              className="min-w-[180px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in"
+              style={{
+                borderColor: "var(--border-popover)",
+                boxShadow: "var(--shadow-popover)",
+              }}
+              className="min-w-[180px] py-1 bg-[var(--bg-surface)] border rounded-md backdrop-blur-md animate-fade-in"
             >
               {children}
             </div>
@@ -604,8 +608,10 @@ export function DropdownMenu({
                   right: menuPos?.right,
                   maxHeight: menuPos?.maxHeight,
                   zIndex: Z_INDEX.DROPDOWN_PORTAL,
+                  borderColor: "var(--border-popover)",
+                  boxShadow: "var(--shadow-popover)",
                 }}
-                className={`min-w-[190px] py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-xl backdrop-blur-md animate-fade-in ${
+                className={`min-w-[190px] py-1 bg-[var(--bg-surface)] border rounded-md backdrop-blur-md animate-fade-in ${
                   scrollable ? "overflow-y-auto scrollbar-thin " : ""
                 }${className}`}
               >

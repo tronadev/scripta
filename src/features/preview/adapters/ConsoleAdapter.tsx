@@ -250,10 +250,10 @@ export const ConsoleAdapter: React.FC<PreviewAdapterProps> = ({
             style={getEntryStyle(entry.level)}
             className="flex items-start gap-2 whitespace-pre-wrap break-words"
           >
-            <span className="shrink-0 opacity-60 text-[0.6875rem] leading-[1.35rem]">
+            <span className="shrink-0 opacity-80 text-[0.6875rem] leading-[1.35rem]">
               [{entry.timestamp}]
             </span>
-            <span className="shrink-0 opacity-75 font-semibold text-[0.625rem] leading-[1.35rem] uppercase tracking-wider min-w-[3.1rem]">
+            <span className="shrink-0 opacity-90 font-semibold text-[0.625rem] leading-[1.35rem] uppercase tracking-wider min-w-[3.1rem]">
               {getLevelPrefix(entry.level)}
             </span>
             <pre className="flex-1 whitespace-pre-wrap break-words font-mono m-0">

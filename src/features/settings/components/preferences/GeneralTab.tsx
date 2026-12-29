@@ -1,5 +1,5 @@
 import React from "react";
-import { Moon, Sun, Monitor, Sparkles } from "lucide-react";
+import { Moon, Sun, Monitor, RefreshCw } from "lucide-react";
 import type { ThemeMode } from "../../../../core/types/file.types";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
 import {
@@ -79,7 +79,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               Theme Mode
             </span>
             <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
-              Light, dark, or match your system.
+              Light, dark, or match your system
             </span>
           </div>
 
@@ -94,7 +94,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
 
         <SettingSelect<number>
           label="UI Scale"
-          description="Scale menus, toolbars, tabs, and dialogs (85%–150%)."
+          description="Scale menus, toolbars, tabs, and dialogs (85%–150%)"
           value={settings.uiScale ?? DEFAULT_UI_SCALE}
           options={uiScaleSelectOptions}
           onChange={(uiScale) => updateSettings({ uiScale })}
@@ -103,7 +103,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         <div className="pt-1">
           <ToggleSwitch
             label="Workspace URL &amp; Tab Title"
-            description="Sync active workspace to ?ws= for Back/Forward navigation and show Scripta - Workspace Name in the browser tab title."
+            description="Sync active workspace to ?ws= for Back/Forward navigation and show Scripta - Workspace Name in the browser tab title"
             checked={settings.syncWorkspaceUrlAndTitle ?? false}
             onChange={(syncWorkspaceUrlAndTitle) =>
               updateSettings({ syncWorkspaceUrlAndTitle })
@@ -119,19 +119,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             Application Updates
           </h3>
           <p className="text-xs text-[var(--text-muted)] mb-3">
-            Verify new releases, purge cached offline bundles, and manage
-            automated background checks.
+            Verify new releases, manage offline cache, and configure automated background checks
           </p>
 
           <div className="pt-2 flex items-center justify-between gap-3">
             <div>
               <h4 className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
-                <span>Check for Updates &amp; Clear Cache</span>
+                <RefreshCw className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>Check for Updates</span>
               </h4>
               <p className="text-[0.6875rem] text-[var(--text-muted)] mt-0.5">
-                Verify latest build metadata, purge cached bundles, and refresh
-                app.
+                Check latest version first, then optionally clear cached bundles and refresh
               </p>
             </div>
             <button

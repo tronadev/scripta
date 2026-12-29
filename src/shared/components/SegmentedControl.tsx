@@ -16,6 +16,8 @@ export interface SegmentedControlProps<T extends string | number = string> {
   ariaLabel?: string;
   /** Renders compact icon-only buttons with tooltips and aria-labels. */
   iconOnly?: boolean;
+  /** Stretches buttons evenly to fill the container width. */
+  fullWidth?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
@@ -31,6 +33,7 @@ export function SegmentedControl<T extends string | number = string>({
   onChange,
   ariaLabel,
   iconOnly = false,
+  fullWidth = false,
   size = "md",
   className = "",
 }: SegmentedControlProps<T>) {
@@ -82,7 +85,7 @@ export function SegmentedControl<T extends string | number = string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-0.5 rounded-lg p-0.5 bg-[var(--bg-segmented-track)] border border-[var(--border-color)] shrink-0 ${className}`}
+      className={`${fullWidth ? "flex w-full" : "inline-flex"} items-center gap-0.5 rounded-lg p-0.5 bg-[var(--bg-segmented-track)] border border-[var(--border-color)] shrink-0 ${className}`}
     >
       {options.map((opt, index) => {
         const isSelected = opt.value === value;
@@ -101,9 +104,9 @@ export function SegmentedControl<T extends string | number = string>({
             disabled={opt.disabled}
             onClick={() => !opt.disabled && onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
-            className={`inline-flex items-center justify-center rounded-md border transition-all duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60 disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizeClass} ${
+            className={`${fullWidth ? "flex-1 " : ""}inline-flex items-center justify-center rounded-md border transition-all duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60 disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizeClass} ${
               isSelected
-                ? "bg-[var(--bg-segmented-thumb)] border-[var(--border-segmented-thumb)] text-[var(--text-highlight)] shadow-xs"
+                ? "bg-[var(--bg-segmented-thumb)] border-[var(--border-segmented-thumb)] text-[var(--text-highlight)] font-medium shadow-xs"
                 : "bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]"
             }`}
           >

@@ -55,6 +55,7 @@ export type CommandId =
   | "view.toggleLineNumbers"
   | "view.toggleWhitespace"
   | "view.toggleWordWrap"
+  | "view.cycleTheme"
   | "view.foldAll"
   | "view.unfoldAll"
   | "view.zoomIn"

@@ -109,6 +109,12 @@ export function useAppCommands(
         useSettingsStore.getState().toggleWhitespace(),
       "view.toggleWordWrap": () =>
         useSettingsStore.getState().toggleLineWrapping(),
+      "view.cycleTheme": () => {
+        const s = useSettingsStore.getState();
+        const order = ["light", "dark", "system"] as const;
+        const next = order[(order.indexOf(s.settings.theme) + 1) % order.length];
+        s.setTheme(next);
+      },
       "view.foldAll": () => editorCmds.foldAll(),
       "view.unfoldAll": () => editorCmds.unfoldAll(),
       "view.zoomIn": () => useSettingsStore.getState().setFontSize(2),

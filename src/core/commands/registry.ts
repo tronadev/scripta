@@ -528,6 +528,18 @@ export const COMMANDS: Record<CommandId, Command> = {
       meta: false,
     },
   },
+  "view.cycleTheme": {
+    id: "view.cycleTheme",
+    label: "Cycle Theme (Light / Dark / System)",
+    category: "View",
+    defaultKeybinding: {
+      key: "KeyT",
+      alt: true,
+      ctrl: false,
+      shift: false,
+      meta: false,
+    },
+  },
   "view.foldAll": {
     id: "view.foldAll",
     label: "Fold All",
@@ -656,6 +668,8 @@ export function formatKeyCode(code: string): string {
     return `Num ${code.slice(6)}`;
   }
   if (code === "Slash") return "/";
+  if (code === "Equal") return "=";
+  if (code === "Minus") return "-";
   if (code === "ArrowUp") return "Up";
   if (code === "ArrowDown") return "Down";
   return code;

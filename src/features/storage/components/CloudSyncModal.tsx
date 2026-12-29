@@ -413,6 +413,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     }
   };
 
+  const confirmDisconnect = async (
+    providerId: StorageProviderId,
+    providerName: string,
+  ) => {
+    const confirmed = await dialog.confirm({
+      title: `Disconnect ${providerName}`,
+      message: `Disconnecting removes the local access token from your browser. Your local workspaces and ${providerName} backups will not be deleted, and Auto-Sync will pause.`,
+      confirmText: "Disconnect",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (confirmed) {
+      await disconnectProvider(providerId);
+    }
+  };
+
   const handleDeleteRemote = async (file: SyncedWorkspaceFileInfo) => {
     const isCurrentWorkspace =
       Boolean(activeWorkspace) && activeWorkspace?.id === file.workspaceId;
@@ -621,7 +637,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             <DropboxConfigView
               isDropboxConnected={isCurrentProviderConnected}
               onConnect={() => void handleStartOAuth()}
-              onDisconnect={() => void disconnectProvider("dropbox")}
+              onDisconnect={() => {
+                void confirmDisconnect("dropbox", "Dropbox");
+              }}
             />
           ) : currentDescriptor.id === "github" ? (
             <GitHubConfigForm
@@ -629,7 +647,9 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               isGitHubConnected={isCurrentProviderConnected}
               isSavingGitHub={isSavingGitHub}
               submitGitHubAction={submitGitHubAction}
-              onDisconnect={() => void disconnectProvider("github")}
+              onDisconnect={() => {
+                void confirmDisconnect("github", "GitHub");
+              }}
             />
           ) : null}
         </div>

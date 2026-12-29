@@ -3,10 +3,11 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle,
+  Clock,
   Cloud,
   CloudOff,
   Download,
-  History,
+  KeyRound,
   Lock,
   LockOpen,
   RefreshCw,
@@ -25,6 +26,7 @@ import type { ComputedSyncStatus } from "../../engine/workspaceSyncEngine";
 import { EmptyState } from "../../../../shared/components/EmptyState";
 import { ToggleSwitch } from "../../../../shared/components/ToggleSwitch";
 import { SettingSelect } from "../../../../shared/components/SettingSelect";
+import { formatRelativeSyncTime } from "./remoteWorkspaceUtils";
 
 const AUTO_SYNC_INTERVAL_OPTIONS = [
   { value: 30, label: "Every 30 seconds" },
@@ -47,6 +49,7 @@ interface SyncUploadPanelProps {
   onToggleAutoSync: (enabled: boolean) => void;
   onChangeAutoSyncInterval: (intervalSec: number) => void;
   onUpload: (forceOverwrite?: boolean) => void;
+  onUnlockWorkspace: () => void;
   onPullRemote: () => void;
   onRestoreSnapshot: (snapshotId: string) => void;
   onOpenSettings: () => void;
@@ -68,6 +71,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
   onToggleAutoSync,
   onChangeAutoSyncInterval,
   onUpload,
+  onUnlockWorkspace,
   onPullRemote,
   onRestoreSnapshot,
   onOpenSettings,
@@ -111,55 +115,119 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
     : 0;
   const isAutoSyncOnThisProvider =
     autoSyncEnabled && autoSyncProviderId === (provider.id as StorageProviderId);
+  const lastSyncedAt =
+    activeWorkspace?.syncMetaByProvider?.[provider.id as StorageProviderId]
+      ?.lastSyncedAt ??
+    (activeWorkspace?.lastSyncedProvider === provider.id
+      ? activeWorkspace.lastSyncedAt
+      : undefined);
+  const isUpToDate = workspaceSyncState.state === "synced";
 
   return (
-    <div className="space-y-5 pt-1">
-      {/* Active Workspace Status Banner */}
-      <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
-        <div className="space-y-1 min-w-0">
-          <div className="text-[0.6875rem] font-medium tracking-wide uppercase text-[var(--text-muted)]">
-            Active Workspace
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-base font-semibold text-[var(--text-main)] truncate">
-              {activeWorkspace?.name || "Workspace"}
-            </span>
-            <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-              {tabCount} {tabCount === 1 ? "tab" : "tabs"}
-            </span>
-            {isEncrypted && (
-              <span
-                style={{
-                  backgroundColor: isWorkspaceLocked
-                    ? "var(--status-warning-bg)"
-                    : "var(--status-success-bg)",
-                  borderColor: isWorkspaceLocked
-                    ? "var(--status-warning-border)"
-                    : "var(--status-success-border)",
-                  color: isWorkspaceLocked
-                    ? "var(--status-warning-text)"
-                    : "var(--status-success-text)",
-                }}
-                className="inline-flex items-center gap-1 text-[0.625rem] px-2 py-0.5 rounded-full border font-medium"
-              >
-                {isWorkspaceLocked ? (
-                  <Lock className="w-3 h-3" />
-                ) : (
-                  <LockOpen className="w-3 h-3" />
-                )}
-                <span>{isWorkspaceLocked ? "Vault Locked" : "Vault"}</span>
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[var(--text-muted)]">
-            {workspaceSyncState.description}
-          </p>
-        </div>
-
-        <div className="shrink-0 pt-0.5">
+    <div className="space-y-5">
+      {/* Workspace Status Section */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+            Workspace Status
+          </h3>
           <StatusBadge status={workspaceSyncState} />
         </div>
-      </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-[var(--text-main)] truncate">
+                {activeWorkspace?.name || "Workspace"}
+              </span>
+              <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
+                {tabCount} {tabCount === 1 ? "tab" : "tabs"}
+              </span>
+              {isEncrypted && (
+                <span
+                  style={{
+                    backgroundColor: isWorkspaceLocked
+                      ? "var(--status-warning-bg)"
+                      : "var(--status-success-bg)",
+                    borderColor: isWorkspaceLocked
+                      ? "var(--status-warning-border)"
+                      : "var(--status-success-border)",
+                    color: isWorkspaceLocked
+                      ? "var(--status-warning-text)"
+                      : "var(--status-success-text)",
+                  }}
+                  className="inline-flex items-center gap-1 text-[0.625rem] px-2 py-0.5 rounded-full border font-medium"
+                >
+                  {isWorkspaceLocked ? (
+                    <Lock className="w-3 h-3" />
+                  ) : (
+                    <LockOpen className="w-3 h-3" />
+                  )}
+                  <span>{isWorkspaceLocked ? "Vault Locked" : "Vault"}</span>
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[var(--text-muted)]">
+              {workspaceSyncState.description.replace(/\.$/, "")}
+            </p>
+            {lastSyncedAt && (
+              <div
+                title={formatDateTime(lastSyncedAt)}
+                className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--text-muted)]/85 font-mono"
+              >
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>Last synced: {formatRelativeSyncTime(lastSyncedAt)}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0">
+            {isWorkspaceLocked ? (
+              <button
+                type="button"
+                onClick={onUnlockWorkspace}
+                style={{
+                  backgroundColor:
+                    "color-mix(in srgb, var(--status-warning-text) 16%, transparent)",
+                  borderColor:
+                    "color-mix(in srgb, var(--status-warning-text) 55%, transparent)",
+                  color: "var(--status-warning-text)",
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-xs hover:brightness-110 transition-all cursor-pointer"
+              >
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                <span>Unlock Workspace</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onUpload(false)}
+                disabled={isUploading}
+                className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isUpToDate
+                    ? "bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)]"
+                    : "bg-[var(--accent)] hover:opacity-90 text-[var(--text-on-accent)] shadow-xs"
+                }`}
+              >
+                {isUploading ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : isUpToDate ? (
+                  <RefreshCw className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {isUploading
+                    ? "Uploading..."
+                    : isUpToDate
+                      ? "Push again"
+                      : `Push to ${provider.name}`}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Conflict Resolution Banner */}
       {workspaceSyncState.state === "conflict" && (
@@ -205,90 +273,86 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
         </div>
       )}
 
-      {/* Vault Encryption Summary */}
-      <div className="flex items-center justify-between gap-3 py-2 border-b border-[var(--border-subtle)]">
-        <div className="flex items-start gap-2.5 min-w-0">
-          {isEncrypted ? (
-            <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
-          ) : (
-            <Lock className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-0.5" />
-          )}
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[var(--text-main)]">
-              {isEncrypted
-                ? "Encrypted Workspace (Zero-Knowledge Vault)"
-                : "Standard Workspace (Unencrypted)"}
-            </div>
-            <div className="text-[0.6875rem] text-[var(--text-muted)] leading-relaxed">
-              {isEncrypted
-                ? isWorkspaceLocked
-                  ? "Unlock this workspace to sync encrypted updates to cloud."
-                  : "Synced automatically with your unlocked session key (AES-256-GCM)."
-                : "Enable Vault encryption inside Workspace Information to protect both IndexedDB and cloud backups."}
+      {/* Encryption Section */}
+      <section className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+        <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+          Encryption
+        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            {isEncrypted ? (
+              <ShieldCheck className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" />
+            ) : (
+              <LockOpen className="w-4 h-4 text-[var(--status-warning-text)] shrink-0 mt-0.5" />
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[var(--text-main)]">
+                {isEncrypted
+                  ? "Encrypted Workspace (Zero-Knowledge Vault)"
+                  : "Standard Workspace (Unencrypted)"}
+              </div>
+              <div className="text-[0.6875rem] text-[var(--text-muted)] leading-relaxed">
+                {isEncrypted
+                  ? isWorkspaceLocked
+                    ? "Unlock this workspace to push encrypted updates to cloud"
+                    : "Uploads automatically with your unlocked session key (AES-256-GCM)"
+                  : "Enable Vault encryption to protect local and cloud copies"}
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={onOpenWorkspaceInfo}
+            className="px-2.5 py-1 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] shrink-0 cursor-pointer"
+          >
+            Manage
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onOpenWorkspaceInfo}
-          className="px-2.5 py-1 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[0.6875rem] text-[var(--text-main)] shrink-0 cursor-pointer"
-        >
-          Manage
-        </button>
-      </div>
+      </section>
 
-      {/* Periodic Auto-Sync Settings */}
-      <div className="space-y-1 pb-2 border-b border-[var(--border-subtle)]">
-        <ToggleSwitch
-          label={`Auto-Sync with ${provider.name}`}
-          description="Periodically pushes dirty edits in the background using conflict-safe checks."
-          checked={isAutoSyncOnThisProvider}
-          onChange={onToggleAutoSync}
-        />
-        {isAutoSyncOnThisProvider && (
-          <div className="pl-1 pt-1">
-            <SettingSelect<number>
-              label="Sync Interval"
-              value={autoSyncIntervalSec}
-              options={AUTO_SYNC_INTERVAL_OPTIONS}
-              onChange={onChangeAutoSyncInterval}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Manual Sync Action */}
-      <div className="space-y-2">
-        <button
-          type="button"
-          onClick={() => onUpload(false)}
-          disabled={isUploading || isWorkspaceLocked}
-          className="w-full flex items-center justify-center gap-2 py-2.5 bg-[var(--accent)] hover:opacity-90 disabled:opacity-50 text-[var(--text-on-accent)] rounded-lg text-xs font-semibold transition-opacity cursor-pointer shadow-xs"
-        >
-          {isUploading ? (
-            <RefreshCw className="w-4 h-4 animate-spin" />
-          ) : (
-            <Upload className="w-4 h-4" />
+      {/* Periodic Auto-Sync Section */}
+      <section className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
+            Auto-Sync
+          </h3>
+          {isAutoSyncOnThisProvider && isWorkspaceLocked && (
+            <span
+              style={{ color: "var(--status-warning-text)" }}
+              className="inline-flex items-center gap-1 text-[0.6875rem] font-medium opacity-90"
+            >
+              <Lock className="w-3 h-3 shrink-0" />
+              <span>Paused · Vault locked</span>
+            </span>
           )}
-          <span>
-            {isUploading
-              ? "Syncing to Cloud..."
-              : isWorkspaceLocked
-                ? "Unlock Workspace to Sync"
-                : workspaceSyncState.state === "new"
-                  ? `Upload "${activeWorkspace?.name}" to ${provider.name}`
-                  : `Sync "${activeWorkspace?.name}" to ${provider.name}`}
-          </span>
-        </button>
-      </div>
+        </div>
+        <div className="space-y-1">
+          <ToggleSwitch
+            label={`Auto-Sync with ${provider.name}`}
+            description="Automatically uploads local changes in the background with conflict checks"
+            checked={isAutoSyncOnThisProvider}
+            onChange={onToggleAutoSync}
+          />
+          {isAutoSyncOnThisProvider && (
+            <div className="pl-1 pt-1">
+              <SettingSelect<number>
+                label="Sync Interval"
+                value={autoSyncIntervalSec}
+                options={AUTO_SYNC_INTERVAL_OPTIONS}
+                onChange={onChangeAutoSyncInterval}
+                disabled={isWorkspaceLocked}
+              />
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Local Safety Snapshots */}
+      {/* Local Safety Snapshots Section */}
       {localSnapshots.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-          <div className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            <History className="w-3.5 h-3.5" />
-            <span>Local Safety Snapshots ({localSnapshots.length})</span>
-          </div>
+        <section className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-highlight)]">
+            Local Safety Snapshots ({localSnapshots.length})
+          </h3>
           <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)]">
             {localSnapshots.slice(0, 3).map((snap) => (
               <div
@@ -307,14 +371,14 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onRestoreSnapshot(snap.id)}
-                  className="px-2 py-1 rounded border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] shrink-0 cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium shrink-0 cursor-pointer"
                 >
-                  Undo
+                  Restore
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -323,8 +387,8 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
 const StatusBadge: React.FC<{ status: ComputedSyncStatus }> = ({ status }) => {
   if (status.state === "not-connected") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] text-xs font-medium">
-        <CloudOff className="w-3.5 h-3.5" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] text-[0.6875rem] font-medium">
+        <CloudOff className="w-3 h-3" />
         <span>{status.label}</span>
       </span>
     );
@@ -337,9 +401,9 @@ const StatusBadge: React.FC<{ status: ComputedSyncStatus }> = ({ status }) => {
           borderColor: "var(--status-info-border)",
           color: "var(--status-info-text)",
         }}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
+        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[0.6875rem] font-medium"
       >
-        <UploadCloud className="w-3.5 h-3.5" />
+        <UploadCloud className="w-3 h-3" />
         <span>{status.label}</span>
       </span>
     );
@@ -347,14 +411,10 @@ const StatusBadge: React.FC<{ status: ComputedSyncStatus }> = ({ status }) => {
   if (status.state === "modified") {
     return (
       <span
-        style={{
-          backgroundColor: "var(--status-warning-bg)",
-          borderColor: "var(--status-warning-border)",
-          color: "var(--status-warning-text)",
-        }}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
+        style={{ color: "var(--status-info-text)" }}
+        className="inline-flex items-center gap-1 text-[0.6875rem] font-medium"
       >
-        <AlertCircle className="w-3.5 h-3.5" />
+        <AlertCircle className="w-3 h-3 shrink-0" />
         <span>{status.label}</span>
       </span>
     );
@@ -367,9 +427,9 @@ const StatusBadge: React.FC<{ status: ComputedSyncStatus }> = ({ status }) => {
           borderColor: "var(--status-danger-border)",
           color: "var(--status-danger-text)",
         }}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
+        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[0.6875rem] font-medium"
       >
-        <AlertTriangle className="w-3.5 h-3.5" />
+        <AlertTriangle className="w-3 h-3" />
         <span>{status.label}</span>
       </span>
     );
@@ -381,9 +441,9 @@ const StatusBadge: React.FC<{ status: ComputedSyncStatus }> = ({ status }) => {
         borderColor: "var(--status-success-border)",
         color: "var(--status-success-text)",
       }}
-      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
+      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[0.6875rem] font-medium"
     >
-      <CheckCircle className="w-3.5 h-3.5" />
+      <CheckCircle className="w-3 h-3" />
       <span>{status.label}</span>
     </span>
   );

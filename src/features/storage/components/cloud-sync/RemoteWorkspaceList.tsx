@@ -3,10 +3,15 @@ import { Cloud, Download, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import type { SyncedWorkspaceFileInfo } from "../../services/workspaceSyncService";
 import { EmptyState } from "../../../../shared/components/EmptyState";
 import { formatDateTime } from "../../../../core/utils/dateUtils";
+import {
+  getDuplicateWorkspaceNames,
+  getShortWorkspaceId,
+} from "./remoteWorkspaceUtils";
 
 interface RemoteWorkspaceListProps {
   currentProviderName: string;
   remoteFiles: SyncedWorkspaceFileInfo[];
+  activeWorkspaceId?: string | null;
   isLoadingList: boolean;
   restoringFile: string | null;
   onRefresh: () => void;
@@ -17,12 +22,16 @@ interface RemoteWorkspaceListProps {
 export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
   currentProviderName,
   remoteFiles,
+  activeWorkspaceId,
   isLoadingList,
   restoringFile,
   onRefresh,
   onRestore,
   onDelete,
-}) => (
+}) => {
+  const duplicateNames = getDuplicateWorkspaceNames(remoteFiles);
+
+  return (
   <div className="space-y-3">
     <div className="flex items-center justify-between mb-2">
       <span className="text-xs font-medium text-[var(--text-muted)]">
@@ -53,7 +62,16 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
       />
     ) : (
       <div className="divide-y divide-[var(--border-subtle)] pr-1">
-        {remoteFiles.map((file) => (
+        {remoteFiles.map((file) => {
+          const isCurrent =
+            Boolean(activeWorkspaceId) &&
+            file.workspaceId === activeWorkspaceId;
+          const isDuplicateName = duplicateNames.has(
+            file.name.trim().toLowerCase(),
+          );
+          const shortId = getShortWorkspaceId(file.workspaceId);
+
+          return (
           <div
             key={file.path}
             className="py-3 px-1 first:pt-1 last:pb-1 space-y-2.5 transition-colors"
@@ -70,6 +88,26 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5 flex-wrap">
                     <span className="truncate">{file.name}</span>
+                    {isCurrent && (
+                      <span
+                        style={{
+                          backgroundColor: "var(--status-info-bg)",
+                          borderColor: "var(--status-info-border)",
+                          color: "var(--status-info-text)",
+                        }}
+                        className="text-[0.625rem] px-1.5 py-0.2 rounded border font-medium"
+                      >
+                        Current
+                      </span>
+                    )}
+                    {isDuplicateName && (
+                      <span
+                        title={`Workspace ID: ${file.workspaceId}`}
+                        className="text-[0.625rem] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono"
+                      >
+                        #{shortId}
+                      </span>
+                    )}
                     {file.isEncrypted && (
                       <span
                         style={{
@@ -134,8 +172,10 @@ export const RemoteWorkspaceList: React.FC<RemoteWorkspaceListProps> = ({
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     )}
   </div>
-);
+  );
+};

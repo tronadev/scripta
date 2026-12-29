@@ -6,7 +6,13 @@ import React, {
   useActionState,
   useCallback,
 } from "react";
-import { Cloud, Info, ChevronDown } from "lucide-react";
+import {
+  Cloud,
+  Info,
+  ChevronDown,
+  RefreshCw,
+  KeyRound,
+} from "lucide-react";
 import { useCloudStorageStore } from "../store/cloudStorageStore";
 import { cloudProviderRegistry } from "../registry/cloudProviderRegistry";
 import { registerBuiltinCloudProviders } from "../registry/registerBuiltinProviders";
@@ -20,6 +26,7 @@ import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { localSnapshotRepository } from "../../../core/persistence";
+import { formatDateTime } from "../../../core/utils/dateUtils";
 import type { LocalWorkspaceSnapshot } from "../../../core/persistence/types";
 import {
   isCloudStorageError,
@@ -37,6 +44,10 @@ import { GitHubConfigForm } from "./providers/GitHubConfigForm";
 import { DropboxConfigView } from "./providers/DropboxConfigView";
 import { SyncUploadPanel } from "./cloud-sync/SyncUploadPanel";
 import { RemoteWorkspaceList } from "./cloud-sync/RemoteWorkspaceList";
+import {
+  getDuplicateWorkspaceNames,
+  getShortWorkspaceId,
+} from "./cloud-sync/remoteWorkspaceUtils";
 
 registerBuiltinCloudProviders();
 
@@ -289,6 +300,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     });
   };
 
+  const formatRemoteLabel = (file: SyncedWorkspaceFileInfo): string => {
+    const duplicateNames = getDuplicateWorkspaceNames(remoteFiles);
+    if (duplicateNames.has(file.name.trim().toLowerCase())) {
+      return `"${file.name}" (#${getShortWorkspaceId(file.workspaceId)})`;
+    }
+    return `"${file.name}"`;
+  };
+
   const handleRestore = async (file: SyncedWorkspaceFileInfo) => {
     setSyncSuccessMsg(null);
     setSyncErrorMsg(null);
@@ -297,7 +316,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     if (file.isEncrypted) {
       const input = await dialog.prompt({
         title: "Decrypt & Restore Workspace",
-        message: `Enter the Master Password to unlock "${file.name}":`,
+        message: `Enter the Master Password to unlock ${formatRemoteLabel(file)}:`,
         placeholder: "Master password...",
         inputType: "password",
         confirmText: "Decrypt & Restore",
@@ -345,6 +364,21 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleRestoreSnapshot = async (snapshotId: string) => {
     if (!activeWorkspace) return;
+    const snap = localSnapshots.find((s) => s.id === snapshotId);
+    const currentTabCount = activeWorkspace.vault
+      ? (activeWorkspace.tabCount ?? activeWorkspace.tabs.length)
+      : activeWorkspace.tabs.length;
+    const confirmed = await dialog.confirm({
+      title: "Restore Local Snapshot",
+      message: snap
+        ? `Replace "${activeWorkspace.name}" (${currentTabCount} ${currentTabCount === 1 ? "tab" : "tabs"}) with snapshot from ${formatDateTime(snap.createdAt)} (${snap.tabCount} ${snap.tabCount === 1 ? "tab" : "tabs"})?`
+        : `Replace "${activeWorkspace.name}" with the selected local snapshot?`,
+      confirmText: "Restore Snapshot",
+      cancelText: "Cancel",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     try {
       await workspaceSyncService.restoreLocalSnapshot(
         snapshotId,
@@ -364,7 +398,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const handleDeleteRemote = async (file: SyncedWorkspaceFileInfo) => {
     const confirmed = await dialog.confirm({
       title: "Delete Cloud Workspace",
-      message: `Are you sure you want to delete "${file.name}" from ${currentDescriptor.name}? This action cannot be undone.`,
+      message: `Are you sure you want to delete ${formatRemoteLabel(file)} from ${currentDescriptor.name}? This action cannot be undone.`,
       confirmText: "Delete",
       cancelText: "Cancel",
       variant: "danger",
@@ -411,86 +445,75 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     (providersStatus.github?.authData as GitHubAuthData | null | undefined) ??
     null;
 
-  return (
-    <ModalWrapper
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidthClass="max-w-2xl"
-      containerHeightClass={MODAL_LAYOUT.CONTAINER_HEIGHT_CLASSES}
-      icon={<Cloud className="w-5 h-5" />}
-      title="Cloud Workspace Sync"
-      subtitle="Sync workspaces securely with conflict protection"
-    >
-      {/* Control Bars */}
-      <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2.5 shrink-0">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Storage Provider
+  const navItems: Array<{
+    id: CloudSyncTab;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    {
+      id: "sync",
+      label: "Sync Current",
+      icon: <RefreshCw className="w-4 h-4" />,
+    },
+    {
+      id: "restore",
+      label: "Cloud List",
+      icon: <Cloud className="w-4 h-4" />,
+    },
+    {
+      id: "settings",
+      label: "Connection",
+      icon: <KeyRound className="w-4 h-4" />,
+    },
+  ];
+
+  const providerDropdown = (
+    <DropdownMenu
+      align="left"
+      trigger={
+        <button
+          type="button"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="truncate">{currentDescriptor.name}</span>
+            {isCurrentProviderConnected && (
+              <span
+                className="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0"
+                title="Connected"
+                aria-label="Connected"
+              />
+            )}
           </span>
-          <div className="flex items-center gap-2">
-            <DropdownMenu
-              align="right"
-              trigger={
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-app)] hover:bg-[var(--bg-app)]/80 border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
-                >
-                  <span>{currentDescriptor.name}</span>
-                  {isCurrentProviderConnected && (
-                    <span
-                      className="w-2 h-2 rounded-full bg-[var(--accent)]"
-                      title="Connected"
-                    />
-                  )}
-                  <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                </button>
-              }
-            >
-              {registeredProviders.map((provider) => {
-                const connected = Boolean(providersStatus[provider.id]?.connected);
-                return (
-                  <DropdownMenu.Item
-                    key={provider.id}
-                    label={
-                      <div className="flex items-center justify-between w-full">
-                        <span>{provider.name}</span>
-                        {connected && (
-                          <span className="w-2 h-2 rounded-full bg-[var(--accent)] ml-2" />
-                        )}
-                      </div>
-                    }
-                    checked={currentDescriptor.id === provider.id}
-                    onSelect={() => setSelectedProvider(provider.id)}
-                  />
-                );
-              })}
-            </DropdownMenu>
+          <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+        </button>
+      }
+    >
+      {registeredProviders.map((provider) => {
+        const connected = Boolean(providersStatus[provider.id]?.connected);
+        return (
+          <DropdownMenu.Item
+            key={provider.id}
+            label={
+              <div className="flex items-center justify-between w-full">
+                <span>{provider.name}</span>
+                {connected && (
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent)] ml-2" />
+                )}
+              </div>
+            }
+            checked={currentDescriptor.id === provider.id}
+            onSelect={() => setSelectedProvider(provider.id)}
+          />
+        );
+      })}
+    </DropdownMenu>
+  );
 
-            <button
-              type="button"
-              onClick={(e) => void handleShowServiceInfo(e)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-app)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-              title={`About ${currentDescriptor.name} integration`}
-            >
-              <Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-              <span>About</span>
-            </button>
-          </div>
-        </div>
-
-        <SegmentedControl<CloudSyncTab>
-          options={TAB_OPTIONS}
-          value={activeTab}
-          onChange={setActiveTab}
-          ariaLabel="Cloud Sync Sections"
-          size="sm"
-          className="w-full"
-        />
-      </div>
-
-      {/* Notifications */}
+  const notifications = (
+    <>
       {lastInitError && (
-        <div className="mx-4 mt-3 shrink-0">
+        <div className="mb-3">
           <InlineBanner
             message={`Connection error: ${lastInitError}`}
             variant="error"
@@ -499,7 +522,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
       )}
       {syncSuccessMsg && (
-        <div className="mx-4 mt-3 shrink-0">
+        <div className="mb-3">
           <InlineBanner
             message={syncSuccessMsg}
             variant="success"
@@ -509,7 +532,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         </div>
       )}
       {syncErrorMsg && (
-        <div className="mx-4 mt-3 shrink-0">
+        <div className="mb-3">
           <InlineBanner
             message={syncErrorMsg}
             variant="error"
@@ -517,72 +540,187 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           />
         </div>
       )}
+    </>
+  );
 
-      {/* Modal Body */}
-      <div className="p-4 overflow-y-auto flex-1 min-h-0">
-        {activeTab === "sync" && (
-          <SyncUploadPanel
-            provider={currentDescriptor}
-            isCurrentProviderConnected={isCurrentProviderConnected}
-            activeWorkspace={activeWorkspace}
-            isWorkspaceLocked={isWorkspaceLocked}
-            workspaceSyncState={workspaceSyncState}
-            isUploading={isUploading}
-            autoSyncEnabled={autoSyncEnabled}
-            autoSyncIntervalSec={autoSyncIntervalSec}
-            autoSyncProviderId={autoSyncProviderId}
-            localSnapshots={localSnapshots}
-            onToggleAutoSync={handleToggleAutoSync}
-            onChangeAutoSyncInterval={(sec) =>
-              updateSettings({ cloudAutoSyncIntervalSec: sec })
-            }
-            onUpload={handleUpload}
-            onPullRemote={() => void handlePullActiveRemote()}
-            onRestoreSnapshot={(id) => void handleRestoreSnapshot(id)}
-            onOpenSettings={() => setActiveTab("settings")}
-            onStartOAuth={
-              currentDescriptor.startOAuthFlow
-                ? () => void handleStartOAuth()
-                : undefined
-            }
-            onOpenWorkspaceInfo={() => {
-              onClose();
-              useUiStore.getState().openModal("workspaceInfo");
-            }}
-          />
-        )}
+  const activeContent = (
+    <>
+      {activeTab === "sync" && (
+        <SyncUploadPanel
+          provider={currentDescriptor}
+          isCurrentProviderConnected={isCurrentProviderConnected}
+          activeWorkspace={activeWorkspace}
+          isWorkspaceLocked={isWorkspaceLocked}
+          workspaceSyncState={workspaceSyncState}
+          isUploading={isUploading}
+          autoSyncEnabled={autoSyncEnabled}
+          autoSyncIntervalSec={autoSyncIntervalSec}
+          autoSyncProviderId={autoSyncProviderId}
+          localSnapshots={localSnapshots}
+          onToggleAutoSync={handleToggleAutoSync}
+          onChangeAutoSyncInterval={(sec) =>
+            updateSettings({ cloudAutoSyncIntervalSec: sec })
+          }
+          onUpload={handleUpload}
+          onUnlockWorkspace={onClose}
+          onPullRemote={() => void handlePullActiveRemote()}
+          onRestoreSnapshot={(id) => void handleRestoreSnapshot(id)}
+          onOpenSettings={() => setActiveTab("settings")}
+          onStartOAuth={
+            currentDescriptor.startOAuthFlow
+              ? () => void handleStartOAuth()
+              : undefined
+          }
+          onOpenWorkspaceInfo={() => {
+            onClose();
+            useUiStore.getState().openModal("workspaceInfo");
+          }}
+        />
+      )}
 
-        {activeTab === "restore" && (
-          <RemoteWorkspaceList
-            currentProviderName={currentDescriptor.name}
-            remoteFiles={remoteFiles}
-            isLoadingList={isLoadingList}
-            restoringFile={restoringFile}
-            onRefresh={() => void loadRemoteList()}
-            onRestore={(file) => void handleRestore(file)}
-            onDelete={(file) => void handleDeleteRemote(file)}
-          />
-        )}
+      {activeTab === "restore" && (
+        <RemoteWorkspaceList
+          currentProviderName={currentDescriptor.name}
+          remoteFiles={remoteFiles}
+          activeWorkspaceId={activeWorkspace?.id ?? null}
+          isLoadingList={isLoadingList}
+          restoringFile={restoringFile}
+          onRefresh={() => void loadRemoteList()}
+          onRestore={(file) => void handleRestore(file)}
+          onDelete={(file) => void handleDeleteRemote(file)}
+        />
+      )}
 
-        {activeTab === "settings" && (
-          <div className="pt-1">
-            {currentDescriptor.id === "dropbox" ? (
-              <DropboxConfigView
-                isDropboxConnected={isCurrentProviderConnected}
-                onConnect={() => void handleStartOAuth()}
-                onDisconnect={() => void disconnectProvider("dropbox")}
-              />
-            ) : currentDescriptor.id === "github" ? (
-              <GitHubConfigForm
-                githubAuth={githubAuth}
-                isGitHubConnected={isCurrentProviderConnected}
-                isSavingGitHub={isSavingGitHub}
-                submitGitHubAction={submitGitHubAction}
-                onDisconnect={() => void disconnectProvider("github")}
-              />
-            ) : null}
+      {activeTab === "settings" && (
+        <div className="pt-1">
+          {currentDescriptor.id === "dropbox" ? (
+            <DropboxConfigView
+              isDropboxConnected={isCurrentProviderConnected}
+              onConnect={() => void handleStartOAuth()}
+              onDisconnect={() => void disconnectProvider("dropbox")}
+            />
+          ) : currentDescriptor.id === "github" ? (
+            <GitHubConfigForm
+              githubAuth={githubAuth}
+              isGitHubConnected={isCurrentProviderConnected}
+              isSavingGitHub={isSavingGitHub}
+              submitGitHubAction={submitGitHubAction}
+              onDisconnect={() => void disconnectProvider("github")}
+            />
+          ) : null}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <ModalWrapper
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-3xl"
+      containerHeightClass={MODAL_LAYOUT.CONTAINER_HEIGHT_CLASSES}
+      icon={<Cloud className="w-5 h-5" />}
+      title="Cloud Workspace Sync"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={(e) => void handleShowServiceInfo(e)}
+            title={`About ${currentDescriptor.name} integration`}
+            className="flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+          >
+            <Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <span>About {currentDescriptor.name}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
+          >
+            Close
+          </button>
+        </>
+      }
+    >
+      {/* Desktop 2-Column Layout (md+) matching Preferences */}
+      <div className="hidden md:flex flex-1 overflow-hidden">
+        <aside className="w-52 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2.5 flex flex-col gap-3 shrink-0 overflow-y-auto">
+          <div className="space-y-1.5">
+            <div className="px-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none">
+              Storage Provider
+            </div>
+            {providerDropdown}
           </div>
-        )}
+
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none">
+              Sync
+            </div>
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
+                    isActive
+                      ? "bg-[var(--accent)]/12 text-[var(--accent)] border-l-2 border-[var(--accent)] pl-[calc(0.75rem-2px)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  <span className="shrink-0">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-auto pt-3 border-t border-[var(--border-subtle)] px-1 text-[0.6875rem] text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isCurrentProviderConnected
+                    ? "bg-[var(--accent)]"
+                    : "bg-[var(--text-subtle)]"
+                }`}
+              />
+              <span>
+                {isCurrentProviderConnected ? "Connected" : "Not connected"}
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex-1 overflow-y-auto p-5 min-h-0">
+          {notifications}
+          {activeContent}
+        </div>
+      </div>
+
+      {/* Mobile Stacked Layout (<md) */}
+      <div className="flex md:hidden flex-1 flex-col overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2.5 shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[0.6875rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider shrink-0">
+              Storage Provider
+            </span>
+            <div className="w-40">{providerDropdown}</div>
+          </div>
+          <SegmentedControl<CloudSyncTab>
+            options={TAB_OPTIONS}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Cloud Sync Sections"
+            size="sm"
+            fullWidth
+          />
+        </div>
+        <div className="p-4 overflow-y-auto flex-1 min-h-0">
+          {notifications}
+          {activeContent}
+        </div>
       </div>
     </ModalWrapper>
   );

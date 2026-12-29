@@ -11,7 +11,7 @@ import {
   clearAllOptionalResources,
   clearResourceGroup,
   getStorageQuotaSummary,
-  inspectResourceCaches,
+  inspectResourceStorageSummary,
   preloadResourceGroup,
   type ResourceGroupId,
   type ResourceGroupStats,
@@ -23,6 +23,8 @@ import { InlineBanner } from "../../../../shared/components/InlineBanner";
 
 export const ResourcesTab: React.FC = () => {
   const [resources, setResources] = useState<ResourceGroupStats[]>([]);
+  const [untrackedCacheBytes, setUntrackedCacheBytes] = useState(0);
+  const [hasUntrackedOpaque, setHasUntrackedOpaque] = useState(false);
   const [quota, setQuota] = useState<StorageQuotaSummary>({
     usage: null,
     quota: null,
@@ -40,11 +42,13 @@ export const ResourcesTab: React.FC = () => {
   const refreshStats = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [nextResources, nextQuota] = await Promise.all([
-        inspectResourceCaches(),
+      const [summary, nextQuota] = await Promise.all([
+        inspectResourceStorageSummary(),
         getStorageQuotaSummary(),
       ]);
-      setResources(nextResources);
+      setResources(summary.groups);
+      setUntrackedCacheBytes(summary.untrackedCacheBytes);
+      setHasUntrackedOpaque(summary.hasUntrackedOpaque);
       setQuota(nextQuota);
     } finally {
       setIsLoading(false);
@@ -53,10 +57,15 @@ export const ResourcesTab: React.FC = () => {
 
   useEffect(() => {
     let isCancelled = false;
-    void Promise.all([inspectResourceCaches(), getStorageQuotaSummary()])
-      .then(([nextResources, nextQuota]) => {
+    void Promise.all([
+      inspectResourceStorageSummary(),
+      getStorageQuotaSummary(),
+    ])
+      .then(([summary, nextQuota]) => {
         if (!isCancelled) {
-          setResources(nextResources);
+          setResources(summary.groups);
+          setUntrackedCacheBytes(summary.untrackedCacheBytes);
+          setHasUntrackedOpaque(summary.hasUntrackedOpaque);
           setQuota(nextQuota);
         }
       })
@@ -157,7 +166,9 @@ export const ResourcesTab: React.FC = () => {
     0,
   );
   const otherStorageBytes =
-    quota.usage !== null ? Math.max(0, quota.usage - trackedCacheBytes) : null;
+    quota.usage !== null
+      ? Math.max(0, quota.usage - trackedCacheBytes - untrackedCacheBytes)
+      : null;
   const rawUsagePct =
     quota.usage !== null && quota.quota !== null && quota.quota > 0
       ? Math.min(100, (quota.usage / quota.quota) * 100)
@@ -219,15 +230,26 @@ export const ResourcesTab: React.FC = () => {
             </div>
           )}
           {quota.usage !== null && otherStorageBytes !== null && (
-            <div className="flex items-center justify-between gap-2 text-[0.625rem] text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.625rem] text-[var(--text-muted)]">
               <span>
                 Tracked caches:{" "}
                 <span className="font-mono text-[var(--text-main)]">
                   {formatBytes(trackedCacheBytes)}
                 </span>
               </span>
+              {(untrackedCacheBytes > 0 || hasUntrackedOpaque) && (
+                <span>
+                  Other caches:{" "}
+                  <span className="font-mono text-[var(--text-main)]">
+                    {formatBytes(untrackedCacheBytes)}
+                    {hasUntrackedOpaque ? " + opaque" : ""}
+                  </span>
+                </span>
+              )}
               <span>
-                App &amp; IndexedDB:{" "}
+                {untrackedCacheBytes > 0 || hasUntrackedOpaque
+                  ? "IndexedDB & other: "
+                  : "App & IndexedDB: "}
                 <span className="font-mono text-[var(--text-main)]">
                   {formatBytes(otherStorageBytes)}
                 </span>
@@ -247,7 +269,7 @@ export const ResourcesTab: React.FC = () => {
       )}
 
       {/* Resource Groups List */}
-      <div className="pt-2 border-t border-[var(--border-subtle)]">
+      <>
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Cached Resource Groups
@@ -387,7 +409,7 @@ export const ResourcesTab: React.FC = () => {
             );
           })}
         </div>
-      </div>
+      </>
 
       <InlineBanner
         variant="info"

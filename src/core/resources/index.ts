@@ -1,6 +1,7 @@
 export type {
   KnownResourceGroupId,
   OptionalResourceDescriptor,
+  ResourceCacheSummary,
   ResourceGroupId,
   ResourceGroupStats,
   ResourceProgress,

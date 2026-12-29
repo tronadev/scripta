@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   inspectResourceCaches,
+  inspectResourceStorageSummary,
   clearResourceGroup,
   clearAllOptionalResources,
 } from "../resourceStorageService";
@@ -120,5 +121,14 @@ describe("resourceStorageService", () => {
     expect(remainingKeys.map((k) => k.url)).toEqual([
       "https://localhost/assets/index-123.js",
     ]);
+  });
+
+  it("reports untracked cache bytes separately from tracked resource groups", async () => {
+    const summary = await inspectResourceStorageSummary();
+    expect(summary.untrackedCacheBytes).toBe(240000);
+    expect(summary.hasUntrackedOpaque).toBe(false);
+    expect(
+      summary.groups.find((g) => g.id === "mermaid")?.estimatedBytes,
+    ).toBe(1450000);
   });
 });

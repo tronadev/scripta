@@ -1,5 +1,6 @@
 import {
   ensureBuiltinResourcesRegistered,
+  type ResourceCacheSummary,
   type ResourceGroupId,
   type ResourceGroupStats,
   type ResourceProgress,
@@ -7,6 +8,7 @@ import {
 } from "../../../core/resources";
 
 export type {
+  ResourceCacheSummary,
   ResourceGroupId,
   ResourceGroupStats,
   ResourceProgress,
@@ -30,6 +32,10 @@ export async function getStorageQuotaSummary(): Promise<StorageQuotaSummary> {
   } catch {
     return { usage: null, quota: null };
   }
+}
+
+export async function inspectResourceStorageSummary(): Promise<ResourceCacheSummary> {
+  return ensureBuiltinResourcesRegistered().inspectSummary();
 }
 
 export async function inspectResourceCaches(): Promise<ResourceGroupStats[]> {

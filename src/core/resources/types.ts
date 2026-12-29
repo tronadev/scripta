@@ -43,6 +43,12 @@ export interface StorageQuotaSummary {
   quota: number | null;
 }
 
+export interface ResourceCacheSummary {
+  groups: ResourceGroupStats[];
+  untrackedCacheBytes: number;
+  hasUntrackedOpaque: boolean;
+}
+
 export type ResourceRegistryEventType =
   | "preloaded"
   | "cleared"

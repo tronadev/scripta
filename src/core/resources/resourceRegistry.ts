@@ -1,5 +1,6 @@
 import type {
   OptionalResourceDescriptor,
+  ResourceCacheSummary,
   ResourceGroupId,
   ResourceGroupStats,
   ResourceProgress,
@@ -15,18 +16,19 @@ async function estimateResponseBytes(
     return { bytes: 0, isOpaque: true };
   }
 
-  const contentLength = response.headers?.get("content-length");
-  if (contentLength) {
-    const parsed = Number(contentLength);
-    if (!Number.isNaN(parsed) && parsed >= 0) {
-      return { bytes: parsed, isOpaque: false };
-    }
-  }
-
+  // Prefer decoded body size so disk usage matches navigator.storage.estimate(),
+  // even when CDNs send compressed content-length or hide content-encoding via CORS.
   try {
     const blob = await response.clone().blob();
     return { bytes: blob.size, isOpaque: false };
   } catch {
+    const contentLength = response.headers?.get("content-length");
+    if (contentLength) {
+      const parsed = Number(contentLength);
+      if (!Number.isNaN(parsed) && parsed >= 0) {
+        return { bytes: parsed, isOpaque: false };
+      }
+    }
     return { bytes: 0, isOpaque: false };
   }
 }
@@ -86,7 +88,7 @@ export class OptionalResourceRegistry {
     }
   }
 
-  async inspectAll(): Promise<ResourceGroupStats[]> {
+  async inspectSummary(): Promise<ResourceCacheSummary> {
     const defs = this.getAll();
     const statsMap = new Map<ResourceGroupId, ResourceGroupStats>();
 
@@ -104,42 +106,85 @@ export class OptionalResourceRegistry {
       });
     }
 
+    let untrackedCacheBytes = 0;
+    let hasUntrackedOpaque = false;
+
     const storage = this.getCacheStorage();
     if (!storage) {
-      return Array.from(statsMap.values());
+      return {
+        groups: Array.from(statsMap.values()),
+        untrackedCacheBytes,
+        hasUntrackedOpaque,
+      };
     }
 
+    let cacheNames: string[] = [];
     try {
-      const cacheNames = await storage.keys();
-      for (const cacheName of cacheNames) {
-        const cache = await storage.open(cacheName);
-        const requests = await cache.keys();
+      cacheNames = await storage.keys();
+    } catch (err) {
+      console.warn("[OptionalResourceRegistry] Failed to list caches:", err);
+      return {
+        groups: Array.from(statsMap.values()),
+        untrackedCacheBytes,
+        hasUntrackedOpaque,
+      };
+    }
 
-        for (const req of requests) {
-          const matchedDef = defs.find((def) =>
-            def.matches(cacheName, req.url),
-          );
-          if (!matchedDef) continue;
+    for (const cacheName of cacheNames) {
+      let cache: Cache;
+      let requests: readonly Request[];
+      try {
+        cache = await storage.open(cacheName);
+        requests = await cache.keys();
+      } catch (err) {
+        console.warn(
+          `[OptionalResourceRegistry] Failed to open cache "${cacheName}":`,
+          err,
+        );
+        continue;
+      }
 
-          const entry = statsMap.get(matchedDef.id);
-          if (!entry) continue;
-
+      for (const req of requests) {
+        const matchedDef = defs.find((def) => def.matches(cacheName, req.url));
+        const entry = matchedDef ? statsMap.get(matchedDef.id) : undefined;
+        if (entry) {
           entry.entryCount += 1;
           entry.status = "cached";
+        }
 
+        try {
           const res = await cache.match(req);
           const { bytes, isOpaque } = await estimateResponseBytes(res);
-          entry.estimatedBytes += bytes;
-          if (isOpaque) {
-            entry.hasOpaqueEntries = true;
+          if (entry) {
+            entry.estimatedBytes += bytes;
+            if (isOpaque) {
+              entry.hasOpaqueEntries = true;
+            }
+          } else {
+            untrackedCacheBytes += bytes;
+            if (isOpaque) {
+              hasUntrackedOpaque = true;
+            }
           }
+        } catch (err) {
+          console.warn(
+            `[OptionalResourceRegistry] Failed to read entry in "${cacheName}":`,
+            err,
+          );
         }
       }
-    } catch (err) {
-      console.warn("[OptionalResourceRegistry] Failed to inspect caches:", err);
     }
 
-    return Array.from(statsMap.values());
+    return {
+      groups: Array.from(statsMap.values()),
+      untrackedCacheBytes,
+      hasUntrackedOpaque,
+    };
+  }
+
+  async inspectAll(): Promise<ResourceGroupStats[]> {
+    const summary = await this.inspectSummary();
+    return summary.groups;
   }
 
   async isCached(id: ResourceGroupId): Promise<boolean> {

@@ -106,4 +106,93 @@ describe("OptionalResourceRegistry", () => {
     await registry.clearAll();
     expect(events).toHaveLength(2);
   });
+
+  it("isolates per-cache failures and tracks untracked cache bytes separately", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const brokenStorage = {
+      keys: vi.fn(async () => ["broken-cache", "good-cache", "workbox-precache-v2"]),
+      delete: vi.fn(async () => true),
+      open: vi.fn(async (name: string) => {
+        if (name === "broken-cache") {
+          throw new Error("corrupt cache");
+        }
+        const entries: Record<string, number> =
+          name === "good-cache"
+            ? { "https://cdn.example/good.wasm": 4096 }
+            : { "https://localhost/app.js": 8192 };
+        return {
+          keys: vi.fn(async () =>
+            Object.keys(entries).map((url) => ({ url }) as Request),
+          ),
+          match: vi.fn(async (req: Request) => {
+            const size = entries[req.url];
+            return {
+              type: "basic",
+              headers: new Headers({ "content-length": String(size) }),
+              clone: () => ({ blob: async () => new Blob(["x".repeat(size)]) }),
+            } as unknown as Response;
+          }),
+          delete: vi.fn(async () => true),
+        };
+      }),
+    } as unknown as CacheStorage;
+
+    const registry = new OptionalResourceRegistry({
+      getCacheStorage: () => brokenStorage,
+    });
+    registry.register({
+      id: "good",
+      name: "Good",
+      description: "Test",
+      cacheName: "good-cache",
+      matches: (cacheName) => cacheName === "good-cache",
+    });
+
+    const summary = await registry.inspectSummary();
+    expect(summary.groups[0]).toMatchObject({
+      id: "good",
+      status: "cached",
+      entryCount: 1,
+      estimatedBytes: 4096,
+    });
+    expect(summary.untrackedCacheBytes).toBe(8192);
+    expect(summary.hasUntrackedOpaque).toBe(false);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
+  it("measures decoded blob size instead of compressed content-length header", async () => {
+    const storage = {
+      keys: vi.fn(async () => ["cdn-cache"]),
+      delete: vi.fn(async () => true),
+      open: vi.fn(async () => ({
+        keys: vi.fn(async () => [
+          { url: "https://cdn.jsdelivr.net/npm/typescript@5.8.3/lib/typescript.js" } as Request,
+        ]),
+        match: vi.fn(async () => ({
+          type: "cors",
+          // Simulate CDN exposing compressed transfer size while CORS hides content-encoding
+          headers: new Headers({ "content-length": "1200" }),
+          clone: () => ({
+            blob: async () => new Blob(["x".repeat(9800)]),
+          }),
+        }) as unknown as Response),
+        delete: vi.fn(async () => true),
+      })),
+    } as unknown as CacheStorage;
+
+    const registry = new OptionalResourceRegistry({
+      getCacheStorage: () => storage,
+    });
+    registry.register({
+      id: "ts",
+      name: "TS",
+      description: "Test",
+      cacheName: "cdn-cache",
+      matches: (cacheName) => cacheName === "cdn-cache",
+    });
+
+    const stats = await registry.inspectAll();
+    expect(stats[0].estimatedBytes).toBe(9800);
+  });
 });

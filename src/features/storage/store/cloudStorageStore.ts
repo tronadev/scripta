@@ -11,6 +11,7 @@ registerBuiltinCloudProviders();
 
 interface CloudStorageState {
   providers: Record<string, ProviderConnectionSummary>;
+  isInitialized: boolean;
   lastInitError: string | null;
 
   initCloudStatus: () => Promise<void>;
@@ -40,6 +41,7 @@ function stripQueryParamsFromCurrentUrl(paramsToRemove: readonly string[]): stri
 
 export const useCloudStorageStore = create<CloudStorageState>((set) => ({
   providers: {},
+  isInitialized: false,
   lastInitError: null,
 
   initCloudStatus: async () => {
@@ -67,21 +69,33 @@ export const useCloudStorageStore = create<CloudStorageState>((set) => ({
       }
     }
 
-    // 2. Refresh connection status for every registered provider
-    const nextProviders: Record<string, ProviderConnectionSummary> = {};
-    for (const descriptor of cloudProviderRegistry.getAll()) {
-      try {
-        nextProviders[descriptor.id] = await descriptor.getConnectionSummary();
-      } catch (err) {
-        nextProviders[descriptor.id] = { connected: false };
-        if (!callbackError) {
-          callbackError = err instanceof Error ? err.message : String(err);
+    // 2. Refresh connection status for every registered provider in parallel
+    const entries = await Promise.all(
+      cloudProviderRegistry.getAll().map(async (descriptor) => {
+        try {
+          const summary = await descriptor.getConnectionSummary();
+          return [descriptor.id, summary, null] as const;
+        } catch (err) {
+          return [
+            descriptor.id,
+            { connected: false } as ProviderConnectionSummary,
+            err instanceof Error ? err.message : String(err),
+          ] as const;
         }
+      }),
+    );
+
+    const nextProviders: Record<string, ProviderConnectionSummary> = {};
+    for (const [id, summary, error] of entries) {
+      nextProviders[id] = summary;
+      if (error && !callbackError) {
+        callbackError = error;
       }
     }
 
     set({
       providers: nextProviders,
+      isInitialized: true,
       ...(callbackError ? { lastInitError: callbackError } : {}),
     });
   },

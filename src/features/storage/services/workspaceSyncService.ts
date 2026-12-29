@@ -184,8 +184,9 @@ export class WorkspaceSyncService {
 
   async listRemoteWorkspaces(
     adapter: CloudStorageAdapter,
+    signal?: AbortSignal,
   ): Promise<SyncedWorkspaceFileInfo[]> {
-    return workspaceSyncEngine.listRemoteWorkspaces(adapter);
+    return workspaceSyncEngine.listRemoteWorkspaces(adapter, signal);
   }
 
   async restoreWorkspace(
@@ -310,11 +311,13 @@ export class WorkspaceSyncService {
     adapter: CloudStorageAdapter,
     filePath: string,
     workspaceId?: string,
+    signal?: AbortSignal,
   ): Promise<void> {
     await workspaceSyncEngine.deleteRemoteWorkspace(
       adapter,
       filePath,
       workspaceId,
+      signal,
     );
   }
 

@@ -108,7 +108,8 @@ export function printLiveElement(element: HTMLElement): void {
 
       /* Hide interactive controls in print */
       #${containerId} .no-print,
-      #${containerId} [data-no-print="true"] {
+      #${containerId} [data-no-print="true"],
+      #${containerId} [data-mermaid-toolbar="true"] {
         display: none !important;
       }
 

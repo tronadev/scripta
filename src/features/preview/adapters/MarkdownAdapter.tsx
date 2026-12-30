@@ -1,262 +1,255 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import type { PreviewAdapterProps } from "./types";
-import { marked } from "marked";
-import DOMPurify from "dompurify";
-import { FileText, Maximize2 } from "lucide-react";
-import { createRoot, type Root } from "react-dom/client";
+import { FileText } from "lucide-react";
+import type { Root } from "react-dom/client";
 import { useSettingsStore } from "../../settings/store/settingsStore";
-import { renderMermaidDiagram } from "../services/mermaidExportService";
+import { useEditorStore } from "../../tabs/store";
 import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
-import { MermaidExportMenu } from "../components/MermaidExportMenu";
+import { useMarkdownScrollSync } from "../hooks/useMarkdownScrollSync";
 import { MermaidLightboxModal } from "../components/MermaidLightboxModal";
+import { MarkdownPreviewActions } from "../components/MarkdownPreviewActions";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
+import {
+  renderMarkdownPipeline,
+  type MarkdownHeadingItem,
+} from "../services/markdownPipeline";
+import {
+  applyMarkdownEnhancers,
+  type ExpandedDiagram,
+} from "../services/markdownBlockEnhancers";
+import { exportMarkdownAsHtml } from "../services/markdownExportService";
+import { toggleTaskCheckboxText } from "../../editor/services/markdownCommands";
 
-interface ExpandedDiagram {
-  svgContent: string;
-  baseFileName: string;
-}
-
-export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
+export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
+  tab,
+  setHeaderActions,
+}) => {
   const [renderedHtml, setRenderedHtml] = useState<string>("");
+  const [headings, setHeadings] = useState<MarkdownHeadingItem[]>([]);
   const [hasRenderError, setHasRenderError] = useState<string | null>(null);
   const [expandedDiagram, setExpandedDiagram] =
     useState<ExpandedDiagram | null>(null);
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const exportRootsRef = useRef<Map<HTMLElement, Root>>(new Map());
+
   const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
   const appTheme = useSettingsStore((s) => s.settings.theme);
+  const syncMode =
+    useSettingsStore((s) => s.settings.markdownScrollSync) ?? "bidirectional";
+  const clickToJump =
+    useSettingsStore((s) => s.settings.markdownClickToJump) ?? true;
+  const readingWidth =
+    useSettingsStore((s) => s.settings.markdownMaxWidth) ?? "readable";
+  const mathEnabled =
+    useSettingsStore((s) => s.settings.markdownMathEnabled) ?? true;
+  const breaks = useSettingsStore((s) => s.settings.markdownBreaks) ?? false;
+  const interactiveCheckboxes =
+    useSettingsStore((s) => s.settings.markdownInteractiveCheckboxes) ?? true;
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const updateTabContent = useEditorStore((s) => s.updateTabContent);
+
   const systemPrefersDark = useSystemPrefersDark();
   const effectiveAppTheme =
     appTheme === "system" ? (systemPrefersDark ? "dark" : "light") : appTheme;
 
-  // Unmount any imperatively mounted MermaidExportMenu React roots on unmount
+  const canToggleCheckboxes = interactiveCheckboxes && !tab.isLocked;
+
+  // Unmount any imperatively mounted block toolbar React roots on unmount
   useEffect(() => {
     const roots = exportRootsRef.current;
     return () => {
-      roots.forEach((root) => root.unmount());
+      roots.forEach((root) => queueMicrotask(() => root.unmount()));
       roots.clear();
     };
   }, []);
 
+  // Compile Markdown via isolated pure pipeline
   useEffect(() => {
     let isCancelled = false;
 
-    async function parseMarkdown() {
+    async function compile() {
       setHasRenderError(null);
       try {
-        const rawHtml = await marked.parse(tab.content || "");
-        const sanitized = DOMPurify.sanitize(rawHtml, {
-          USE_PROFILES: { html: true, svg: true, svgFilters: true },
+        const result = await renderMarkdownPipeline(tab.content || "", {
+          mathEnabled,
+          breaks,
+          interactiveCheckboxes: canToggleCheckboxes,
         });
-        if (!isCancelled) setRenderedHtml(sanitized);
+        if (!isCancelled) {
+          setRenderedHtml(result.html);
+          setHeadings(result.headings);
+        }
       } catch (e: unknown) {
-        if (!isCancelled)
+        if (!isCancelled) {
           setHasRenderError(
             e instanceof Error ? e.message : "Markdown parse error",
           );
+        }
       }
     }
 
-    parseMarkdown();
+    void compile();
     return () => {
       isCancelled = true;
     };
-  }, [tab.content]);
+  }, [tab.content, mathEnabled, breaks, canToggleCheckboxes]);
 
-  // Render embedded Mermaid / SVG code blocks and inline <svg> tags with Expand + Export toolbar
+  // Apply post-render block enhancers (SVG, Mermaid with cache, Code Copy Header)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    // Clean up React roots belonging to wrappers detached by a Markdown re-render
-    exportRootsRef.current.forEach((root, wrapper) => {
-      if (!wrapper.isConnected) {
-        root.unmount();
-        exportRootsRef.current.delete(wrapper);
-      }
-    });
-
-    const renderToolbar = (
-      root: Root,
-      svg: string,
-      diagramBaseName: string,
-    ) => {
-      root.render(
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() =>
-              setExpandedDiagram({
-                svgContent: svg,
-                baseFileName: diagramBaseName,
-              })
-            }
-            className="flex items-center justify-center p-1 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
-            title="Open fullscreen"
-            aria-label="Open diagram fullscreen"
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-          </button>
-          <MermaidExportMenu
-            svgContent={svg}
-            baseFileName={diagramBaseName}
-          />
-        </div>,
-      );
-    };
-
-    const mountVectorWrapper = (
-      svgMarkup: string,
-      baseFileName: string,
-      replaceTarget: Element,
-      extraData?: { mermaidCode?: string },
-    ) => {
-      const wrapper = document.createElement("div");
-      if (extraData?.mermaidCode !== undefined) {
-        wrapper.dataset.mermaidBlock = "true";
-        wrapper.dataset.mermaidCode = extraData.mermaidCode;
-      } else {
-        wrapper.dataset.vectorBlock = "true";
-      }
-      wrapper.className =
-        "my-4 py-2 relative group flex flex-col items-center overflow-x-auto";
-
-      const toolbar = document.createElement("div");
-      toolbar.dataset.mermaidToolbar = "true";
-      toolbar.className =
-        "absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-10";
-      wrapper.appendChild(toolbar);
-
-      const diagramContainer = document.createElement("div");
-      diagramContainer.dataset.mermaidDiagram = "true";
-      diagramContainer.className = "w-full flex justify-center";
-      diagramContainer.innerHTML = svgMarkup;
-      wrapper.appendChild(diagramContainer);
-
-      replaceTarget.replaceWith(wrapper);
-
-      const root = createRoot(toolbar);
-      exportRootsRef.current.set(wrapper, root);
-      renderToolbar(root, svgMarkup, baseFileName);
-    };
-
-    // 1. Transform fenced ```svg code blocks
-    const svgCodeTargets = Array.from(
-      container.querySelectorAll<HTMLElement>("pre code.language-svg"),
-    );
-    svgCodeTargets.forEach((codeEl, idx) => {
-      const rawSvg = codeEl.textContent || "";
-      if (!rawSvg.trim() || !codeEl.parentElement) return;
-      const cleanSvg = DOMPurify.sanitize(rawSvg, {
-        USE_PROFILES: { svg: true, svgFilters: true },
-      });
-      if (!cleanSvg.includes("<svg")) return;
-      const baseFileName = tab.name
-        ? `${tab.name}-svg-${idx + 1}`
-        : `svg-${idx + 1}`;
-      mountVectorWrapper(cleanSvg, baseFileName, codeEl.parentElement);
-    });
-
-    // 2. Wrap standalone inline <svg> tags not already managed by a vector/mermaid wrapper
-    const inlineSvgTargets = Array.from(
-      container.querySelectorAll<SVGSVGElement>("svg"),
-    ).filter(
-      (svgEl) =>
-        !svgEl.closest('[data-mermaid-block="true"]') &&
-        !svgEl.closest('[data-vector-block="true"]') &&
-        !svgEl.closest('[data-mermaid-toolbar="true"]'),
-    );
-    inlineSvgTargets.forEach((svgEl, idx) => {
-      const serialized = svgEl.outerHTML;
-      const baseFileName = tab.name
-        ? `${tab.name}-inline-svg-${idx + 1}`
-        : `inline-svg-${idx + 1}`;
-      mountVectorWrapper(serialized, baseFileName, svgEl);
-    });
-
-    // 3. Render fenced ```mermaid code blocks and re-render existing blocks on theme changes
-    const targets = Array.from(
-      container.querySelectorAll<HTMLElement>(
-        'pre code.language-mermaid, [data-mermaid-block="true"]',
-      ),
-    );
-    if (targets.length === 0) return;
-
     let isCancelled = false;
-
-    void (async () => {
-      for (let idx = 0; idx < targets.length; idx++) {
-        if (isCancelled) return;
-        const target = targets[idx];
-        const isExistingWrapper = target.dataset.mermaidBlock === "true";
-        const code = isExistingWrapper
-          ? target.dataset.mermaidCode || ""
-          : target.textContent || "";
-
-        if (!code.trim()) continue;
-
-        try {
-          const { svg } = await renderMermaidDiagram(
-            code,
-            mermaidTheme,
-            effectiveAppTheme,
-            `mermaid-block-${idx}`,
-          );
-          if (isCancelled || !target.isConnected) return;
-
-          const diagramBaseName = tab.name
-            ? `${tab.name}-diagram-${idx + 1}`
-            : `diagram-${idx + 1}`;
-
-          if (isExistingWrapper) {
-            const diagramContainer = target.querySelector<HTMLElement>(
-              '[data-mermaid-diagram="true"]',
-            );
-            const toolbar = target.querySelector<HTMLElement>(
-              '[data-mermaid-toolbar="true"]',
-            );
-            if (diagramContainer) {
-              diagramContainer.innerHTML = svg;
-            }
-            if (toolbar) {
-              let root = exportRootsRef.current.get(target);
-              if (!root) {
-                root = createRoot(toolbar);
-                exportRootsRef.current.set(target, root);
-              }
-              renderToolbar(root, svg, diagramBaseName);
-            }
-          } else {
-            const parent = target.parentElement;
-            if (!parent) continue;
-            mountVectorWrapper(svg, diagramBaseName, parent, {
-              mermaidCode: code,
-            });
-          }
-        } catch {
-          // Keep plain code block or last valid rendered diagram on error
-        }
-      }
-    })();
+    void applyMarkdownEnhancers({
+      container,
+      tabName: tab.name,
+      mermaidTheme,
+      effectiveAppTheme,
+      exportRoots: exportRootsRef.current,
+      onExpandDiagram: setExpandedDiagram,
+      isCancelled: () => isCancelled,
+    });
 
     return () => {
       isCancelled = true;
     };
   }, [renderedHtml, mermaidTheme, effectiveAppTheme, tab.name]);
 
+  const { handlePreviewDoubleClick, scrollToHeading, getBridge } =
+    useMarkdownScrollSync({
+      scrollContainerRef,
+      contentRef: containerRef,
+      syncMode,
+      clickToJump,
+      renderVersion: renderedHtml,
+    });
+
+  const handleToggleSync = useCallback(() => {
+    updateSettings({
+      markdownScrollSync: syncMode === "off" ? "bidirectional" : "off",
+    });
+  }, [syncMode, updateSettings]);
+
+  const handleExportHtml = useCallback(() => {
+    const html = containerRef.current?.innerHTML || renderedHtml;
+    exportMarkdownAsHtml(html, tab.name);
+  }, [renderedHtml, tab.name]);
+
+  // Register Preview header actions (Outline TOC, Sync toggle, Export HTML)
+  useEffect(() => {
+    if (!setHeaderActions) return;
+    setHeaderActions(
+      <MarkdownPreviewActions
+        headings={headings}
+        syncMode={syncMode}
+        onToggleSync={handleToggleSync}
+        onSelectHeading={scrollToHeading}
+        onExportHtml={handleExportHtml}
+      />,
+    );
+    return () => setHeaderActions(null);
+  }, [
+    setHeaderActions,
+    headings,
+    syncMode,
+    handleToggleSync,
+    scrollToHeading,
+    handleExportHtml,
+  ]);
+
+  // Handle internal `#anchor` links cleanly without mutating window.location.hash
+  const handleContainerClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (!href.startsWith("#") || href.length <= 1) return;
+
+      e.preventDefault();
+      const id = decodeURIComponent(href.slice(1));
+      const rootEl = containerRef.current;
+      const safeId =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(id)
+          : id;
+      const headingEl = rootEl?.querySelector<HTMLElement>(`#${safeId}`);
+      if (headingEl) {
+        headingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        headingEl.classList.remove("md-sync-highlight");
+        void headingEl.offsetWidth;
+        headingEl.classList.add("md-sync-highlight");
+      }
+    },
+    [],
+  );
+
+  // Two-way interactive task list checkboxes via native DOM `change` listener
+  // (React's synthetic `onChange` does not track raw inputs inside `dangerouslySetInnerHTML`).
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !canToggleCheckboxes) return;
+
+    const handleChange = (e: Event) => {
+      const target = e.target as HTMLInputElement | null;
+      if (!target || target.tagName !== "INPUT" || target.type !== "checkbox") {
+        return;
+      }
+      const listItem = target.closest<HTMLElement>("li[data-source-line]");
+      if (!listItem) return;
+
+      const lineNum = Number.parseInt(
+        listItem.getAttribute("data-source-line") || "",
+        10,
+      );
+      if (!Number.isFinite(lineNum) || lineNum < 1) return;
+
+      const lines = (tab.content || "").split(/\r?\n/);
+      if (lineNum > lines.length) return;
+
+      const nextLine = toggleTaskCheckboxText(lines[lineNum - 1]);
+      const bridge = getBridge();
+      if (bridge && bridge.replaceLine(lineNum, nextLine)) {
+        return;
+      }
+
+      // Fallback when editor pane is hidden (e.g. preview-only mode)
+      const eol = tab.lineEnding === "CRLF" ? "\r\n" : "\n";
+      lines[lineNum - 1] = nextLine;
+      updateTabContent(tab.id, lines.join(eol));
+    };
+
+    container.addEventListener("change", handleChange);
+    return () => container.removeEventListener("change", handleChange);
+  }, [
+    canToggleCheckboxes,
+    renderedHtml,
+    tab.content,
+    tab.id,
+    tab.lineEnding,
+    getBridge,
+    updateTabContent,
+  ]);
+
   if (!(tab.content || "").trim()) {
     return (
       <EmptyState
         icon={<FileText className="w-10 h-10 stroke-[1.25]" />}
         title="Empty Markdown Document"
-        description="Start writing Markdown, tables, or fenced Mermaid blocks to see the formatted preview."
+        description="Start writing Markdown, tables, math equations, or fenced Mermaid blocks to see the formatted preview."
       />
     );
   }
 
   return (
-    <div className="h-full w-full overflow-auto p-6 relative">
+    <div
+      ref={scrollContainerRef}
+      onDoubleClick={handlePreviewDoubleClick}
+      className="h-full w-full overflow-auto p-6 relative"
+    >
       {hasRenderError && (
         <InlineBanner
           variant="error"
@@ -268,7 +261,9 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({ tab }) => {
       )}
       <div
         ref={containerRef}
-        className="markdown-preview prose prose-sm dark:prose-invert max-w-none break-words"
+        data-reading-width={readingWidth}
+        onClick={handleContainerClick}
+        className="markdown-preview prose prose-sm dark:prose-invert break-words"
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
       {expandedDiagram && (

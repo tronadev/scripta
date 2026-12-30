@@ -14,9 +14,11 @@ vi.mock("../../services/mermaidExportService", () => ({
   exportSvgToRaster: vi.fn(),
 }));
 
-import { act } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import { MarkdownAdapter } from "../MarkdownAdapter";
+import { clearMermaidSvgCache } from "../../services/markdownBlockEnhancers";
 import { useSettingsStore } from "../../../settings/store/settingsStore";
+import { useEditorStore } from "../../../tabs/store";
 import type { FileTab } from "../../../../core/types/file.types";
 
 function makeMarkdownTab(content: string): FileTab {
@@ -36,6 +38,7 @@ function makeMarkdownTab(content: string): FileTab {
 describe("MarkdownAdapter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearMermaidSvgCache();
   });
 
   it("renders EmptyState when content is empty or whitespace only", () => {
@@ -145,7 +148,8 @@ describe("MarkdownAdapter", () => {
       );
     });
 
-    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(3);
+    // Switching back to light hits the LRU SVG cache (instant update, no extra render)
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(2);
   });
 
   it("opens and closes embedded Mermaid diagram fullscreen lightbox via button and Escape", async () => {
@@ -202,5 +206,69 @@ describe("MarkdownAdapter", () => {
         2,
       );
     });
+  });
+
+  it("caches Mermaid SVGs across unrelated text edits and adds copy headers to code blocks", async () => {
+    renderMermaidDiagramMock.mockResolvedValue({
+      svg: '<svg data-testid="cached-mermaid"><text>Cached</text></svg>',
+    });
+
+    const md1 = "Intro one\n\n```mermaid\nflowchart TD\nA-->B\n```\n\n```ts\nconst x = 1;\n```";
+    const { rerender } = render(<MarkdownAdapter tab={makeMarkdownTab(md1)} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("cached-mermaid")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy code block" })).toBeInTheDocument();
+    });
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(1);
+
+    // Edit text outside the mermaid block -> cached SVG should be reused without re-render
+    const md2 = "Intro two\n\n```mermaid\nflowchart TD\nA-->B\n```\n\n```ts\nconst x = 1;\n```";
+    rerender(<MarkdownAdapter tab={makeMarkdownTab(md2)} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Intro two")).toBeInTheDocument();
+    });
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles GFM task list checkboxes back into the tab store when no editor pane is mounted", async () => {
+    const md = "- [ ] Buy milk\n- [x] Read book";
+    const tab = makeMarkdownTab(md);
+    const updateSpy = vi
+      .spyOn(useEditorStore.getState(), "updateTabContent")
+      .mockImplementation(() => {});
+
+    render(<MarkdownAdapter tab={tab} />);
+
+    const checkboxes = await screen.findAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes[0]).not.toBeChecked();
+    expect(checkboxes[1]).toBeChecked();
+
+    fireEvent.click(checkboxes[0]);
+    expect(updateSpy).toHaveBeenCalledWith(
+      "md-1",
+      "- [x] Buy milk\n- [x] Read book",
+    );
+    updateSpy.mockRestore();
+  });
+
+  it("renders GFM alerts, KaTeX math, and exposes Preview header actions", async () => {
+    const setHeaderActions = vi.fn();
+    const md = "# Title\n\n> [!WARNING]\n> Watch out.\n\nMath: $E = mc^2$";
+
+    const { container } = render(
+      <MarkdownAdapter
+        tab={makeMarkdownTab(md)}
+        setHeaderActions={setHeaderActions}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector(".md-alert-warning")).not.toBeNull();
+      expect(container.querySelector(".katex")).not.toBeNull();
+    });
+    expect(setHeaderActions).toHaveBeenCalled();
   });
 });

@@ -164,7 +164,7 @@ export default defineConfig({
           "**/assets/MermaidAdapter-*.js",
           "**/assets/MermaidExportMenu-*.js",
           "**/assets/mermaidExportService-*.js",
-          "**/assets/katex*.js",
+          "**/assets/katex*.{js,css}",
           "**/assets/LatexAdapter-*.{js,css}",
           "**/assets/KaTeX_*.woff2",
           "**/assets/lang-*.js",

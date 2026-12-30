@@ -150,4 +150,36 @@ Hello \\proj{} with $x \\in \\R$.
     expect(result.html).toContain("Bad");
     expect(result.html).toContain("Safe text");
   });
+
+  it("emits strictly accurate and monotonically increasing data-source-line anchors", () => {
+    const tex = [
+      "\\documentclass{article}",
+      "\\begin{document}",
+      "\\begin{abstract}",
+      "A very long abstract line that used to shift all subsequent offsets.",
+      "Another abstract line for good measure.",
+      "\\end{abstract}",
+      "",
+      "\\section{First}",
+      "Paragraph one.",
+      "",
+      "\\begin{itemize}",
+      "\\item Item A",
+      "\\item Item B",
+      "\\end{itemize}",
+      "",
+      "\\section{Second}",
+      "Paragraph two.",
+      "\\end{document}",
+    ].join("\n");
+
+    const result = compileLatexToHtml(tex, { katex });
+    const lines = Array.from(
+      result.html.matchAll(/data-source-line="(\d+)"/g),
+      (m) => Number(m[1]),
+    );
+    expect(lines).toEqual([3, 8, 9, 11, 12, 13, 16, 17]);
+    expect(result.headings[0].line).toBe(8);
+    expect(result.headings[1].line).toBe(16);
+  });
 });

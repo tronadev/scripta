@@ -454,15 +454,18 @@ function renderList(
   rawBody: string,
   line: number,
   ctx: CompilerContext,
+  innerAbsOffset: number,
+  emitLineAnchors: boolean,
 ): string {
   const tag = envName === "enumerate" ? "ol" : "ul";
   const cls = envName === "enumerate" ? "latex-enumerate" : "latex-itemize";
 
   // Split only on top-level \item tokens (depth 0 across nested list environments)
-  const items: Array<{ customLabel?: string; body: string }> = [];
+  const items: Array<{ customLabel?: string; body: string; itemLine: number }> = [];
   let depth = 0;
   let currentBodyStart = -1;
   let currentLabel: string | undefined;
+  let currentItemLine = line;
 
   for (let i = 0; i < rawBody.length; i++) {
     if (rawBody.startsWith("\\begin{", i) && !isEscaped(rawBody, i)) {
@@ -485,8 +488,10 @@ function renderList(
         items.push({
           customLabel: currentLabel,
           body: rawBody.slice(currentBodyStart, i).trim(),
+          itemLine: currentItemLine,
         });
       }
+      currentItemLine = offsetToLine(ctx.lineOffsets, innerAbsOffset + i);
       let cursor = skipWhitespace(rawBody, i + 5);
       currentLabel = undefined;
       if (rawBody[cursor] === "[") {
@@ -505,21 +510,24 @@ function renderList(
     items.push({
       customLabel: currentLabel,
       body: rawBody.slice(currentBodyStart).trim(),
+      itemLine: currentItemLine,
     });
   }
 
   const itemsHtml = items
     .map((item) => {
-      const inner = compileBlocks(item.body, ctx, 0);
+      const inner = compileBlocks(item.body, ctx, 0, false);
+      const liLineAttr = emitLineAnchors ? ` data-source-line="${item.itemLine}"` : "";
       if (item.customLabel !== undefined) {
         const lblHtml = processInline(item.customLabel, ctx, 0);
-        return `<li class="latex-item-custom"><span class="latex-item-label">${lblHtml}</span>${inner}</li>`;
+        return `<li class="latex-item-custom"${liLineAttr}><span class="latex-item-label">${lblHtml}</span>${inner}</li>`;
       }
-      return `<li>${inner}</li>`;
+      return `<li${liLineAttr}>${inner}</li>`;
     })
     .join("");
 
-  return `<${tag} class="${cls}" data-source-line="${line}">${itemsHtml}</${tag}>`;
+  const listLineAttr = emitLineAnchors ? ` data-source-line="${line}"` : "";
+  return `<${tag} class="${cls}"${listLineAttr}>${itemsHtml}</${tag}>`;
 }
 
 function renderFigureOrTableFloat(
@@ -554,7 +562,7 @@ function renderFigureOrTableFloat(
     ctx.labels.set(key, { id, label: String(num), kind });
   }
 
-  const innerHtml = compileBlocks(bodyWithoutCaption, ctx, 0);
+  const innerHtml = compileBlocks(bodyWithoutCaption, ctx, 0, false);
   const captionHtml =
     captionText !== null
       ? `<figcaption class="latex-caption"><strong>${labelTitle} ${num}:</strong> ${processInline(captionText, ctx, 0)}</figcaption>`
@@ -855,43 +863,108 @@ function processInline(
   return out;
 }
 
+function lineAttrIf(
+  ctx: CompilerContext,
+  absPos: number,
+  emit: boolean,
+): string {
+  if (!emit) return "";
+  return ` data-source-line="${offsetToLine(ctx.lineOffsets, absPos)}"`;
+}
+
 /**
- * Compiles block-level LaTeX environments, sections, and paragraphs.
+ * Wraps plain-text paragraph slices (between block elements) in `<p>` tags,
+ * attaching exact `data-source-line` attributes when `emitLineAnchors` is true.
+ */
+function emitParagraphs(
+  slice: string,
+  sliceAbsStart: number,
+  ctx: CompilerContext,
+  emitLineAnchors: boolean,
+  out: string[],
+): void {
+  const sepRe = /\n{2,}/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  const flushChunk = (rawChunk: string, rawStart: number) => {
+    const leadingWs = rawChunk.length - rawChunk.trimStart().length;
+    const trimmed = rawChunk.trim();
+    if (!trimmed) return;
+    if (/^@@LATEX_BLK_\d+@@$/.test(trimmed)) {
+      out.push(trimmed);
+      return;
+    }
+    const chunkAbsStart = sliceAbsStart + rawStart + leadingWs;
+    const inlineHtml = processInline(trimmed, ctx, chunkAbsStart);
+    const attr = lineAttrIf(ctx, chunkAbsStart, emitLineAnchors);
+    out.push(`<p${attr}>${inlineHtml}</p>`);
+  };
+
+  while ((match = sepRe.exec(slice)) !== null) {
+    flushChunk(slice.slice(cursor, match.index), cursor);
+    cursor = match.index + match[0].length;
+  }
+  flushChunk(slice.slice(cursor), cursor);
+}
+
+/**
+ * Compiles block-level LaTeX environments, display math, sections, and
+ * paragraphs in a single pass over `rawBody` so every `data-source-line`
+ * maps to its exact 1-based editor line with zero offset drift.
  */
 function compileBlocks(
   rawBody: string,
   ctx: CompilerContext,
   absOffset: number,
+  emitLineAnchors = true,
 ): string {
-  // 1. Scan top-level environments using balanced nesting
-  let src = "";
+  const blocks: string[] = [];
+  let textStart = 0;
   let i = 0;
 
+  const flushTextUntil = (endIdx: number) => {
+    if (endIdx > textStart) {
+      emitParagraphs(
+        rawBody.slice(textStart, endIdx),
+        absOffset + textStart,
+        ctx,
+        emitLineAnchors,
+        blocks,
+      );
+    }
+  };
+
+  const pushBlock = (html: string) => {
+    blocks.push(addBlockPlaceholder(ctx, html).trim());
+  };
+
   while (i < rawBody.length) {
+    // 1. Environments: \begin{env} ... \end{env}
     if (rawBody.startsWith("\\begin{", i) && !isEscaped(rawBody, i)) {
       const nameGrp = readBalancedGroup(rawBody, i + 6, "{", "}");
       if (nameGrp) {
         const envName = nameGrp.content.trim();
         const matchEnd = findMatchingEnvEnd(rawBody, nameGrp.endIndex, envName);
         if (matchEnd) {
+          flushTextUntil(i);
           const line = offsetToLine(ctx.lineOffsets, absOffset + i);
+          const lineAttr = emitLineAnchors ? ` data-source-line="${line}"` : "";
           const innerRaw = rawBody.slice(nameGrp.endIndex, matchEnd.bodyEnd);
 
           if (VERBATIM_ENV_NAMES.has(envName)) {
-            src += addBlockPlaceholder(
-              ctx,
-              `<pre class="latex-verbatim" data-source-line="${line}"><code>${escapeHtml(innerRaw.replace(/^\r?\n/, ""))}</code></pre>`,
+            pushBlock(
+              `<pre class="latex-verbatim"${lineAttr}><code>${escapeHtml(innerRaw.replace(/^\r?\n/, ""))}</code></pre>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (MATH_ENV_NAMES.has(envName)) {
-            src += addBlockPlaceholder(
-              ctx,
-              renderMathEnvironment(envName, innerRaw, line, ctx),
-            );
+            pushBlock(renderMathEnvironment(envName, innerRaw, line, ctx));
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
@@ -911,52 +984,64 @@ function compileBlocks(
               }
             }
             const tableBody = rawBody.slice(tableBodyStart, matchEnd.bodyEnd);
-            src += addBlockPlaceholder(ctx, renderTabular(colSpec, tableBody, line, ctx));
+            pushBlock(renderTabular(colSpec, tableBody, line, ctx));
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "itemize" || envName === "enumerate") {
-            src += addBlockPlaceholder(ctx, renderList(envName, innerRaw, line, ctx));
+            pushBlock(
+              renderList(
+                envName,
+                innerRaw,
+                line,
+                ctx,
+                absOffset + nameGrp.endIndex,
+                emitLineAnchors,
+              ),
+            );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "figure" || envName === "table") {
-            src += addBlockPlaceholder(ctx, renderFigureOrTableFloat(envName, innerRaw, line, ctx));
+            pushBlock(renderFigureOrTableFloat(envName, innerRaw, line, ctx));
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "abstract") {
-            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex);
-            src += addBlockPlaceholder(
-              ctx,
-              `<div class="latex-abstract" data-source-line="${line}"><strong class="latex-abstract-title">Abstract</strong>${inner}</div>`,
+            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex, false);
+            pushBlock(
+              `<div class="latex-abstract"${lineAttr}><strong class="latex-abstract-title">Abstract</strong>${inner}</div>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "quote" || envName === "quotation") {
-            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex);
-            src += addBlockPlaceholder(
-              ctx,
-              `<blockquote class="latex-quote" data-source-line="${line}">${inner}</blockquote>`,
+            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex, false);
+            pushBlock(
+              `<blockquote class="latex-quote"${lineAttr}>${inner}</blockquote>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "center" || envName === "flushleft" || envName === "flushright") {
             const align =
               envName === "center" ? "center" : envName === "flushright" ? "right" : "left";
-            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex);
-            src += addBlockPlaceholder(
-              ctx,
-              `<div style="text-align:${align}" data-source-line="${line}">${inner}</div>`,
+            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex, false);
+            pushBlock(
+              `<div style="text-align:${align}"${lineAttr}>${inner}</div>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
@@ -968,57 +1053,84 @@ function compileBlocks(
             for (const key of keys) {
               ctx.labels.set(key, { id, label: String(num), kind: "theorem" });
             }
-            const inner = compileBlocks(cleaned, ctx, absOffset + nameGrp.endIndex);
-            src += addBlockPlaceholder(
-              ctx,
-              `<div id="${id}" class="latex-theorem" data-source-line="${line}" data-latex-env="${envName}"><span class="latex-theorem-title">${titleLabel} ${num}.</span> ${inner}</div>`,
+            const inner = compileBlocks(cleaned, ctx, absOffset + nameGrp.endIndex, false);
+            pushBlock(
+              `<div id="${id}" class="latex-theorem"${lineAttr} data-latex-env="${envName}"><span class="latex-theorem-title">${titleLabel} ${num}.</span> ${inner}</div>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
 
           if (envName === "proof") {
-            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex);
-            src += addBlockPlaceholder(
-              ctx,
-              `<div class="latex-proof" data-source-line="${line}"><span class="latex-proof-title">Proof.</span> ${inner}</div>`,
+            const inner = compileBlocks(innerRaw, ctx, absOffset + nameGrp.endIndex, false);
+            pushBlock(
+              `<div class="latex-proof"${lineAttr}><span class="latex-proof-title">Proof.</span> ${inner}</div>`,
             );
             i = matchEnd.endIndex;
+            textStart = i;
             continue;
           }
         }
       }
     }
 
-    src += rawBody[i];
-    i++;
-  }
+    // 2. Display math: \[ ... \]
+    if (rawBody[i] === "\\" && rawBody[i + 1] === "[" && !isEscaped(rawBody, i)) {
+      const closeIdx = rawBody.indexOf("\\]", i + 2);
+      if (closeIdx !== -1) {
+        flushTextUntil(i);
+        const line = offsetToLine(ctx.lineOffsets, absOffset + i);
+        const lineAttr = emitLineAnchors ? ` data-source-line="${line}"` : "";
+        const math = rawBody.slice(i + 2, closeIdx);
+        const rendered = renderMathWithCtx(ctx, math, true, line);
+        pushBlock(`<div class="latex-math-block"${lineAttr}>${rendered}</div>`);
+        i = closeIdx + 2;
+        textStart = i;
+        continue;
+      }
+    }
 
-  // 2. Protect standalone display math (`$$...$$` and `\[...\]`)
-  src = protectMath(src, ctx, absOffset);
+    // 3. Display math: $$ ... $$
+    if (rawBody[i] === "$" && rawBody[i + 1] === "$" && !isEscaped(rawBody, i)) {
+      const closeIdx = rawBody.indexOf("$$", i + 2);
+      if (closeIdx !== -1) {
+        flushTextUntil(i);
+        const line = offsetToLine(ctx.lineOffsets, absOffset + i);
+        const lineAttr = emitLineAnchors ? ` data-source-line="${line}"` : "";
+        const math = rawBody.slice(i + 2, closeIdx);
+        const rendered = renderMathWithCtx(ctx, math, true, line);
+        pushBlock(`<div class="latex-math-block"${lineAttr}>${rendered}</div>`);
+        i = closeIdx + 2;
+        textStart = i;
+        continue;
+      }
+    }
 
-  // 3. Scan section headings & \tableofcontents using balanced braces
-  let withSections = "";
-  i = 0;
-
-  while (i < src.length) {
-    if (src.startsWith("\\tableofcontents", i) && !isEscaped(src, i)) {
-      withSections += addBlockPlaceholder(ctx, "@@LATEX_TOC@@");
+    // 4. \tableofcontents
+    if (rawBody.startsWith("\\tableofcontents", i) && !isEscaped(rawBody, i)) {
+      flushTextUntil(i);
+      const line = offsetToLine(ctx.lineOffsets, absOffset + i);
+      pushBlock(emitLineAnchors ? `@@LATEX_TOC:${line}@@` : "@@LATEX_TOC@@");
       i += 16;
+      textStart = i;
       continue;
     }
 
-    if (src[i] === "\\" && !isEscaped(src, i)) {
+    // 5. Section headings (\section, \subsection, \subsubsection, \paragraph)
+    if (rawBody[i] === "\\" && !isEscaped(rawBody, i)) {
       const secMatch = /^\\(section|subsection|subsubsection|paragraph)(\*?)/.exec(
-        src.slice(i),
+        rawBody.slice(i),
       );
       if (secMatch) {
         const cmd = secMatch[1];
         const isStarred = secMatch[2] === "*";
-        const argStart = skipWhitespace(src, i + secMatch[0].length);
-        const group = readBalancedGroup(src, argStart, "{", "}");
+        const argStart = skipWhitespace(rawBody, i + secMatch[0].length);
+        const group = readBalancedGroup(rawBody, argStart, "{", "}");
         if (group) {
+          flushTextUntil(i);
           const line = offsetToLine(ctx.lineOffsets, absOffset + i);
+          const lineAttr = emitLineAnchors ? ` data-source-line="${line}"` : "";
           const inlineTitle = processInline(group.content, ctx, absOffset + argStart + 1);
           const plainTitle = stripTags(inlineTitle) || group.content.trim();
           const id = ctx.slugify(plainTitle);
@@ -1057,10 +1169,10 @@ function compileBlocks(
           }
 
           let cursor = group.endIndex;
-          const afterWs = skipWhitespace(src, cursor);
-          if (src.startsWith("\\label", afterWs)) {
-            const lblStart = skipWhitespace(src, afterWs + 6);
-            const lblGrp = readBalancedGroup(src, lblStart, "{", "}");
+          const afterWs = skipWhitespace(rawBody, cursor);
+          if (rawBody.startsWith("\\label", afterWs)) {
+            const lblStart = skipWhitespace(rawBody, afterWs + 6);
+            const lblGrp = readBalancedGroup(rawBody, lblStart, "{", "}");
             if (lblGrp) {
               const key = lblGrp.content.trim();
               if (key) {
@@ -1087,36 +1199,21 @@ function compileBlocks(
           const numHtml = numStr
             ? `<span class="latex-sec-num">${numStr}</span> `
             : "";
-          withSections += addBlockPlaceholder(
-            ctx,
-            `<${tag} id="${escapeAttr(id)}" class="latex-h${level}" data-source-line="${line}">${numHtml}${inlineTitle}</${tag}>`,
+          pushBlock(
+            `<${tag} id="${escapeAttr(id)}" class="latex-h${level}"${lineAttr}>${numHtml}${inlineTitle}</${tag}>`,
           );
           i = cursor;
+          textStart = i;
           continue;
         }
       }
     }
 
-    withSections += src[i];
     i++;
   }
 
-  // 4. Split paragraphs on blank lines, wrapping non-block chunks in <p>
-  const rawChunks = withSections.split(/\n{2,}/);
-  const paragraphs: string[] = [];
-
-  for (const chunk of rawChunks) {
-    const trimmed = chunk.trim();
-    if (!trimmed) continue;
-    if (/^@@LATEX_BLK_\d+@@$/.test(trimmed)) {
-      paragraphs.push(trimmed);
-      continue;
-    }
-    const inlineHtml = processInline(trimmed, ctx, absOffset);
-    paragraphs.push(`<p>${inlineHtml}</p>`);
-  }
-
-  return paragraphs.join("\n");
+  flushTextUntil(rawBody.length);
+  return blocks.join("\n");
 }
 
 function resolvePlaceholders(
@@ -1127,22 +1224,24 @@ function resolvePlaceholders(
   let result = html;
 
   // Render inline \tableofcontents if requested
-  const tocKeys: string[] = [];
+  const tocEntries: Array<{ key: string; line?: string }> = [];
   for (const [k, v] of ctx.blockPlaceholders.entries()) {
-    if (v === "@@LATEX_TOC@@") tocKeys.push(k);
+    const tocMatch = /^@@LATEX_TOC(?::(\d+))?@@$/.exec(v);
+    if (tocMatch) tocEntries.push({ key: k, line: tocMatch[1] });
   }
-  if (tocKeys.length > 0) {
+  if (tocEntries.length > 0) {
     const tocItems = ctx.headings
       .map((h) => {
         const prefix = h.number ? `<span class="latex-toc-num">${h.number}</span> ` : "";
         return `<li class="latex-toc-l${h.level}"><a href="#${escapeAttr(h.id)}" class="latex-ref">${prefix}${escapeHtml(h.text)}</a></li>`;
       })
       .join("");
-    const tocHtml = tocItems
-      ? `<nav class="latex-toc" aria-label="Contents"><div class="latex-toc-title">Contents</div><ul>${tocItems}</ul></nav>`
-      : "";
-    for (const key of tocKeys) {
-      ctx.blockPlaceholders.set(key, tocHtml);
+    for (const entry of tocEntries) {
+      const lineAttr = entry.line ? ` data-source-line="${entry.line}"` : "";
+      const tocHtml = tocItems
+        ? `<nav class="latex-toc" aria-label="Contents"${lineAttr}><div class="latex-toc-title">Contents</div><ul>${tocItems}</ul></nav>`
+        : "";
+      ctx.blockPlaceholders.set(entry.key, tocHtml);
     }
   }
 
@@ -1282,8 +1381,8 @@ export function compileLatexToHtml(
     }
   }
 
-  // Clear inline footnotes/diagnostics that might come from metadata placeholders? Keep diagnostics.
-  const bodyWithoutMakeTitle = body.replace(/\\maketitle\b/g, "");
+  // Preserve exact character offsets when stripping \maketitle
+  const bodyWithoutMakeTitle = body.replace(/\\maketitle\b/g, (m) => " ".repeat(m.length));
   const compiledBody = compileBlocks(bodyWithoutMakeTitle, ctx, bodyOffset);
   const resolved = resolvePlaceholders(compiledBody, ctx);
   const sanitized = sanitizeLatexHtml(resolved);

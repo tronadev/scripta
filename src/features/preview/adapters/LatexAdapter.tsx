@@ -33,7 +33,7 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
   setHeaderActions,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
   const rawContent = tab.content || "";
   const isFirstCompileRef = useRef(true);
 
@@ -215,6 +215,7 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
     >
       {/* Paper-like academic container */}
       <article
+        ref={contentRef}
         data-font={fontFamily}
         className={`latex-paper-article w-full ${
           paperLayout === "paper" ? "max-w-3xl" : "max-w-none"
@@ -224,7 +225,10 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
         {(activeResult.titleHtml ||
           activeResult.authorHtml ||
           activeResult.date) && (
-          <header className="mb-8 pb-6 border-b border-[var(--border-color)] text-center">
+          <header
+            data-source-line="1"
+            className="mb-8 pb-6 border-b border-[var(--border-color)] text-center"
+          >
             {activeResult.titleHtml && (
               <h1
                 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-highlight)] mb-2"
@@ -273,7 +277,6 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
 
         {/* LaTeX Compiled Content */}
         <div
-          ref={contentRef}
           onClick={handleContainerClick}
           className="latex-preview-content max-w-none"
           dangerouslySetInnerHTML={{ __html: activeResult.html }}

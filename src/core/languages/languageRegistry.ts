@@ -152,7 +152,12 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "svg",
       defaultPreviewType: "svg",
       showInMenu: true,
-      loadCodeMirrorExtension: loadMarkupWithColorSwatches,
+      loadCodeMirrorExtension: async () => {
+        const { svgExtension } = await import(
+          "../../features/editor/services/svgExtension"
+        );
+        return svgExtension();
+      },
     },
     mermaid: {
       id: "mermaid",

@@ -1,4 +1,5 @@
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { LanguageIcon } from "../../../shared/components/LanguageIcon";
 import {
   SAMPLE_LANGUAGE_OPTIONS,
   type SampleLanguage,
@@ -26,6 +27,7 @@ export function SampleFilesMenuItems({
         <DropdownMenu.Item
           key={opt.id}
           label={opt.label}
+          icon={<LanguageIcon language={opt.id} />}
           onSelect={() => {
             void openSampleDocument(opt.id);
             onSelectSample?.(opt.id);

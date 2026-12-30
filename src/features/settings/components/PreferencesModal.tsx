@@ -5,6 +5,7 @@ import {
   Type,
   RotateCcw,
   Settings,
+  FileText,
   Workflow,
   Braces,
   Table2,
@@ -22,6 +23,7 @@ import {
   GeneralTab,
   LayoutTab,
   EditorTab,
+  MarkdownTab,
   MermaidTab,
   JsonTab,
   CsvTab,
@@ -33,6 +35,7 @@ export type SettingsCategory =
   | "general"
   | "layout"
   | "editor"
+  | "markdown"
   | "mermaid"
   | "json"
   | "csv"
@@ -96,6 +99,14 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       csvSemanticHighlight: true,
       tableDefaultRowNumbers: true,
       tableDefaultPageSize: 50,
+      markdownHangingIndent: true,
+      markdownCodeBlockHighlight: true,
+      markdownScrollSync: "bidirectional",
+      markdownClickToJump: true,
+      markdownMaxWidth: "readable",
+      markdownMathEnabled: true,
+      markdownBreaks: false,
+      markdownInteractiveCheckboxes: true,
       previewPerfPreset: "balanced",
     });
   };
@@ -129,6 +140,14 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       desc: "Font size, indentation, word wrap, and auto-save",
       icon: <Type className="w-4 h-4" />,
       content: <EditorTab />,
+    },
+    {
+      id: "markdown",
+      group: "Previewers",
+      label: "Markdown",
+      desc: "Editor formatting, 2-way scroll sync, KaTeX math, and reading layout",
+      icon: <FileText className="w-4 h-4" />,
+      content: <MarkdownTab />,
     },
     {
       id: "mermaid",

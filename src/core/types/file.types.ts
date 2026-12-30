@@ -97,6 +97,13 @@ export type PreviewPerformancePreset =
 
 export type AutocompleteMode = "smart" | "manual" | "off";
 
+export type MarkdownScrollSyncMode =
+  | "bidirectional"
+  | "editor-to-preview"
+  | "off";
+
+export type MarkdownReadingWidth = "readable" | "full";
+
 export const TABLE_PAGE_SIZE_OPTIONS = [25, 50, 100, 250, -1] as const;
 export type TablePageSize = (typeof TABLE_PAGE_SIZE_OPTIONS)[number];
 
@@ -105,6 +112,15 @@ export interface CsvHighlightOptions {
   rainbowColors?: boolean;
   /** Show active-cursor column name tooltip on data rows (default true). */
   columnTooltip?: boolean;
+}
+
+export interface MarkdownExtensionOptions {
+  /** Apply hanging indent to wrapped list lines (requires lineWrapping). */
+  hangingIndent?: boolean;
+  /** Highlight fenced code blocks using lazy CodeMirror languages. */
+  codeBlockHighlight?: boolean;
+  /** Mirrors global editor lineWrapping so hanging indent activates only when wrapped. */
+  lineWrapping?: boolean;
 }
 
 export interface EditorSettings {
@@ -151,6 +167,22 @@ export interface EditorSettings {
   tableDefaultRowNumbers?: boolean;
   /** Default rows per page for tabular previews (25 / 50 / 100 / 250 / -1 All), default 50 */
   tableDefaultPageSize?: TablePageSize;
+  /** Apply hanging indent to soft-wrapped Markdown list lines (default true) */
+  markdownHangingIndent?: boolean;
+  /** Lazy syntax highlighting for fenced code blocks in Markdown editor (default true) */
+  markdownCodeBlockHighlight?: boolean;
+  /** Position sync mode between Markdown editor and preview (default "bidirectional") */
+  markdownScrollSync?: MarkdownScrollSyncMode;
+  /** Double-click on Markdown preview to jump cursor to source line (default true) */
+  markdownClickToJump?: boolean;
+  /** Reading width for Markdown preview ("readable" ~78ch or "full", default "readable") */
+  markdownMaxWidth?: MarkdownReadingWidth;
+  /** Render inline/block LaTeX math equations with KaTeX in Markdown preview (default true) */
+  markdownMathEnabled?: boolean;
+  /** Treat single newlines as <br> in Markdown preview (GFM soft breaks, default false) */
+  markdownBreaks?: boolean;
+  /** Allow toggling GFM task list checkboxes directly from Markdown preview (default true) */
+  markdownInteractiveCheckboxes?: boolean;
 }
 
 export interface RecentFileEntry {

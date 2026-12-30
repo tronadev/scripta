@@ -65,6 +65,14 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   csvSemanticHighlight: true,
   tableDefaultRowNumbers: true,
   tableDefaultPageSize: 50,
+  markdownHangingIndent: true,
+  markdownCodeBlockHighlight: true,
+  markdownScrollSync: "bidirectional",
+  markdownClickToJump: true,
+  markdownMaxWidth: "readable",
+  markdownMathEnabled: true,
+  markdownBreaks: false,
+  markdownInteractiveCheckboxes: true,
 };
 
 /**

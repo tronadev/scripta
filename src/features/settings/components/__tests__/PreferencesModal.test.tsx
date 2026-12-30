@@ -247,4 +247,63 @@ describe("PreferencesModal", () => {
     expect(reset.tableDefaultRowNumbers).toBe(true);
     expect(reset.tableDefaultPageSize).toBe(50);
   });
+
+  it("updates Markdown preferences and restores them on Reset All Settings", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(dialog, "confirm").mockResolvedValueOnce(
+      true as Awaited<ReturnType<typeof dialog.confirm>>,
+    );
+
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "Markdown" }));
+    expect(screen.getAllByText("Markdown Editor").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Markdown Preview").length).toBeGreaterThan(0);
+
+    await user.click(screen.getAllByText("List Hanging Indent")[0]);
+    expect(useSettingsStore.getState().settings.markdownHangingIndent).toBe(false);
+
+    await user.click(screen.getAllByText("Code Block Syntax Highlighting")[0]);
+    expect(
+      useSettingsStore.getState().settings.markdownCodeBlockHighlight,
+    ).toBe(false);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Position Sync Mode" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Editor → Preview/i }));
+    expect(useSettingsStore.getState().settings.markdownScrollSync).toBe(
+      "editor-to-preview",
+    );
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Reading Width" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Full Width/i }));
+    expect(useSettingsStore.getState().settings.markdownMaxWidth).toBe("full");
+
+    await user.click(screen.getAllByText("Render Math Equations (KaTeX)")[0]);
+    expect(useSettingsStore.getState().settings.markdownMathEnabled).toBe(false);
+
+    await user.click(screen.getAllByText("GFM Soft Line Breaks")[0]);
+    expect(useSettingsStore.getState().settings.markdownBreaks).toBe(true);
+
+    await user.click(screen.getAllByText("Interactive Task Checkboxes")[0]);
+    expect(
+      useSettingsStore.getState().settings.markdownInteractiveCheckboxes,
+    ).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", { name: /Reset All Settings/i }),
+    );
+    const reset = useSettingsStore.getState().settings;
+    expect(reset.markdownHangingIndent).toBe(true);
+    expect(reset.markdownCodeBlockHighlight).toBe(true);
+    expect(reset.markdownScrollSync).toBe("bidirectional");
+    expect(reset.markdownClickToJump).toBe(true);
+    expect(reset.markdownMaxWidth).toBe("readable");
+    expect(reset.markdownMathEnabled).toBe(true);
+    expect(reset.markdownBreaks).toBe(false);
+    expect(reset.markdownInteractiveCheckboxes).toBe(true);
+  });
 });

@@ -1,6 +1,7 @@
 export { GeneralTab } from "./GeneralTab";
 export { LayoutTab } from "./LayoutTab";
 export { EditorTab } from "./EditorTab";
+export { MarkdownTab } from "./MarkdownTab";
 export { MermaidTab } from "./MermaidTab";
 export { JsonTab } from "./JsonTab";
 export { CsvTab } from "./CsvTab";

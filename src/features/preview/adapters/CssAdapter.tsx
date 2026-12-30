@@ -1,257 +1,234 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import type { PreviewAdapterProps } from './types';
-import { useEditorStore } from '../../tabs/store';
-import { Code2, SlidersVertical, FileSymlink, Check, LayoutTemplate, ChevronDown } from 'lucide-react';
-import { DropdownMenu } from '../../../shared/components/DropdownMenu';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import type { PreviewAdapterProps } from "./types";
+import { Code2, ExternalLink, FilePlus2, Link2 } from "lucide-react";
+import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
+import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
+import { useGroupedSiblingTabs } from "../hooks/useGroupedSiblingTabs";
+import { usePreviewSessionStore } from "../store/previewSessionStore";
+import { CssPreviewActions } from "../components/CssPreviewActions";
+import {
+  DEFAULT_CSS_TEMPLATE_ID,
+  buildDetachedHtmlDocument,
+  getCssTemplateById,
+} from "../services/cssPreviewTemplates";
+import {
+  compileCssPreviewDoc,
+  findTargetHtmlInGroup,
+  type CssCanvasTheme,
+} from "../services/tabGroupAssetResolver";
 
-interface TemplatePreset {
-  id: string;
-  name: string;
-  html: string;
-}
+const DEFAULT_HTML_PANE_RATIO = 0.4;
+const PREVIEW_DEBOUNCE_MS = 150;
 
-const TEMPLATE_PRESETS: TemplatePreset[] = [
-  {
-    id: 'buttons',
-    name: 'Buttons & Badges',
-    html: `<div class="container">
-  <h2>Button Showcase</h2>
-  <div class="row">
-    <button class="btn btn-primary">Primary Button</button>
-    <button class="btn btn-secondary">Secondary</button>
-    <button class="btn btn-outline">Outline</button>
-  </div>
-  <div class="row">
-    <span class="badge badge-success">Active</span>
-    <span class="badge badge-warning">Pending</span>
-    <span class="badge badge-danger">Error</span>
-  </div>
-</div>`,
-  },
-  {
-    id: 'card',
-    name: 'Card & Media',
-    html: `<div class="card">
-  <div class="card-header">
-    <span class="tag">Featured</span>
-    <h3>Interactive CSS Component</h3>
-  </div>
-  <div class="card-body">
-    <p>Style this card directly by editing your CSS file on the left!</p>
-    <div class="meta">
-      <span>★ 4.9 Rating</span>
-      <span>• Updated Today</span>
-    </div>
-  </div>
-  <div class="card-footer">
-    <button class="btn">Explore More</button>
-  </div>
-</div>`,
-  },
-  {
-    id: 'typography',
-    name: 'Typography Article',
-    html: `<article class="article">
-  <h1>The Beauty of CSS Typography</h1>
-  <p class="lead">Design is not just what it looks like and feels like. Design is how it works.</p>
-  <p>Customize headings, font pairings, line heights, and blockquotes in realtime.</p>
-  <blockquote>"Simplicity is the soul of efficiency."</blockquote>
-  <a href="#" class="link">Read complete guide &rarr;</a>
-</article>`,
-  },
-  {
-    id: 'canvas',
-    name: 'Clean Canvas',
-    html: `<div class="canvas">
-  <div class="box">
-    <span>#box</span>
-  </div>
-</div>`,
-  },
-];
+export const CssAdapter: React.FC<PreviewAdapterProps> = ({
+  tab,
+  setHeaderActions,
+  setPrintHandler,
+}) => {
+  const session = usePreviewSessionStore((s) => s.sessions[tab.id]);
+  const updateSession = usePreviewSessionStore((s) => s.updateSession);
 
-export const CssAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderActions }) => {
-  const tabs = useEditorStore((s) => s.tabs);
-  const [selectedTemplateId, setSelectedTemplateId] = useState('buttons');
-  const [customHtml, setCustomHtml] = useState<string>(TEMPLATE_PRESETS[0].html);
-  const [showHtmlEditor, setShowHtmlEditor] = useState(true);
-  const [htmlPaneHeightRatio, setHtmlPaneHeightRatio] = useState(0.4); // 40% height for HTML editor
-  const [copiedImport, setCopiedImport] = useState(false);
+  const selectedTemplateId = session?.cssTemplateId ?? DEFAULT_CSS_TEMPLATE_ID;
+  const customHtml =
+    session?.cssCustomHtml ?? getCssTemplateById(selectedTemplateId).html;
+  const showHtmlEditor = session?.cssShowHtmlEditor ?? true;
+  const htmlPaneHeightRatio = session?.cssHtmlPaneRatio ?? DEFAULT_HTML_PANE_RATIO;
+  const canvasTheme: CssCanvasTheme = session?.cssCanvasTheme ?? "auto";
+  const preferredHtmlTabId = session?.cssTargetHtmlTabId;
 
-  // Available HTML tabs that can be imported
-  const htmlTabs = useMemo(() => {
-    return tabs.filter((t) => t.language === 'html' || t.name.endsWith('.html'));
-  }, [tabs]);
+  const siblingHtmlTabs = useGroupedSiblingTabs(tab.id, tab.groupId, "html");
+  const siblingCssTabs = useGroupedSiblingTabs(tab.id, tab.groupId, "css");
 
-  const handleSelectTemplate = (templateId: string) => {
-    setSelectedTemplateId(templateId);
-    const found = TEMPLATE_PRESETS.find((t) => t.id === templateId);
-    if (found) {
-      setCustomHtml(found.html);
+  const themeSetting = useSettingsStore((s) => s.settings.theme);
+  const systemPrefersDark = useSystemPrefersDark();
+  const resolvedAppTheme: "dark" | "light" =
+    themeSetting === "system"
+      ? systemPrefersDark
+        ? "dark"
+        : "light"
+      : themeSetting;
+
+  const targetHtmlResolution = useMemo(
+    () =>
+      findTargetHtmlInGroup(
+        { id: tab.id, name: tab.name },
+        siblingHtmlTabs,
+        preferredHtmlTabId,
+      ),
+    [tab.id, tab.name, siblingHtmlTabs, preferredHtmlTabId],
+  );
+
+  const activeHtmlContent = targetHtmlResolution
+    ? targetHtmlResolution.tab.content
+    : customHtml;
+
+  const nextCompiledDoc = useMemo(
+    () =>
+      compileCssPreviewDoc({
+        cssContent: tab.content || "",
+        cssTabName: tab.name,
+        htmlContent: activeHtmlContent,
+        siblingCssTabs,
+        canvasTheme,
+        resolvedAppTheme,
+      }),
+    [
+      tab.content,
+      tab.name,
+      activeHtmlContent,
+      siblingCssTabs,
+      canvasTheme,
+      resolvedAppTheme,
+    ],
+  );
+
+  // Debounce iframe srcDoc updates while typing; render immediately on mount.
+  const [debouncedDoc, setDebouncedDoc] = useState(nextCompiledDoc);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedDoc(nextCompiledDoc);
+    }, PREVIEW_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [nextCompiledDoc]);
+
+  const handleSelectTemplate = useCallback(
+    (templateId: string) => {
+      const preset = getCssTemplateById(templateId);
+      updateSession(tab.id, {
+        cssTemplateId: preset.id,
+        cssCustomHtml: preset.html,
+      });
+    },
+    [tab.id, updateSession],
+  );
+
+  const handleToggleHtmlEditor = useCallback(() => {
+    updateSession(tab.id, { cssShowHtmlEditor: !showHtmlEditor });
+  }, [tab.id, showHtmlEditor, updateSession]);
+
+  const handleSelectCanvasTheme = useCallback(
+    (theme: CssCanvasTheme) => {
+      updateSession(tab.id, { cssCanvasTheme: theme });
+    },
+    [tab.id, updateSession],
+  );
+
+  const handleSelectTargetHtml = useCallback(
+    (htmlTabId: string) => {
+      updateSession(tab.id, { cssTargetHtmlTabId: htmlTabId });
+    },
+    [tab.id, updateSession],
+  );
+
+  const handleOpenTargetHtml = useCallback((htmlTabId: string) => {
+    useEditorStore.getState().setActiveTab(htmlTabId);
+  }, []);
+
+  const handleDetachHtmlToGroup = useCallback(() => {
+    const store = useEditorStore.getState();
+    const htmlContent = buildDetachedHtmlDocument(customHtml, tab.name);
+    let groupId = tab.groupId;
+    if (!groupId) {
+      const groupName = tab.name.replace(/\.[^.]+$/, "") || "CSS Preview";
+      groupId = store.createTabGroup(groupName, "emerald", tab.id);
     }
-  };
-
-  const handleImportFromTab = useCallback((tabId: string) => {
-    const targetTab = tabs.find((t) => t.id === tabId);
-    if (targetTab) {
-      setCustomHtml(targetTab.content);
-      setSelectedTemplateId('custom');
-      setCopiedImport(true);
-      setTimeout(() => setCopiedImport(false), 2000);
-    }
-  }, [tabs]);
-
-  // Compile CSS + HTML into an isolated sandboxed document
-  const compiledDoc = useMemo(() => {
-    return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    /* Default Canvas Base */
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: #0f1219;
-      color: #e2e8f0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    /* Injected User CSS */
-    ${tab.content || ''}
-  </style>
-</head>
-<body>
-  ${customHtml}
-</body>
-</html>`;
-  }, [tab.content, customHtml]);
+    const newHtmlId = store.createTabInGroup(groupId, {
+      name: "target.html",
+      content: htmlContent,
+      language: "html",
+      activate: true,
+    });
+    updateSession(tab.id, { cssTargetHtmlTabId: newHtmlId });
+  }, [customHtml, tab.id, tab.name, tab.groupId, updateSession]);
 
   // Inject trailing actions into unified PreviewPanel header
   useEffect(() => {
-    const activeTemplateName =
-      selectedTemplateId === 'custom'
-        ? 'Imported HTML'
-        : TEMPLATE_PRESETS.find((t) => t.id === selectedTemplateId)?.name || 'Custom';
-
     setHeaderActions?.(
-      <div className="flex items-center gap-1.5 select-none">
-        <DropdownMenu
-          align="right"
-          trigger={
-            <button
-              type="button"
-              className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[0.6875rem] font-medium bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
-            >
-              <LayoutTemplate className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span className="truncate max-w-[130px]">{activeTemplateName}</span>
-              <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
-            </button>
-          }
-        >
-          {/* Toggle HTML Source Editor Pane */}
-          <DropdownMenu.Item
-            label="HTML Source Pane"
-            icon={<SlidersVertical className="w-3.5 h-3.5 text-[var(--accent)]" />}
-            checked={showHtmlEditor}
-            onSelect={() => setShowHtmlEditor((prev) => !prev)}
-          />
-
-          <DropdownMenu.Separator />
-
-          {/* Submenu: HTML Templates */}
-          <DropdownMenu.Sub
-            label="HTML Templates"
-            icon={<LayoutTemplate className="w-3.5 h-3.5" />}
-            alignGutter
-          >
-            {TEMPLATE_PRESETS.map((tmpl) => (
-              <DropdownMenu.Item
-                key={tmpl.id}
-                label={tmpl.name}
-                checked={selectedTemplateId === tmpl.id}
-                onSelect={() => handleSelectTemplate(tmpl.id)}
-              />
-            ))}
-            {selectedTemplateId === 'custom' && (
-              <DropdownMenu.Item
-                label="Imported HTML"
-                checked
-                disabled
-              />
-            )}
-          </DropdownMenu.Sub>
-
-          {/* Submenu: Import from open HTML tabs (if any) */}
-          {htmlTabs.length > 0 && (
-            <DropdownMenu.Sub
-              label="Import from Tab"
-              icon={
-                copiedImport ? (
-                  <Check className="w-3.5 h-3.5 text-[var(--accent)]" />
-                ) : (
-                  <FileSymlink className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-                )
-              }
-              alignGutter
-            >
-              {htmlTabs.map((ht) => (
-                <DropdownMenu.Item
-                  key={ht.id}
-                  label={ht.name}
-                  onSelect={() => handleImportFromTab(ht.id)}
-                />
-              ))}
-            </DropdownMenu.Sub>
-          )}
-        </DropdownMenu>
-      </div>
+      <CssPreviewActions
+        groupedTargetHtml={targetHtmlResolution?.tab ?? null}
+        siblingHtmlTabs={siblingHtmlTabs}
+        selectedTemplateId={selectedTemplateId}
+        showHtmlEditor={showHtmlEditor}
+        canvasTheme={canvasTheme}
+        onSelectTargetHtml={handleSelectTargetHtml}
+        onOpenTargetHtml={handleOpenTargetHtml}
+        onSelectTemplate={handleSelectTemplate}
+        onToggleHtmlEditor={handleToggleHtmlEditor}
+        onDetachHtmlToGroup={handleDetachHtmlToGroup}
+        onSelectCanvasTheme={handleSelectCanvasTheme}
+      />,
     );
-
     return () => setHeaderActions?.(null);
-  }, [setHeaderActions, selectedTemplateId, showHtmlEditor, htmlTabs, copiedImport, handleImportFromTab]);
+  }, [
+    setHeaderActions,
+    targetHtmlResolution,
+    siblingHtmlTabs,
+    selectedTemplateId,
+    showHtmlEditor,
+    canvasTheme,
+    handleSelectTargetHtml,
+    handleOpenTargetHtml,
+    handleSelectTemplate,
+    handleToggleHtmlEditor,
+    handleDetachHtmlToGroup,
+    handleSelectCanvasTheme,
+  ]);
 
-  // State and ref for divider drag
+  // Register iframe print handler so printing captures the rendered output only.
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    setPrintHandler?.(() => {
+      iframeRef.current?.contentWindow?.print();
+    });
+    return () => setPrintHandler?.(null);
+  }, [setPrintHandler]);
+
+  // Interactive divider drag with guaranteed unmount cleanup.
   const [isDragging, setIsDragging] = useState(false);
   const isDraggingRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (isDraggingRef.current) {
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+      }
+    };
+  }, []);
 
   const handleDividerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     isDraggingRef.current = true;
     setIsDragging(true);
-    document.body.style.cursor = 'row-resize';
-    document.body.style.userSelect = 'none';
+    document.body.style.cursor = "row-resize";
+    document.body.style.userSelect = "none";
   };
 
   const handleDividerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const newRatio = (e.clientY - rect.top) / rect.height;
-    const clamped = Math.max(0.15, Math.min(0.8, newRatio));
-    setHtmlPaneHeightRatio(clamped);
+    if (rect.height <= 0) return;
+    const clamped = Math.max(0.15, Math.min(0.8, (e.clientY - rect.top) / rect.height));
+    updateSession(tab.id, { cssHtmlPaneRatio: clamped });
   };
 
   const handleDividerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingRef.current) {
-      isDraggingRef.current = false;
-      setIsDragging(false);
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // Pointer capture might already be released
-      }
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
+    if (!isDraggingRef.current) return;
+    isDraggingRef.current = false;
+    setIsDragging(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture may already be released
     }
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
   };
+
+  const isGrouped = Boolean(targetHtmlResolution);
 
   return (
     <div
@@ -259,25 +236,66 @@ export const CssAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAction
       id="css-adapter-container"
       className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-preview)] relative"
     >
-      {/* Upper Pane: HTML Template Source Editor (Collapsible via Divider) */}
-      {showHtmlEditor && (
+      {/* Linked Group Banner (replaces inline textarea when an HTML tab shares the group) */}
+      {isGrouped && targetHtmlResolution && (
+        <div className="h-7 px-3 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--text-muted)] shrink-0 select-none">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Link2 className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+            <span className="truncate">
+              Linked with{" "}
+              <strong className="text-[var(--text-main)] font-mono font-semibold">
+                {targetHtmlResolution.tab.name}
+              </strong>
+            </span>
+            <span className="text-[0.625rem] px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-subtle)] shrink-0">
+              {targetHtmlResolution.linkedViaTag
+                ? "via <link>"
+                : "auto-injected"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenTargetHtml(targetHtmlResolution.tab.id)}
+            className="flex items-center gap-1 text-[0.625rem] font-medium text-[var(--accent-blue)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer shrink-0"
+            title={`Open ${targetHtmlResolution.tab.name}`}
+          >
+            <ExternalLink className="w-3 h-3" />
+            <span>Open</span>
+          </button>
+        </div>
+      )}
+
+      {/* Standalone Template HTML Source Editor */}
+      {!isGrouped && showHtmlEditor && (
         <div
           style={{ height: `${htmlPaneHeightRatio * 100}%` }}
           className="w-full flex flex-col bg-[var(--bg-surface)] border-b border-[var(--border-color)] overflow-hidden shrink-0"
         >
-          <div className="h-7 px-3 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] select-none">
-            <div className="flex items-center gap-1.5 font-mono">
-              <Code2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-              <span className="text-[var(--text-main)] font-semibold">Target HTML Template</span>
+          <div className="h-7 px-3 bg-[var(--bg-toolbar)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--text-muted)] select-none">
+            <div className="flex items-center gap-1.5 font-mono min-w-0">
+              <Code2 className="w-3.5 h-3.5 text-[var(--accent-blue)] shrink-0" />
+              <span className="text-[var(--text-main)] font-semibold truncate">
+                Target HTML Template
+              </span>
             </div>
-            <span className="text-[0.625rem] text-[var(--text-subtle)]">Edit HTML to see CSS applied</span>
+            <button
+              type="button"
+              onClick={handleDetachHtmlToGroup}
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-medium text-[var(--text-main)] bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer shrink-0"
+              title="Move template into a target.html tab grouped with this CSS file"
+            >
+              <FilePlus2 className="w-3 h-3 text-[var(--accent-blue)]" />
+              <span>Detach to Group</span>
+            </button>
           </div>
           <textarea
             value={customHtml}
-            onChange={(e) => {
-              setCustomHtml(e.target.value);
-              setSelectedTemplateId('custom');
-            }}
+            onChange={(e) =>
+              updateSession(tab.id, {
+                cssCustomHtml: e.target.value,
+                cssTemplateId: "custom",
+              })
+            }
             placeholder="Enter custom HTML code to preview with your CSS..."
             className="flex-1 w-full p-3 font-mono text-xs bg-transparent text-[var(--text-main)] resize-none outline-none leading-relaxed select-text"
             spellCheck={false}
@@ -286,40 +304,44 @@ export const CssAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderAction
       )}
 
       {/* Interactive Drag Divider */}
-      {showHtmlEditor && (
+      {!isGrouped && showHtmlEditor && (
         <div
           onPointerDown={handleDividerPointerDown}
           onPointerMove={handleDividerPointerMove}
           onPointerUp={handleDividerPointerUp}
           onPointerCancel={handleDividerPointerUp}
-          onDoubleClick={() => setHtmlPaneHeightRatio(0.4)}
+          onDoubleClick={() =>
+            updateSession(tab.id, { cssHtmlPaneRatio: DEFAULT_HTML_PANE_RATIO })
+          }
           className={`h-2.5 w-full shrink-0 relative flex items-center justify-center cursor-row-resize select-none touch-none transition-colors border-y border-[var(--border-subtle)] z-20 group ${
             isDragging
-              ? 'bg-[var(--accent)]/30'
-              : 'bg-[var(--border-subtle)] hover:bg-[var(--accent-blue)]/50 active:bg-[var(--accent)]/50'
+              ? "bg-[var(--accent)]/30"
+              : "bg-[var(--border-subtle)] hover:bg-[var(--accent-blue)]/50 active:bg-[var(--accent)]/50"
           }`}
           title="Drag to resize HTML pane (Double click to reset)"
         >
           <div
             className={`w-10 h-1 rounded-full transition-colors ${
               isDragging
-                ? 'bg-[var(--accent)]'
-                : 'bg-[var(--text-subtle)] group-hover:bg-white group-active:bg-white'
+                ? "bg-[var(--accent)]"
+                : "bg-[var(--text-subtle)] group-hover:bg-white group-active:bg-white"
             }`}
           />
         </div>
       )}
 
-      {/* Lower Pane: Live Styled Sandboxed Output */}
-      <div className="flex-1 w-full h-full relative overflow-hidden bg-[#0f1219]">
-        {/* Transparent overlay when dragging to prevent iframe from intercepting mouse events */}
-        {isDragging && <div className="absolute inset-0 z-30 cursor-row-resize" />}
+      {/* Live Styled Sandboxed Output */}
+      <div className="flex-1 w-full h-full relative overflow-hidden bg-[var(--bg-preview)]">
+        {isDragging && (
+          <div className="absolute inset-0 z-30 cursor-row-resize" />
+        )}
         <iframe
-          srcDoc={compiledDoc}
+          ref={iframeRef}
+          srcDoc={debouncedDoc}
           title="CSS Preview Sandbox"
           sandbox="allow-scripts"
           className="w-full h-full border-none"
-          style={{ pointerEvents: isDragging ? 'none' : 'auto' }}
+          style={{ pointerEvents: isDragging ? "none" : "auto" }}
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CssCanvasTheme } from "../services/tabGroupAssetResolver";
 
 /**
  * Per-tab snapshot of the preview panel's interactive state.
@@ -12,6 +13,13 @@ export interface TabPreviewSession {
   pageSize?: number;
   sortState: { column: string | null; direction: "asc" | "desc" | null };
   showRowNumbers?: boolean;
+  /** CSS preview session preferences (reset on reload, cleared on tab close). */
+  cssTemplateId?: string;
+  cssCustomHtml?: string;
+  cssShowHtmlEditor?: boolean;
+  cssHtmlPaneRatio?: number;
+  cssCanvasTheme?: CssCanvasTheme;
+  cssTargetHtmlTabId?: string;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {

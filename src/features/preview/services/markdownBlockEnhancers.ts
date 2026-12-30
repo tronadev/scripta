@@ -36,8 +36,8 @@ export interface MarkdownEnhancerContext {
   mermaidTheme: MermaidTheme;
   mermaidLook?: MermaidLook;
   mermaidFlowchartCurve?: MermaidFlowchartCurve;
-  mermaidExportScale?: VectorExportScale;
-  mermaidExportBackground?: VectorExportBackground;
+  vectorExportScale?: VectorExportScale;
+  onChangeExportScale?: (scale: VectorExportScale) => void;
   effectiveAppTheme: ThemeMode;
   exportRoots: Map<HTMLElement, Root>;
   onExpandDiagram: (diagram: ExpandedDiagram) => void;
@@ -103,6 +103,7 @@ function renderVectorToolbar(
     kind: "mermaid" | "svg";
     isDarkSurface?: boolean;
     exportScale?: VectorExportScale;
+    onChangeExportScale?: (scale: VectorExportScale) => void;
     exportBackground?: VectorExportBackground;
     showDataUriCopy?: boolean;
   },
@@ -137,6 +138,7 @@ function renderVectorToolbar(
         baseFileName,
         isDarkSurface: options.isDarkSurface,
         exportScale: options.exportScale,
+        onChangeExportScale: options.onChangeExportScale,
         exportBackground: options.exportBackground,
         showDataUriCopy: options.showDataUriCopy,
       }),
@@ -154,6 +156,7 @@ function mountVectorWrapper(
     mermaidCode?: string;
     isDarkSurface?: boolean;
     exportScale?: VectorExportScale;
+    onChangeExportScale?: (scale: VectorExportScale) => void;
     exportBackground?: VectorExportBackground;
     showDataUriCopy?: boolean;
   },
@@ -258,6 +261,8 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
     const baseFileName = tabName ? `${tabName}-svg-${idx + 1}` : `svg-${idx + 1}`;
     mountVectorWrapper(ctx, cleanSvg, baseFileName, codeEl.parentElement, {
       kind: "svg",
+      exportScale: ctx.vectorExportScale,
+      onChangeExportScale: ctx.onChangeExportScale,
       exportBackground: "transparent",
       showDataUriCopy: true,
     });
@@ -278,6 +283,8 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
       : `inline-svg-${idx + 1}`;
     mountVectorWrapper(ctx, serialized, baseFileName, svgEl, {
       kind: "svg",
+      exportScale: ctx.vectorExportScale,
+      onChangeExportScale: ctx.onChangeExportScale,
       exportBackground: "transparent",
       showDataUriCopy: true,
     });
@@ -374,8 +381,9 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
           renderVectorToolbar(root, svg, diagramBaseName, onExpandDiagram, {
             kind: "mermaid",
             isDarkSurface,
-            exportScale: ctx.mermaidExportScale,
-            exportBackground: ctx.mermaidExportBackground,
+            exportScale: ctx.vectorExportScale,
+            onChangeExportScale: ctx.onChangeExportScale,
+            exportBackground: "auto",
           });
         }
       } else {
@@ -383,8 +391,9 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
           kind: "mermaid",
           mermaidCode: code,
           isDarkSurface,
-          exportScale: ctx.mermaidExportScale,
-          exportBackground: ctx.mermaidExportBackground,
+          exportScale: ctx.vectorExportScale,
+          onChangeExportScale: ctx.onChangeExportScale,
+          exportBackground: "auto",
         });
       }
     } catch (err: unknown) {

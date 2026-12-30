@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { PreviewAdapterProps } from "./types";
-import type { VectorExportScale } from "../../../core/types/file.types";
-import { Code } from "lucide-react";
+import { Code, Maximize2 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useOptionalEditorView } from "../../editor/context/useEditorView";
 import { formatBytes } from "../../../core/constants/previewLimits";
 import { useVectorPanZoom } from "../hooks/useVectorPanZoom";
+import { useVectorExportSettings } from "../hooks/useVectorExportSettings";
 import { usePreviewSessionStore } from "../store/previewSessionStore";
 import { printCleanSvg } from "../services/vectorExportService";
 import {
@@ -22,7 +22,10 @@ import { SvgPreviewActions } from "../components/SvgPreviewActions";
 import { VectorExportMenu } from "../components/VectorExportMenu";
 import { VectorLightboxModal } from "../components/VectorLightboxModal";
 import { VectorCanvas } from "../components/VectorCanvas";
-import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
+import {
+  canvasBgToExportBackground,
+  type VectorCanvasBackground,
+} from "../components/vectorCanvasOptions";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
 
@@ -40,6 +43,7 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const tabSize = useSettingsStore((s) => s.settings.tabSize) ?? 2;
   const editorViewCtx = useOptionalEditorView();
+  const { exportScale, setExportScale } = useVectorExportSettings();
 
   const initialSession = usePreviewSessionStore.getState().getSession(tab.id);
   const updateSession = usePreviewSessionStore((s) => s.updateSession);
@@ -47,15 +51,13 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
   const [canvasBg, setCanvasBg] = useState<VectorCanvasBackground>(
     initialSession.vectorCanvasBg ?? "dots",
   );
-  const [exportScale, setExportScale] = useState<VectorExportScale>(
-    initialSession.svgExportScale ?? 2,
-  );
   const [showViewBoxBounds, setShowViewBoxBounds] = useState<boolean>(
     initialSession.svgShowViewBox ?? false,
   );
   const [showWireframe, setShowWireframe] = useState<boolean>(
     initialSession.svgShowWireframe ?? false,
   );
+  const exportBackground = canvasBgToExportBackground(canvasBg);
 
   const rawContent = tab.content || "";
   const isEmpty = rawContent.trim().length === 0;
@@ -103,14 +105,6 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
     (nextBg: VectorCanvasBackground) => {
       setCanvasBg(nextBg);
       updateSession(tab.id, { vectorCanvasBg: nextBg });
-    },
-    [tab.id, updateSession],
-  );
-
-  const handleChangeExportScale = useCallback(
-    (nextScale: VectorExportScale) => {
-      setExportScale(nextScale);
-      updateSession(tab.id, { svgExportScale: nextScale });
     },
     [tab.id, updateSession],
   );
@@ -206,20 +200,15 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
 
     setHeaderActions?.(
       <div className="flex items-center gap-1.5 select-none">
-        <SvgPreviewActions
-          canvasBg={canvasBg}
-          exportScale={exportScale}
-          showViewBoxBounds={showViewBoxBounds}
-          showWireframe={showWireframe}
-          canTransformMarkup={canTransformMarkup}
-          onChangeCanvasBg={handleChangeCanvasBg}
-          onChangeExportScale={handleChangeExportScale}
-          onToggleViewBoxBounds={handleToggleViewBoxBounds}
-          onToggleWireframe={handleToggleWireframe}
-          onFormat={handleFormat}
-          onMinify={handleMinify}
-          onOpenFullscreen={() => setIsFullscreen(true)}
-        />
+        <button
+          type="button"
+          onClick={() => setIsFullscreen(true)}
+          title="Open fullscreen"
+          aria-label="Open SVG fullscreen"
+          className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
 
         <div className="h-3.5 w-px bg-[var(--border-subtle)]" />
 
@@ -236,8 +225,21 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
           svgContent={svgContent}
           baseFileName={tab.name || "image"}
           exportScale={exportScale}
-          exportBackground="transparent"
+          onChangeExportScale={setExportScale}
+          exportBackground={exportBackground}
           showDataUriCopy
+        />
+
+        <SvgPreviewActions
+          canvasBg={canvasBg}
+          showViewBoxBounds={showViewBoxBounds}
+          showWireframe={showWireframe}
+          canTransformMarkup={canTransformMarkup}
+          onChangeCanvasBg={handleChangeCanvasBg}
+          onToggleViewBoxBounds={handleToggleViewBoxBounds}
+          onToggleWireframe={handleToggleWireframe}
+          onFormat={handleFormat}
+          onMinify={handleMinify}
         />
       </div>,
     );
@@ -249,11 +251,12 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
     hasValidSvg,
     canvasBg,
     exportScale,
+    setExportScale,
+    exportBackground,
     showViewBoxBounds,
     showWireframe,
     canTransformMarkup,
     handleChangeCanvasBg,
-    handleChangeExportScale,
     handleToggleViewBoxBounds,
     handleToggleWireframe,
     handleFormat,
@@ -379,7 +382,7 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
           baseFileName={tab.name || "image"}
           ariaLabel="SVG fullscreen preview"
           exportScale={exportScale}
-          exportBackground="transparent"
+          onChangeExportScale={setExportScale}
           showDataUriCopy
           initialCanvasBg={canvasBg}
           onClose={() => setIsFullscreen(false)}

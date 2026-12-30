@@ -1,5 +1,5 @@
 import React from "react";
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, Scan } from "lucide-react";
 
 interface PreviewZoomControlsProps {
   zoom: number;
@@ -55,8 +55,9 @@ export const PreviewZoomControls: React.FC<PreviewZoomControlsProps> = ({
           onClick={onFit}
           className="p-1 text-[var(--text-muted)] hover:text-[var(--text-highlight)] transition-colors rounded hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
           title="Fit to view"
+          aria-label="Fit to view"
         >
-          <Maximize2 className="w-3.5 h-3.5" />
+          <Scan className="w-3.5 h-3.5" />
         </button>
       )}
       <button

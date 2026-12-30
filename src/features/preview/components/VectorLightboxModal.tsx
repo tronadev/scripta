@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Palette, X } from "lucide-react";
-import type {
-  VectorExportBackground,
-  VectorExportScale,
-} from "../../../core/types/file.types";
+import type { VectorExportScale } from "../../../core/types/file.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useVectorPanZoom } from "../hooks/useVectorPanZoom";
 import { CanvasBackgroundMenuItems } from "./CanvasBackgroundMenu";
 import { PreviewZoomControls } from "./PreviewZoomControls";
 import { VectorExportMenu } from "./VectorExportMenu";
 import { VectorCanvas } from "./VectorCanvas";
-import type { VectorCanvasBackground } from "./vectorCanvasOptions";
+import {
+  canvasBgToExportBackground,
+  type VectorCanvasBackground,
+} from "./vectorCanvasOptions";
 
 interface VectorLightboxModalProps {
   svgContent: string;
@@ -19,7 +19,7 @@ interface VectorLightboxModalProps {
   ariaLabel?: string;
   isDarkSurface?: boolean;
   exportScale?: VectorExportScale;
-  exportBackground?: VectorExportBackground;
+  onChangeExportScale?: (scale: VectorExportScale) => void;
   showDataUriCopy?: boolean;
   initialCanvasBg?: VectorCanvasBackground;
 }
@@ -31,12 +31,13 @@ export const VectorLightboxModal: React.FC<VectorLightboxModalProps> = ({
   ariaLabel = "Vector diagram fullscreen preview",
   isDarkSurface = false,
   exportScale = 2,
-  exportBackground = "auto",
+  onChangeExportScale,
   showDataUriCopy = false,
   initialCanvasBg = "dots",
 }) => {
   const [canvasBg, setCanvasBg] =
     useState<VectorCanvasBackground>(initialCanvasBg);
+  const exportBackground = canvasBgToExportBackground(canvasBg);
 
   const {
     zoom,
@@ -112,6 +113,7 @@ export const VectorLightboxModal: React.FC<VectorLightboxModalProps> = ({
             baseFileName={baseFileName}
             isDarkSurface={isDarkSurface}
             exportScale={exportScale}
+            onChangeExportScale={onChangeExportScale}
             exportBackground={exportBackground}
             showDataUriCopy={showDataUriCopy}
           />

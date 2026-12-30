@@ -5,7 +5,7 @@ import type {
   MermaidLook,
   MermaidTheme,
 } from "../../../core/types/file.types";
-import { Workflow } from "lucide-react";
+import { Maximize2, Workflow } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useOptionalEditorView } from "../../editor/context/useEditorView";
@@ -17,6 +17,7 @@ import {
 } from "../services/mermaidRenderService";
 import { printCleanSvg } from "../services/vectorExportService";
 import { useMermaidRenderSettings } from "../hooks/useMermaidRenderSettings";
+import { useVectorExportSettings } from "../hooks/useVectorExportSettings";
 import { useVectorPanZoom } from "../hooks/useVectorPanZoom";
 import { usePreviewSessionStore } from "../store/previewSessionStore";
 import { MermaidPreviewActions } from "../components/MermaidPreviewActions";
@@ -24,7 +25,10 @@ import { MermaidErrorBanner } from "../components/MermaidErrorBanner";
 import { VectorExportMenu } from "../components/VectorExportMenu";
 import { VectorLightboxModal } from "../components/VectorLightboxModal";
 import { VectorCanvas } from "../components/VectorCanvas";
-import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
+import {
+  canvasBgToExportBackground,
+  type VectorCanvasBackground,
+} from "../components/vectorCanvasOptions";
 import { PreviewZoomControls } from "../components/PreviewZoomControls";
 import { EmptyState } from "../../../shared/components/EmptyState";
 
@@ -51,10 +55,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
   const lastRenderedContentRef = useRef<string | null>(null);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
-  const mermaidExportScale =
-    useSettingsStore((s) => s.settings.mermaidExportScale) ?? 2;
-  const mermaidExportBackground =
-    useSettingsStore((s) => s.settings.mermaidExportBackground) ?? "auto";
+  const { exportScale, setExportScale } = useVectorExportSettings();
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const editorViewCtx = useOptionalEditorView();
 
@@ -63,6 +64,7 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
   const [canvasBg, setCanvasBg] = useState<VectorCanvasBackground>(
     initialSession.vectorCanvasBg ?? "dots",
   );
+  const exportBackground = canvasBgToExportBackground(canvasBg);
 
   const rawContent = tab.content || "";
   const isEmpty = !rawContent.trim();
@@ -170,23 +172,15 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
     setHeaderActions?.(
       <div className="flex items-center gap-1.5 select-none">
-        <MermaidPreviewActions
-          mermaidTheme={mermaidTheme}
-          mermaidLook={mermaidLook}
-          mermaidFlowchartCurve={mermaidFlowchartCurve}
-          canvasBg={canvasBg}
-          onChangeTheme={(theme: MermaidTheme) =>
-            updateSettings({ mermaidTheme: theme })
-          }
-          onChangeLook={(look: MermaidLook) =>
-            updateSettings({ mermaidLook: look })
-          }
-          onChangeCurve={(curve: MermaidFlowchartCurve) =>
-            updateSettings({ mermaidFlowchartCurve: curve })
-          }
-          onChangeCanvasBg={handleChangeCanvasBg}
-          onOpenFullscreen={() => setIsFullscreen(true)}
-        />
+        <button
+          type="button"
+          onClick={() => setIsFullscreen(true)}
+          title="Open fullscreen"
+          aria-label="Open diagram fullscreen"
+          className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors cursor-pointer"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
 
         <div className="h-3.5 w-px bg-[var(--border-subtle)]" />
 
@@ -203,8 +197,26 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
           svgContent={svgContent}
           baseFileName={tab.name || "diagram"}
           isDarkSurface={isDarkSurface}
-          exportScale={mermaidExportScale}
-          exportBackground={mermaidExportBackground}
+          exportScale={exportScale}
+          onChangeExportScale={setExportScale}
+          exportBackground={exportBackground}
+        />
+
+        <MermaidPreviewActions
+          mermaidTheme={mermaidTheme}
+          mermaidLook={mermaidLook}
+          mermaidFlowchartCurve={mermaidFlowchartCurve}
+          canvasBg={canvasBg}
+          onChangeTheme={(theme: MermaidTheme) =>
+            updateSettings({ mermaidTheme: theme })
+          }
+          onChangeLook={(look: MermaidLook) =>
+            updateSettings({ mermaidLook: look })
+          }
+          onChangeCurve={(curve: MermaidFlowchartCurve) =>
+            updateSettings({ mermaidFlowchartCurve: curve })
+          }
+          onChangeCanvasBg={handleChangeCanvasBg}
         />
       </div>,
     );
@@ -219,8 +231,9 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidFlowchartCurve,
     canvasBg,
     isDarkSurface,
-    mermaidExportScale,
-    mermaidExportBackground,
+    exportScale,
+    setExportScale,
+    exportBackground,
     updateSettings,
     handleChangeCanvasBg,
     zoom,
@@ -305,8 +318,8 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
           baseFileName={tab.name || "diagram"}
           ariaLabel="Mermaid diagram fullscreen preview"
           isDarkSurface={isDarkSurface}
-          exportScale={mermaidExportScale}
-          exportBackground={mermaidExportBackground}
+          exportScale={exportScale}
+          onChangeExportScale={setExportScale}
           initialCanvasBg={canvasBg}
           onClose={() => setIsFullscreen(false)}
         />

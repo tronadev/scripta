@@ -12,6 +12,7 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 
 import { SvgAdapter } from "../SvgAdapter";
 import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../../settings/store/settingsStore";
 import { usePreviewSessionStore } from "../../store/previewSessionStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
@@ -148,5 +149,34 @@ describe("SvgAdapter", () => {
     const minified = useEditorStore.getState().tabs[0].content;
     expect(minified).not.toContain("\n");
     expect(minified).toContain("<text");
+  });
+
+  it("places SVG Options icon after Export and updates global vectorExportScale from Export menu", async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    useSettingsStore.setState((s) => ({
+      settings: { ...s.settings, vectorExportScale: 2 },
+    }));
+
+    render(<SvgHarness tab={makeSvgTab(VALID_SVG)} />);
+    const optionsBtn = await screen.findByRole("button", {
+      name: "SVG Options",
+    });
+    const exportBtn = screen.getAllByRole("button", { name: "Export" })[0];
+
+    // Export button appears before Options icon button in DOM order
+    expect(
+      exportBtn.compareDocumentPosition(optionsBtn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await user.click(exportBtn);
+    expect(screen.getByText(/Raster bg:/i)).toHaveTextContent("Transparent");
+    await user.click(
+      screen.getByRole("menuitem", { name: /Export Scale \(2x\)/i }),
+    );
+    const scale3x = await screen.findByRole("menuitem", { name: /3x/i });
+    await user.click(scale3x);
+    expect(useSettingsStore.getState().settings.vectorExportScale).toBe(3);
   });
 });

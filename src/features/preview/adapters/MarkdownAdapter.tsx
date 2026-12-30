@@ -5,6 +5,7 @@ import type { Root } from "react-dom/client";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
 import { useMermaidRenderSettings } from "../hooks/useMermaidRenderSettings";
+import { useVectorExportSettings } from "../hooks/useVectorExportSettings";
 import { useMarkdownScrollSync } from "../hooks/useMarkdownScrollSync";
 import { VectorLightboxModal } from "../components/VectorLightboxModal";
 import { MarkdownPreviewActions } from "../components/MarkdownPreviewActions";
@@ -41,10 +42,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidFlowchartCurve,
     effectiveAppTheme,
   } = useMermaidRenderSettings();
-  const mermaidExportScale =
-    useSettingsStore((s) => s.settings.mermaidExportScale) ?? 2;
-  const mermaidExportBackground =
-    useSettingsStore((s) => s.settings.mermaidExportBackground) ?? "auto";
+  const { exportScale, setExportScale } = useVectorExportSettings();
   const syncMode =
     useSettingsStore((s) => s.settings.markdownScrollSync) ?? "bidirectional";
   const clickToJump =
@@ -129,8 +127,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
       mermaidTheme,
       mermaidLook,
       mermaidFlowchartCurve,
-      mermaidExportScale,
-      mermaidExportBackground,
+      vectorExportScale: exportScale,
+      onChangeExportScale: setExportScale,
       effectiveAppTheme,
       exportRoots: exportRootsRef.current,
       onExpandDiagram: setExpandedDiagram,
@@ -146,8 +144,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidTheme,
     mermaidLook,
     mermaidFlowchartCurve,
-    mermaidExportScale,
-    mermaidExportBackground,
+    exportScale,
+    setExportScale,
     effectiveAppTheme,
     tab.name,
     handleJumpToLine,
@@ -302,8 +300,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
               : "Mermaid diagram fullscreen preview"
           }
           isDarkSurface={expandedDiagram.isDarkSurface}
-          exportScale={expandedDiagram.exportScale}
-          exportBackground={expandedDiagram.exportBackground}
+          exportScale={expandedDiagram.exportScale ?? exportScale}
+          onChangeExportScale={setExportScale}
           showDataUriCopy={expandedDiagram.showDataUriCopy}
           onClose={() => setExpandedDiagram(null)}
         />

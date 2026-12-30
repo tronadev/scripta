@@ -20,6 +20,18 @@ export const EditorViewProvider: React.FC<{ children: ReactNode }> = ({
   const viewRef = useRef<EditorView | null>(null);
   const panesRef = useRef<Map<EditorPaneId, RegisteredPane>>(new Map());
   const activePaneIdRef = useRef<EditorPaneId>(DEFAULT_EDITOR_PANE_ID);
+  const paneListenersRef = useRef<Set<() => void>>(new Set());
+
+  const notifyPaneListeners = useCallback(() => {
+    paneListenersRef.current.forEach((listener) => listener());
+  }, []);
+
+  const subscribePaneChange = useCallback((listener: () => void) => {
+    paneListenersRef.current.add(listener);
+    return () => {
+      paneListenersRef.current.delete(listener);
+    };
+  }, []);
 
   const syncActiveViewRef = useCallback(() => {
     const active = panesRef.current.get(activePaneIdRef.current);
@@ -43,24 +55,30 @@ export const EditorViewProvider: React.FC<{ children: ReactNode }> = ({
         activePaneIdRef.current = paneId;
         viewRef.current = view;
       }
+      notifyPaneListeners();
     },
-    [],
+    [notifyPaneListeners],
   );
 
   const unregisterPane = useCallback(
     (paneId: EditorPaneId) => {
       panesRef.current.delete(paneId);
       syncActiveViewRef();
+      notifyPaneListeners();
     },
-    [syncActiveViewRef],
+    [syncActiveViewRef, notifyPaneListeners],
   );
 
-  const setActivePane = useCallback((paneId: EditorPaneId) => {
-    const pane = panesRef.current.get(paneId);
-    if (!pane) return;
-    activePaneIdRef.current = paneId;
-    viewRef.current = pane.view;
-  }, []);
+  const setActivePane = useCallback(
+    (paneId: EditorPaneId) => {
+      const pane = panesRef.current.get(paneId);
+      if (!pane) return;
+      activePaneIdRef.current = paneId;
+      viewRef.current = pane.view;
+      notifyPaneListeners();
+    },
+    [notifyPaneListeners],
+  );
 
   const getActivePaneId = useCallback(() => activePaneIdRef.current, []);
 
@@ -105,6 +123,7 @@ export const EditorViewProvider: React.FC<{ children: ReactNode }> = ({
       getPaneBridge,
       getActiveBridge,
       getPaneIds,
+      subscribePaneChange,
     }),
     [
       setView,
@@ -115,6 +134,7 @@ export const EditorViewProvider: React.FC<{ children: ReactNode }> = ({
       getPaneBridge,
       getActiveBridge,
       getPaneIds,
+      subscribePaneChange,
     ],
   );
 

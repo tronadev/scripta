@@ -39,6 +39,7 @@ function renderModal() {
     getPaneBridge: () => null,
     getActiveBridge: () => null,
     getPaneIds: () => ["primary"],
+    subscribePaneChange: () => () => {},
   };
 
   return render(

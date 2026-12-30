@@ -30,5 +30,13 @@ export interface IEditorBridge {
   goToOffset(offset: number): void;
   getCursorSnapshot(): EditorCursorSnapshot;
   runCommand(fn: (view: EditorView) => boolean | void): void;
+  /** Returns fractional 1-based line number at the top of the editor viewport. */
+  getTopVisibleLine(): number;
+  /** Smoothly scrolls the editor viewport so the given 1-based line aligns near top, without stealing focus. */
+  scrollToLine(lineNum: number): void;
+  /** Subscribes to rAF-throttled scroll events, reporting fractional 1-based top visible line. */
+  onScroll(listener: (topLine: number) => void): () => void;
+  /** Replaces a single 1-based line in place (preserves undo history & cursor on other lines). */
+  replaceLine(lineNum: number, nextText: string): boolean;
   getRawView(): EditorView | null;
 }

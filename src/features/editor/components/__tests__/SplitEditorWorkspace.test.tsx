@@ -51,6 +51,7 @@ function renderWithEditorContext(
     getPaneBridge: () => null,
     getActiveBridge: () => null,
     getPaneIds: () => ["primary", "secondary"],
+    subscribePaneChange: () => () => {},
   };
 
   return {

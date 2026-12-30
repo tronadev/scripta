@@ -21,6 +21,8 @@ export interface EditorViewContextType {
   getPaneBridge: (paneId?: EditorPaneId) => IEditorBridge | null;
   getActiveBridge: () => IEditorBridge | null;
   getPaneIds: () => EditorPaneId[];
+  /** Subscribes to pane registration/unregistration/active changes without triggering context re-renders. */
+  subscribePaneChange: (listener: () => void) => () => void;
 }
 
 export const EditorViewContext = createContext<EditorViewContextType | null>(

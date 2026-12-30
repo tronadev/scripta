@@ -89,6 +89,76 @@ export function createCodeMirrorBridge(
       view.focus();
     },
 
+    getTopVisibleLine() {
+      const scrollDOM = view.scrollDOM;
+      const scrollTop = Math.max(0, scrollDOM.scrollTop);
+      const doc = view.state.doc;
+      if (doc.lines <= 1) return 1;
+      const block = view.lineBlockAtHeight(scrollTop);
+      const line = doc.lineAt(block.from);
+      const height = block.height > 0 ? block.height : 1;
+      const fraction = Math.max(0, Math.min(1, (scrollTop - block.top) / height));
+      return line.number + fraction;
+    },
+
+    scrollToLine(lineNum) {
+      const doc = view.state.doc;
+      const maxLine = doc.lines;
+      const clamped = Math.max(1, Math.min(lineNum, maxLine));
+      const wholeLine = Math.floor(clamped);
+      const fraction = clamped - wholeLine;
+      const line = doc.line(wholeLine);
+      const block = view.lineBlockAt(line.from);
+      const targetTop = block.top + fraction * (block.height > 0 ? block.height : 0);
+      view.scrollDOM.scrollTop = Math.max(0, targetTop);
+    },
+
+    onScroll(listener) {
+      const scrollDOM = view.scrollDOM;
+      let rafId: number | null = null;
+      const handleScroll = () => {
+        if (rafId !== null) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          const scrollTop = Math.max(0, scrollDOM.scrollTop);
+          const doc = view.state.doc;
+          if (doc.lines <= 1) {
+            listener(1);
+            return;
+          }
+          const block = view.lineBlockAtHeight(scrollTop);
+          const line = doc.lineAt(block.from);
+          const height = block.height > 0 ? block.height : 1;
+          const fraction = Math.max(
+            0,
+            Math.min(1, (scrollTop - block.top) / height),
+          );
+          listener(line.number + fraction);
+        });
+      };
+      scrollDOM.addEventListener("scroll", handleScroll, { passive: true });
+      return () => {
+        scrollDOM.removeEventListener("scroll", handleScroll);
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      };
+    },
+
+    replaceLine(lineNum, nextText) {
+      const doc = view.state.doc;
+      if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > doc.lines) {
+        return false;
+      }
+      const line = doc.line(lineNum);
+      if (line.text === nextText) return false;
+      view.dispatch({
+        changes: { from: line.from, to: line.to, insert: nextText },
+      });
+      return true;
+    },
+
     getRawView() {
       return view;
     },

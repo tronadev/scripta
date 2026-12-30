@@ -87,4 +87,43 @@ describe("createCodeMirrorBridge", () => {
     undo(view);
     expect(bridge.getContent()).toBe("original content");
   });
+
+  it("replaces a single 1-based line in place and supports scroll hooks", () => {
+    const view = mountView("first\n- [ ] task\nthird");
+    const bridge = createCodeMirrorBridge("primary", view);
+
+    expect(bridge.replaceLine(0, "bad")).toBe(false);
+    expect(bridge.replaceLine(99, "bad")).toBe(false);
+    expect(bridge.replaceLine(2, "- [x] task")).toBe(true);
+    expect(bridge.getContent()).toBe("first\n- [x] task\nthird");
+    expect(bridge.replaceLine(2, "- [x] task")).toBe(false);
+
+    undo(view);
+    expect(bridge.getContent()).toBe("first\n- [ ] task\nthird");
+
+    // jsdom lacks Range.prototype.getClientRects used by CodeMirror layout measurement;
+    // stub lineBlock geometry to verify fractional line interpolation & scrollToLine math.
+    const line2 = view.state.doc.line(2);
+    vi.spyOn(view, "lineBlockAtHeight").mockReturnValue({
+      from: line2.from,
+      to: line2.to,
+      top: 20,
+      height: 20,
+    } as ReturnType<typeof view.lineBlockAtHeight>);
+    vi.spyOn(view, "lineBlockAt").mockReturnValue({
+      from: line2.from,
+      to: line2.to,
+      top: 20,
+      height: 20,
+    } as ReturnType<typeof view.lineBlockAt>);
+
+    view.scrollDOM.scrollTop = 30;
+    expect(bridge.getTopVisibleLine()).toBeCloseTo(2.5, 5);
+
+    bridge.scrollToLine(2.25);
+    expect(view.scrollDOM.scrollTop).toBeCloseTo(25, 5);
+
+    const unsubscribe = bridge.onScroll(() => {});
+    unsubscribe();
+  });
 });

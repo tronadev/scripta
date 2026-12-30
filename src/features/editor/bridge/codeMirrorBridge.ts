@@ -107,10 +107,35 @@ export function createCodeMirrorBridge(
       const clamped = Math.max(1, Math.min(lineNum, maxLine));
       const wholeLine = Math.floor(clamped);
       const fraction = clamped - wholeLine;
-      const line = doc.line(wholeLine);
-      const block = view.lineBlockAt(line.from);
-      const targetTop = block.top + fraction * (block.height > 0 ? block.height : 0);
-      view.scrollDOM.scrollTop = Math.max(0, targetTop);
+
+      const computeTargetTop = (): number => {
+        const currentDoc = view.state.doc;
+        const safeLine = Math.max(1, Math.min(wholeLine, currentDoc.lines));
+        const line = currentDoc.line(safeLine);
+        const block = view.lineBlockAt(line.from);
+        return Math.max(
+          0,
+          block.top + fraction * (block.height > 0 ? block.height : 0),
+        );
+      };
+
+      const initialTop = computeTargetTop();
+      view.scrollDOM.scrollTop = initialTop;
+
+      // CodeMirror estimates heights for off-screen wrapped lines until they enter
+      // the viewport. Re-read once after layout measurement so long wrapped paragraphs
+      // (e.g. LaTeX/Markdown) align accurately without drifting.
+      if (typeof view.requestMeasure === "function") {
+        view.requestMeasure({
+          key: "scripta-scroll-sync",
+          read: computeTargetTop,
+          write: (measuredTop) => {
+            if (Math.abs(view.scrollDOM.scrollTop - measuredTop) > 1) {
+              view.scrollDOM.scrollTop = measuredTop;
+            }
+          },
+        });
+      }
     },
 
     onScroll(listener) {

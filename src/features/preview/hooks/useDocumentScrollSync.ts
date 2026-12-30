@@ -64,7 +64,12 @@ export function interpolateScrollTopForLine(
   maxScrollTop: number,
 ): number {
   if (anchors.length === 0) return 0;
-  if (targetLine <= anchors[0].line) return Math.min(anchors[0].top, maxScrollTop);
+  if (targetLine <= 1) return 0;
+  if (targetLine <= anchors[0].line) {
+    const span = anchors[0].line - 1;
+    const ratio = span > 0 ? (targetLine - 1) / span : 0;
+    return Math.max(0, Math.min(maxScrollTop, ratio * anchors[0].top));
+  }
 
   const last = anchors[anchors.length - 1];
   if (targetLine >= last.line) return maxScrollTop;
@@ -85,15 +90,17 @@ export function interpolateScrollTopForLine(
   return maxScrollTop;
 }
 
-/**
- * Linearly interpolates a fractional 1-based source line for a given scrollTop offset.
- */
-export function interpolateLineForScrollTop(
+function rawInterpolateLineForScrollTop(
   anchors: readonly SourceLineAnchor[],
   scrollTop: number,
 ): number {
   if (anchors.length === 0) return 1;
-  if (scrollTop <= anchors[0].top) return anchors[0].line;
+  if (scrollTop <= 0) return 1;
+  if (scrollTop < anchors[0].top) {
+    if (anchors[0].line <= 1 || anchors[0].top <= 0) return anchors[0].line;
+    const ratio = scrollTop / anchors[0].top;
+    return 1 + ratio * (anchors[0].line - 1);
+  }
 
   const last = anchors[anchors.length - 1];
   if (scrollTop >= last.top) return last.line;
@@ -111,6 +118,41 @@ export function interpolateLineForScrollTop(
   return last.line;
 }
 
+/**
+ * Linearly interpolates a fractional 1-based source line for a given scrollTop offset.
+ * When `maxScrollTop` is supplied, smoothly blends the bottom tail so reaching the
+ * end of the preview container also scrolls the editor cleanly to the end of the file.
+ */
+export function interpolateLineForScrollTop(
+  anchors: readonly SourceLineAnchor[],
+  scrollTop: number,
+  maxScrollTop?: number,
+): number {
+  if (anchors.length === 0) return 1;
+  const baseLine = rawInterpolateLineForScrollTop(anchors, scrollTop);
+
+  if (maxScrollTop === undefined || maxScrollTop <= 0) {
+    return baseLine;
+  }
+
+  const last = anchors[anchors.length - 1];
+  if (scrollTop >= maxScrollTop - 1) {
+    return last.line;
+  }
+
+  const lineAtMax = rawInterpolateLineForScrollTop(anchors, maxScrollTop);
+  if (lineAtMax < last.line) {
+    const blendSpan = Math.min(200, maxScrollTop * 0.25);
+    const blendStart = maxScrollTop - blendSpan;
+    if (blendSpan > 0 && scrollTop > blendStart) {
+      const t = Math.min(1, (scrollTop - blendStart) / blendSpan);
+      return baseLine + t * (last.line - lineAtMax);
+    }
+  }
+
+  return baseLine;
+}
+
 export function flashDocumentElement(el: HTMLElement): void {
   el.classList.remove("md-sync-highlight");
   // Force reflow so rapid jumps re-trigger the animation
@@ -120,7 +162,7 @@ export function flashDocumentElement(el: HTMLElement): void {
 
 export interface UseDocumentScrollSyncOptions {
   scrollContainerRef: RefObject<HTMLDivElement | null>;
-  contentRef: RefObject<HTMLDivElement | null>;
+  contentRef: RefObject<HTMLElement | null>;
   syncMode: DocumentScrollSyncMode;
   clickToJump: boolean;
   /** Version token that changes whenever rendered HTML/blocks update. */
@@ -254,9 +296,14 @@ export function useDocumentScrollSync({
         const anchors = collectSourceLineAnchors(scrollEl, rootEl);
         if (anchors.length === 0) return;
 
+        const maxScrollTop = Math.max(
+          0,
+          scrollEl.scrollHeight - scrollEl.clientHeight,
+        );
         const targetLine = interpolateLineForScrollTop(
           anchors,
           scrollEl.scrollTop,
+          maxScrollTop,
         );
         acquireLock("preview");
         bridge.scrollToLine(targetLine);
@@ -271,7 +318,14 @@ export function useDocumentScrollSync({
         rafId = null;
       }
     };
-  }, [editorViewCtx, syncMode, scrollContainerRef, contentRef, acquireLock]);
+  }, [
+    editorViewCtx,
+    syncMode,
+    scrollContainerRef,
+    contentRef,
+    renderVersion,
+    acquireLock,
+  ]);
 
   const handlePreviewDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {

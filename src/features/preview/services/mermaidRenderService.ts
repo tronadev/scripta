@@ -1,6 +1,4 @@
 import type {
-  MermaidExportBackground,
-  MermaidExportScale,
   MermaidFlowchartCurve,
   MermaidLook,
   MermaidTheme,
@@ -40,19 +38,6 @@ export const MERMAID_CURVE_OPTIONS: readonly MermaidOptionMeta<MermaidFlowchartC
     { value: "stepBefore", label: "Step" },
     { value: "monotoneX", label: "Monotone" },
     { value: "rounded", label: "Rounded (ELK)" },
-  ];
-
-import { VECTOR_EXPORT_SCALE_OPTIONS } from "../components/vectorCanvasOptions";
-
-export const MERMAID_EXPORT_SCALE_OPTIONS: readonly MermaidOptionMeta<MermaidExportScale>[] =
-  VECTOR_EXPORT_SCALE_OPTIONS;
-
-export const MERMAID_EXPORT_BG_OPTIONS: readonly MermaidOptionMeta<MermaidExportBackground>[] =
-  [
-    { value: "auto", label: "Auto (Follow Theme)" },
-    { value: "transparent", label: "Transparent" },
-    { value: "light", label: "Light" },
-    { value: "dark", label: "Dark" },
   ];
 
 export const MERMAID_STARTERS: ReadonlyArray<{ label: string; code: string }> =

@@ -7,6 +7,7 @@ import {
   FileCode,
   Image as ImageIcon,
   Link2,
+  Scaling,
 } from "lucide-react";
 import type {
   VectorExportBackground,
@@ -14,6 +15,10 @@ import type {
 } from "../../../core/types/file.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { sanitizeTabName } from "../../../core/utils/exportNaming";
+import {
+  VECTOR_EXPORT_SCALE_OPTIONS,
+  getExportBgHintLabel,
+} from "./vectorCanvasOptions";
 import {
   copySvgAsPngToClipboard,
   copySvgDataUriToClipboard,
@@ -31,6 +36,8 @@ interface VectorExportMenuProps {
   isDarkSurface?: boolean;
   /** Raster export scale multiplier (DIP: passed explicitly by caller). */
   exportScale?: VectorExportScale;
+  /** Optional callback to update the global raster export scale from inside the Export menu. */
+  onChangeExportScale?: (scale: VectorExportScale) => void;
   /** Export background mode (DIP: passed explicitly by caller). */
   exportBackground?: VectorExportBackground;
   /** Shows the "Copy Data URI" action (useful for standalone & embedded SVGs). */
@@ -45,6 +52,7 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
   baseFileName = "diagram",
   isDarkSurface = false,
   exportScale = 2,
+  onChangeExportScale,
   exportBackground = "auto",
   showDataUriCopy = false,
   className = "",
@@ -208,6 +216,34 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
         shortcut=".webp"
         onSelect={() => void handleExport("webp")}
       />
+
+      {onChangeExportScale && (
+        <>
+          <DropdownMenu.Separator />
+          <DropdownMenu.Sub
+            label={`Export Scale (${exportScale}x)`}
+            icon={<Scaling className="w-3.5 h-3.5 text-[var(--accent)]" />}
+            alignGutter
+          >
+            {VECTOR_EXPORT_SCALE_OPTIONS.map((opt) => (
+              <DropdownMenu.Item
+                key={opt.value}
+                label={opt.label}
+                checked={exportScale === opt.value}
+                onSelect={() => onChangeExportScale(opt.value)}
+              />
+            ))}
+          </DropdownMenu.Sub>
+        </>
+      )}
+
+      <div className="px-3 py-1 mt-1 border-t border-[var(--border-subtle)] text-[0.625rem] text-[var(--text-muted)]">
+        Raster bg:{" "}
+        <span className="font-medium text-[var(--text-main)]">
+          {getExportBgHintLabel(exportBackground, isDarkSurface)}
+        </span>
+        {exportBackground === "transparent" && " (JPG uses solid)"}
+      </div>
     </DropdownMenu>
   );
 };

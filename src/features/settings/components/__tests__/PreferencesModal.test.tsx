@@ -53,11 +53,12 @@ describe("PreferencesModal", () => {
     expect(screen.getByText("Previewers")).toBeInTheDocument();
     expect(screen.getAllByText("System").length).toBeGreaterThanOrEqual(1);
 
-    // Navigate to Mermaid and pick Forest, Hand-Drawn, Linear, 3x, and Dark export bg
+    // Navigate to Mermaid and pick Forest, Hand-Drawn, and Linear (no Export Defaults section)
     await user.click(screen.getByRole("button", { name: "Mermaid" }));
     expect(screen.getAllByText("Mermaid Diagram Theme").length).toBeGreaterThan(
       0,
     );
+    expect(screen.queryByText("Export Defaults")).not.toBeInTheDocument();
     await user.click(
       screen.getAllByRole("button", { name: "Diagram Theme" })[0],
     );
@@ -76,20 +77,6 @@ describe("PreferencesModal", () => {
     await user.click(screen.getByRole("menuitem", { name: /Linear/i }));
     expect(useSettingsStore.getState().settings.mermaidFlowchartCurve).toBe(
       "linear",
-    );
-
-    await user.click(
-      screen.getAllByRole("button", { name: "Raster Resolution" })[0],
-    );
-    await user.click(screen.getByRole("menuitem", { name: /3x/i }));
-    expect(useSettingsStore.getState().settings.mermaidExportScale).toBe(3);
-
-    await user.click(
-      screen.getAllByRole("button", { name: "Export Background" })[0],
-    );
-    await user.click(screen.getByRole("menuitem", { name: /Transparent/i }));
-    expect(useSettingsStore.getState().settings.mermaidExportBackground).toBe(
-      "transparent",
     );
 
     // Navigate to JSON Tree and pick Dracula via dropdown

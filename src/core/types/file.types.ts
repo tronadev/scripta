@@ -160,8 +160,7 @@ export interface EditorSettings {
   mermaidTheme?: MermaidTheme;
   mermaidLook?: MermaidLook;
   mermaidFlowchartCurve?: MermaidFlowchartCurve;
-  mermaidExportScale?: MermaidExportScale;
-  mermaidExportBackground?: MermaidExportBackground;
+  vectorExportScale?: VectorExportScale;
   tabIconTheme?: TabIconTheme;
   jsonTheme?: JsonTheme;
   previewPerfPreset?: PreviewPerformancePreset;

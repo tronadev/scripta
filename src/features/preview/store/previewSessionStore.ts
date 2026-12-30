@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import type { VectorExportScale } from "../../../core/types/file.types";
 import type { CssCanvasTheme } from "../services/tabGroupAssetResolver";
 import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
 
@@ -26,10 +25,9 @@ export interface TabPreviewSession {
   vectorZoom?: number;
   vectorPan?: { x: number; y: number };
   vectorCanvasBg?: VectorCanvasBackground;
-  /** Standalone SVG preview inspection & export options (per-tab). */
+  /** Standalone SVG preview inspection overlays (per-tab). */
   svgShowViewBox?: boolean;
   svgShowWireframe?: boolean;
-  svgExportScale?: VectorExportScale;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {

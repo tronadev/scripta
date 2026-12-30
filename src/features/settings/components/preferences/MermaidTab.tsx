@@ -8,12 +8,9 @@ import {
   RefreshCw,
   PenTool,
   Spline,
-  Image as ImageIcon,
 } from "lucide-react";
 import { useSettingsStore } from "../../store/settingsStore";
 import type {
-  MermaidExportBackground,
-  MermaidExportScale,
   MermaidFlowchartCurve,
   MermaidLook,
   MermaidTheme,
@@ -24,8 +21,6 @@ import {
 } from "../../../../shared/components/SettingSelect";
 import {
   MERMAID_CURVE_OPTIONS,
-  MERMAID_EXPORT_BG_OPTIONS,
-  MERMAID_EXPORT_SCALE_OPTIONS,
   MERMAID_LOOK_OPTIONS,
   MERMAID_THEME_OPTIONS,
   renderMermaidDiagram,
@@ -64,21 +59,7 @@ const mermaidCurveOptions: SettingSelectOption<MermaidFlowchartCurve>[] =
     icon: <Spline className="w-3.5 h-3.5 text-[var(--accent-blue)]" />,
   }));
 
-const exportScaleOptions: SettingSelectOption<`${MermaidExportScale}`>[] =
-  MERMAID_EXPORT_SCALE_OPTIONS.map((opt) => ({
-    value: String(opt.value) as `${MermaidExportScale}`,
-    label: opt.label,
-    icon: <ImageIcon className="w-3.5 h-3.5 text-[var(--accent)]" />,
-  }));
-
-const exportBgOptions: SettingSelectOption<MermaidExportBackground>[] =
-  MERMAID_EXPORT_BG_OPTIONS.map((opt) => ({
-    ...opt,
-    icon: <Palette className="w-3.5 h-3.5 text-[var(--text-muted)]" />,
-  }));
-
 export const MermaidTab: React.FC = () => {
-  const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const {
@@ -89,12 +70,6 @@ export const MermaidTab: React.FC = () => {
     renderOptions,
     optionsSignature,
   } = useMermaidRenderSettings();
-
-  const currentExportScale = String(
-    settings.mermaidExportScale ?? 2,
-  ) as `${MermaidExportScale}`;
-  const currentExportBg: MermaidExportBackground =
-    settings.mermaidExportBackground ?? "auto";
 
   const [previewSvg, setPreviewSvg] = useState<string>("");
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -193,36 +168,6 @@ export const MermaidTab: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
-
-      <div className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
-        <h3 className="text-xs font-semibold text-[var(--text-highlight)] uppercase tracking-wider mb-1.5">
-          Export Defaults
-        </h3>
-
-        <SettingSelect<`${MermaidExportScale}`>
-          label="Raster Resolution"
-          description="Pixel density multiplier used for PNG, JPG, WEBP export and Copy PNG."
-          value={currentExportScale}
-          options={exportScaleOptions}
-          triggerClassName="min-w-[10rem]"
-          onChange={(val) =>
-            updateSettings({
-              mermaidExportScale: Number(val) as MermaidExportScale,
-            })
-          }
-        />
-
-        <SettingSelect<MermaidExportBackground>
-          label="Export Background"
-          description="Background fill applied when exporting or copying Mermaid raster images."
-          value={currentExportBg}
-          options={exportBgOptions}
-          triggerClassName="min-w-[11rem]"
-          onChange={(mermaidExportBackground) =>
-            updateSettings({ mermaidExportBackground })
-          }
-        />
       </div>
     </div>
   );

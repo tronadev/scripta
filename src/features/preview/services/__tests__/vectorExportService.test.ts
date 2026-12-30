@@ -5,8 +5,16 @@ import {
   svgToBase64DataUrl,
   svgToCompactDataUri,
 } from "../vectorExportService";
+import { canvasBgToExportBackground } from "../../components/vectorCanvasOptions";
 
 describe("vectorExportService", () => {
+  it("maps Canvas Background options to export background modes", () => {
+    expect(canvasBgToExportBackground("dots")).toBe("transparent");
+    expect(canvasBgToExportBackground("checkerboard")).toBe("transparent");
+    expect(canvasBgToExportBackground("light")).toBe("light");
+    expect(canvasBgToExportBackground("dark")).toBe("dark");
+  });
+
   it("resolves background colors according to mode, surface darkness, and format", () => {
     expect(resolveExportBackgroundColor("auto", true, "png")).toBe("#0f172a");
     expect(resolveExportBackgroundColor("auto", false, "png")).toBe("#ffffff");

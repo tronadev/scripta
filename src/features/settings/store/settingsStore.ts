@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import type { EditorSettings, ThemeMode } from "../../../core/types/file.types";
+import type {
+  EditorSettings,
+  ThemeMode,
+  VectorExportScale,
+} from "../../../core/types/file.types";
 import { settingsRepository } from "../../../core/persistence";
 
 export const MIN_UI_SCALE = 85;
@@ -52,8 +56,7 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   mermaidTheme: "auto",
   mermaidLook: "classic",
   mermaidFlowchartCurve: "basis",
-  mermaidExportScale: 2,
-  mermaidExportBackground: "auto",
+  vectorExportScale: 2,
   tabIconTheme: "vibrant",
   jsonTheme: "default",
   previewPerfPreset: "balanced",
@@ -137,10 +140,15 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
     try {
       const savedSettings = await settingsRepository.load();
       if (savedSettings) {
+        const legacyScale = (
+          savedSettings as { mermaidExportScale?: VectorExportScale }
+        ).mermaidExportScale;
         const merged = {
           ...DEFAULT_SETTINGS,
           ...savedSettings,
           uiScale: clampUiScale(savedSettings.uiScale ?? DEFAULT_UI_SCALE),
+          vectorExportScale:
+            savedSettings.vectorExportScale ?? legacyScale ?? 2,
         };
         set({ settings: merged });
         applyThemeToDOM(merged.theme || "dark");

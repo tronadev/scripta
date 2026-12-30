@@ -7,13 +7,17 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
   loadSettings: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("../../../preview/services/mermaidExportService", () => ({
-  renderMermaidDiagram: vi
-    .fn()
-    .mockResolvedValue({ svg: '<svg data-testid="pref-mermaid"></svg>' }),
-  exportSvgToFile: vi.fn(),
-  exportSvgToRaster: vi.fn(),
-}));
+vi.mock("../../../preview/services/mermaidRenderService", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../../preview/services/mermaidRenderService")
+  >("../../../preview/services/mermaidRenderService");
+  return {
+    ...actual,
+    renderMermaidDiagram: vi
+      .fn()
+      .mockResolvedValue({ svg: '<svg data-testid="pref-mermaid"></svg>' }),
+  };
+});
 
 import { PreferencesModal } from "../PreferencesModal";
 import { useSettingsStore } from "../../store/settingsStore";
@@ -49,7 +53,7 @@ describe("PreferencesModal", () => {
     expect(screen.getByText("Previewers")).toBeInTheDocument();
     expect(screen.getAllByText("System").length).toBeGreaterThanOrEqual(1);
 
-    // Navigate to Mermaid and pick Forest via dropdown
+    // Navigate to Mermaid and pick Forest, Hand-Drawn, Linear, 3x, and Dark export bg
     await user.click(screen.getByRole("button", { name: "Mermaid" }));
     expect(screen.getAllByText("Mermaid Diagram Theme").length).toBeGreaterThan(
       0,
@@ -59,6 +63,34 @@ describe("PreferencesModal", () => {
     );
     await user.click(screen.getByRole("menuitem", { name: /Forest/i }));
     expect(useSettingsStore.getState().settings.mermaidTheme).toBe("forest");
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Diagram Look" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Hand-Drawn/i }));
+    expect(useSettingsStore.getState().settings.mermaidLook).toBe("handDrawn");
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Flowchart Curve" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Linear/i }));
+    expect(useSettingsStore.getState().settings.mermaidFlowchartCurve).toBe(
+      "linear",
+    );
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Raster Resolution" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /3x/i }));
+    expect(useSettingsStore.getState().settings.mermaidExportScale).toBe(3);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Export Background" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Transparent/i }));
+    expect(useSettingsStore.getState().settings.mermaidExportBackground).toBe(
+      "transparent",
+    );
 
     // Navigate to JSON Tree and pick Dracula via dropdown
     await user.click(screen.getByRole("button", { name: "JSON Tree" }));

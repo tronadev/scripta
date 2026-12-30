@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Heart } from "lucide-react";
 import { useUiStore } from "../store/uiStore";
 import { DropdownMenu } from "../../shared/components/DropdownMenu";
@@ -16,6 +16,8 @@ import { EncodingMenuItems } from "./menus/EncodingMenuItems";
 import { LanguageMenuItems } from "./menus/LanguageMenuItems";
 import { HelpMenuItems } from "./menus/HelpMenuItems";
 import { MobileBrandMenu } from "./menus/MobileBrandMenu";
+
+const InstallAppButton = lazy(() => import("./InstallAppButton"));
 
 export const MenuBar: React.FC = () => {
   const openModal = useUiStore((s) => s.openModal);
@@ -86,6 +88,10 @@ export const MenuBar: React.FC = () => {
       </DropdownMenu.Group>
 
       <div className="flex-1 min-w-2 shrink-0" />
+
+      <Suspense fallback={null}>
+        <InstallAppButton />
+      </Suspense>
 
       <div className="hidden md:block">
         <DropdownMenu

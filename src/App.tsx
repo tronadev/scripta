@@ -14,7 +14,6 @@ import { autoSyncScheduler } from "./features/storage/engine/autoSyncScheduler";
 import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "./features/workspace/hooks/useWorkspaceVault";
-import { LockedWorkspaceView } from "./features/workspace/components/LockedWorkspaceView";
 import { workspaceKeyring } from "./features/workspace/security/workspaceKeyring";
 import { workspaceCoordinator } from "./app/coordinators/workspaceCoordinator";
 import { initSystemThemeListener } from "./features/settings/services/themeService";
@@ -107,6 +106,9 @@ const GoToModal = lazy(() =>
   import("./features/editor/components/GoToModal").then((m) => ({
     default: m.GoToModal,
   })),
+);
+const LockedWorkspaceView = lazy(
+  () => import("./features/workspace/components/LockedWorkspaceView"),
 );
 
 export const App: React.FC = () => {
@@ -278,7 +280,9 @@ export const App: React.FC = () => {
 
         <main className="flex-1 overflow-hidden relative">
           {isActiveWorkspaceLocked && activeWorkspace ? (
-            <LockedWorkspaceView workspace={activeWorkspace} />
+            <Suspense fallback={null}>
+              <LockedWorkspaceView workspace={activeWorkspace} />
+            </Suspense>
           ) : activeTab ? (
             <SplitPane
               left={<SplitEditorWorkspace activeTab={activeTab} />}

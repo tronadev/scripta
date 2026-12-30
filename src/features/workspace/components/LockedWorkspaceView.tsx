@@ -211,3 +211,5 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
     </div>
   );
 };
+
+export default LockedWorkspaceView;

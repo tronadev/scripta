@@ -1,8 +1,28 @@
+import type {
+  SupportedLanguage,
+  TabGroupColor,
+} from "../types/file.types";
 import type { SampleLanguage } from "../constants/languages";
+import {
+  buildDetachedHtmlDocument,
+  getCssTemplateById,
+} from "../../features/preview/services/cssPreviewTemplates";
+
+export interface SampleCompanionDocument {
+  filename: string;
+  content: string;
+  language: SupportedLanguage;
+}
 
 export interface SampleDocument {
   filename: string;
   content: string;
+  /** Optional TabGroup metadata created automatically when opening this sample. */
+  group?: {
+    name: string;
+    color: TabGroupColor;
+    companions: SampleCompanionDocument[];
+  };
 }
 
 export const SAMPLE_DOCUMENTS: Record<SampleLanguage, SampleDocument> = {
@@ -169,43 +189,102 @@ console.log(groupByPriority(sampleTasks));
 
   css: {
     filename: "sample.css",
-    content: `/* Scripta CSS Sample — Modern Card Layout */
+    content: `/* Scripta CSS Sample — Card & Media Layout */
 
 :root {
-  --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
+  --card-bg: #1e293b;
+  --card-border: rgba(148, 163, 184, 0.25);
+  --card-ink: #f8fafc;
+  --card-muted: #94a3b8;
   --accent: #10b981;
-  --border: #e2e8f0;
+  --accent-soft: hsla(160, 84%, 39%, 0.16);
 }
 
-.panel {
+.card {
+  width: min(360px, 100%);
   display: grid;
   gap: 1rem;
   padding: 1.5rem;
-  border-radius: 0.75rem;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--ink);
+  border-radius: 1rem;
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--card-ink);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
 }
 
-.panel__title {
+.card-header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.card-header h3 {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.panel__action {
+.tag {
   justify-self: start;
-  padding: 0.5rem 1rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: #34d399;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.card-body p {
+  margin: 0 0 0.75rem;
+  color: var(--card-muted);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.meta {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.card-footer {
+  display: flex;
+}
+
+.btn {
+  padding: 0.55rem 1.1rem;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   background-color: var(--accent);
-  color: #ffffff;
-  font-weight: 500;
+  color: #052e16;
+  font-weight: 600;
+  font-size: 0.88rem;
   cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:hover {
+  background-color: hsl(160, 72%, 46%);
+  transform: translateY(-1px);
 }
 `,
+    group: {
+      name: "CSS Sample",
+      color: "emerald",
+      companions: [
+        {
+          filename: "target.html",
+          language: "html",
+          content: buildDetachedHtmlDocument(
+            getCssTemplateById("card").html,
+            "sample.css",
+          ),
+        },
+      ],
+    },
   },
 
   json: {

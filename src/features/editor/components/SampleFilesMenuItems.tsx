@@ -11,7 +11,28 @@ async function openSampleDocument(lang: SampleLanguage): Promise<void> {
     "../../../core/data/sampleDocuments"
   );
   const sample = SAMPLE_DOCUMENTS[lang];
-  useEditorStore.getState().createTab(sample.filename, sample.content, lang);
+  const store = useEditorStore.getState();
+
+  if (!sample.group) {
+    store.createTab(sample.filename, sample.content, lang);
+    return;
+  }
+
+  const groupId = store.createTabGroup(sample.group.name, sample.group.color);
+  for (const companion of sample.group.companions) {
+    store.createTabInGroup(groupId, {
+      name: companion.filename,
+      content: companion.content,
+      language: companion.language,
+      activate: false,
+    });
+  }
+  store.createTabInGroup(groupId, {
+    name: sample.filename,
+    content: sample.content,
+    language: lang,
+    activate: true,
+  });
 }
 
 interface SampleFilesMenuItemsProps {

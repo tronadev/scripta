@@ -4,9 +4,9 @@ import { FileText } from "lucide-react";
 import type { Root } from "react-dom/client";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
-import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
+import { useMermaidRenderSettings } from "../hooks/useMermaidRenderSettings";
 import { useMarkdownScrollSync } from "../hooks/useMarkdownScrollSync";
-import { MermaidLightboxModal } from "../components/MermaidLightboxModal";
+import { VectorLightboxModal } from "../components/VectorLightboxModal";
 import { MarkdownPreviewActions } from "../components/MarkdownPreviewActions";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
@@ -35,8 +35,12 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const exportRootsRef = useRef<Map<HTMLElement, Root>>(new Map());
 
-  const mermaidTheme = useSettingsStore((s) => s.settings.mermaidTheme) ?? "auto";
-  const appTheme = useSettingsStore((s) => s.settings.theme);
+  const {
+    mermaidTheme,
+    mermaidLook,
+    mermaidFlowchartCurve,
+    effectiveAppTheme,
+  } = useMermaidRenderSettings();
   const syncMode =
     useSettingsStore((s) => s.settings.markdownScrollSync) ?? "bidirectional";
   const clickToJump =
@@ -50,10 +54,6 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     useSettingsStore((s) => s.settings.markdownInteractiveCheckboxes) ?? true;
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
-
-  const systemPrefersDark = useSystemPrefersDark();
-  const effectiveAppTheme =
-    appTheme === "system" ? (systemPrefersDark ? "dark" : "light") : appTheme;
 
   const canToggleCheckboxes = interactiveCheckboxes && !tab.isLocked;
 
@@ -97,7 +97,23 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     };
   }, [tab.content, mathEnabled, breaks, canToggleCheckboxes]);
 
-  // Apply post-render block enhancers (SVG, Mermaid with cache, Code Copy Header)
+  const { handlePreviewDoubleClick, scrollToHeading, getBridge } =
+    useMarkdownScrollSync({
+      scrollContainerRef,
+      contentRef: containerRef,
+      syncMode,
+      clickToJump,
+      renderVersion: renderedHtml,
+    });
+
+  const handleJumpToLine = useCallback(
+    (line: number) => {
+      getBridge()?.goToLine(line, 1);
+    },
+    [getBridge],
+  );
+
+  // Apply post-render block enhancers (SVG, Mermaid with cache & error banners, Code Copy Header)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -107,25 +123,27 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
       container,
       tabName: tab.name,
       mermaidTheme,
+      mermaidLook,
+      mermaidFlowchartCurve,
       effectiveAppTheme,
       exportRoots: exportRootsRef.current,
       onExpandDiagram: setExpandedDiagram,
+      onJumpToLine: handleJumpToLine,
       isCancelled: () => isCancelled,
     });
 
     return () => {
       isCancelled = true;
     };
-  }, [renderedHtml, mermaidTheme, effectiveAppTheme, tab.name]);
-
-  const { handlePreviewDoubleClick, scrollToHeading, getBridge } =
-    useMarkdownScrollSync({
-      scrollContainerRef,
-      contentRef: containerRef,
-      syncMode,
-      clickToJump,
-      renderVersion: renderedHtml,
-    });
+  }, [
+    renderedHtml,
+    mermaidTheme,
+    mermaidLook,
+    mermaidFlowchartCurve,
+    effectiveAppTheme,
+    tab.name,
+    handleJumpToLine,
+  ]);
 
   const handleToggleSync = useCallback(() => {
     updateSettings({
@@ -267,9 +285,16 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
       {expandedDiagram && (
-        <MermaidLightboxModal
+        <VectorLightboxModal
           svgContent={expandedDiagram.svgContent}
           baseFileName={expandedDiagram.baseFileName}
+          ariaLabel={
+            expandedDiagram.kind === "svg"
+              ? "SVG fullscreen preview"
+              : "Mermaid diagram fullscreen preview"
+          }
+          isDarkSurface={expandedDiagram.isDarkSurface}
+          defaultBackgroundOverride={expandedDiagram.defaultBackgroundOverride}
           onClose={() => setExpandedDiagram(null)}
         />
       )}

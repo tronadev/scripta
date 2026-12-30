@@ -42,6 +42,9 @@ interface UseVectorPanZoomOptions {
   active: boolean;
   autoFit?: boolean;
   autoFitKey?: string;
+  initialZoom?: number;
+  initialPan?: { x: number; y: number };
+  onTransformChange?: (zoom: number, pan: { x: number; y: number }) => void;
 }
 
 export function useVectorPanZoom({
@@ -49,19 +52,42 @@ export function useVectorPanZoom({
   active,
   autoFit = true,
   autoFitKey,
+  initialZoom,
+  initialPan,
+  onTransformChange,
 }: UseVectorPanZoomOptions) {
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(initialZoom ?? 1);
+  const [pan, setPan] = useState<{ x: number; y: number }>(
+    initialPan ?? { x: 0, y: 0 },
+  );
   const [isPanning, setIsPanning] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const svgWrapperRef = useRef<HTMLDivElement>(null);
-  const hasAutoFitForKeyRef = useRef<string | null>(null);
+  const hasInitialTransform =
+    initialZoom !== undefined || initialPan !== undefined;
+  const hasAutoFitForKeyRef = useRef<string | null>(
+    hasInitialTransform && autoFitKey ? autoFitKey : null,
+  );
+  const onTransformChangeRef = useRef(onTransformChange);
+  const isFirstTransformEffectRef = useRef(true);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map(),
   );
   const pinchStartDistRef = useRef<number | null>(null);
   const pinchStartZoomRef = useRef<number>(1);
+
+  useEffect(() => {
+    onTransformChangeRef.current = onTransformChange;
+  }, [onTransformChange]);
+
+  useEffect(() => {
+    if (isFirstTransformEffectRef.current) {
+      isFirstTransformEffectRef.current = false;
+      return;
+    }
+    onTransformChangeRef.current?.(zoom, pan);
+  }, [zoom, pan]);
 
   const handleResetView = useCallback(() => {
     setZoom(1);

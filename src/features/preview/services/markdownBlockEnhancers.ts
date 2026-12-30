@@ -2,22 +2,41 @@ import React from "react";
 import DOMPurify from "dompurify";
 import { Maximize2 } from "lucide-react";
 import { createRoot, type Root } from "react-dom/client";
-import type { MermaidTheme, ThemeMode } from "../../../core/types/file.types";
-import { renderMermaidDiagram } from "./mermaidExportService";
-import { MermaidExportMenu } from "../components/MermaidExportMenu";
+import type {
+  MermaidExportBackground,
+  MermaidFlowchartCurve,
+  MermaidLook,
+  MermaidTheme,
+  ThemeMode,
+} from "../../../core/types/file.types";
+import {
+  buildMermaidCacheKey,
+  isMermaidDarkSurface,
+  renderMermaidDiagram,
+  resolveMermaidErrorTarget,
+  type MermaidErrorTarget,
+} from "./mermaidRenderService";
+import { VectorExportMenu } from "../components/VectorExportMenu";
+import { MermaidErrorBanner } from "../components/MermaidErrorBanner";
 
 export interface ExpandedDiagram {
   svgContent: string;
   baseFileName: string;
+  kind: "mermaid" | "svg";
+  isDarkSurface?: boolean;
+  defaultBackgroundOverride?: MermaidExportBackground;
 }
 
 export interface MarkdownEnhancerContext {
   container: HTMLElement;
   tabName?: string;
   mermaidTheme: MermaidTheme;
+  mermaidLook?: MermaidLook;
+  mermaidFlowchartCurve?: MermaidFlowchartCurve;
   effectiveAppTheme: ThemeMode;
   exportRoots: Map<HTMLElement, Root>;
   onExpandDiagram: (diagram: ExpandedDiagram) => void;
+  onJumpToLine?: (line: number) => void;
   isCancelled: () => boolean;
 }
 
@@ -27,14 +46,6 @@ export type MarkdownBlockEnhancer = (
 
 const MAX_MERMAID_CACHE_ENTRIES = 60;
 const mermaidSvgCache = new Map<string, string>();
-
-function makeMermaidCacheKey(
-  code: string,
-  mermaidTheme: MermaidTheme,
-  effectiveAppTheme: ThemeMode,
-): string {
-  return `${effectiveAppTheme}::${mermaidTheme}::${code}`;
-}
 
 function getCachedMermaidSvg(key: string): string | undefined {
   const hit = mermaidSvgCache.get(key);
@@ -72,11 +83,22 @@ function preserveSourceLine(from: Element, to: HTMLElement): void {
   }
 }
 
+function getSourceLine(el: Element): number {
+  const raw = el.getAttribute("data-source-line");
+  const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 0;
+}
+
 function renderVectorToolbar(
   root: Root,
   svg: string,
   baseFileName: string,
   onExpandDiagram: (diagram: ExpandedDiagram) => void,
+  options: {
+    kind: "mermaid" | "svg";
+    isDarkSurface?: boolean;
+    defaultBackgroundOverride?: MermaidExportBackground;
+  },
 ): void {
   root.render(
     React.createElement(
@@ -86,7 +108,14 @@ function renderVectorToolbar(
         "button",
         {
           type: "button",
-          onClick: () => onExpandDiagram({ svgContent: svg, baseFileName }),
+          onClick: () =>
+            onExpandDiagram({
+              svgContent: svg,
+              baseFileName,
+              kind: options.kind,
+              isDarkSurface: options.isDarkSurface,
+              defaultBackgroundOverride: options.defaultBackgroundOverride,
+            }),
           className:
             "flex items-center justify-center p-1 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer",
           title: "Open fullscreen",
@@ -94,7 +123,12 @@ function renderVectorToolbar(
         },
         React.createElement(Maximize2, { className: "w-3.5 h-3.5" }),
       ),
-      React.createElement(MermaidExportMenu, { svgContent: svg, baseFileName }),
+      React.createElement(VectorExportMenu, {
+        svgContent: svg,
+        baseFileName,
+        isDarkSurface: options.isDarkSurface,
+        defaultBackgroundOverride: options.defaultBackgroundOverride,
+      }),
     ),
   );
 }
@@ -104,12 +138,17 @@ function mountVectorWrapper(
   svgMarkup: string,
   baseFileName: string,
   replaceTarget: Element,
-  extraData?: { mermaidCode?: string },
+  options: {
+    kind: "mermaid" | "svg";
+    mermaidCode?: string;
+    isDarkSurface?: boolean;
+    defaultBackgroundOverride?: MermaidExportBackground;
+  },
 ): void {
   const wrapper = document.createElement("div");
-  if (extraData?.mermaidCode !== undefined) {
+  if (options.mermaidCode !== undefined) {
     wrapper.dataset.mermaidBlock = "true";
-    wrapper.dataset.mermaidCode = extraData.mermaidCode;
+    wrapper.dataset.mermaidCode = options.mermaidCode;
   } else {
     wrapper.dataset.vectorBlock = "true";
   }
@@ -134,12 +173,61 @@ function mountVectorWrapper(
 
   const root = createRoot(toolbar);
   ctx.exportRoots.set(wrapper, root);
-  renderVectorToolbar(root, svgMarkup, baseFileName, ctx.onExpandDiagram);
+  renderVectorToolbar(root, svgMarkup, baseFileName, ctx.onExpandDiagram, options);
+}
+
+function mountMermaidErrorBanner(
+  ctx: MarkdownEnhancerContext,
+  anchorEl: Element,
+  errorTarget: MermaidErrorTarget,
+): void {
+  const existing = anchorEl.parentElement?.querySelector<HTMLElement>(
+    `[data-mermaid-error-for="${anchorEl.getAttribute("data-source-line") || "0"}"]`,
+  );
+  const host = existing ?? document.createElement("div");
+  host.dataset.mermaidError = "true";
+  host.dataset.mermaidErrorFor = anchorEl.getAttribute("data-source-line") || "0";
+  host.dataset.noPrint = "true";
+  host.className = "my-2";
+
+  if (!existing) {
+    anchorEl.before(host);
+  }
+
+  let root = ctx.exportRoots.get(host);
+  if (!root) {
+    root = createRoot(host);
+    ctx.exportRoots.set(host, root);
+  }
+  root.render(
+    React.createElement(MermaidErrorBanner, {
+      message: errorTarget.message,
+      documentLine: errorTarget.documentLine,
+      onJumpToLine: ctx.onJumpToLine,
+    }),
+  );
+}
+
+function clearMermaidErrorBanner(
+  ctx: MarkdownEnhancerContext,
+  anchorEl: Element,
+): void {
+  const key = anchorEl.getAttribute("data-source-line") || "0";
+  const existing = anchorEl.parentElement?.querySelector<HTMLElement>(
+    `[data-mermaid-error-for="${key}"]`,
+  );
+  if (!existing) return;
+  const root = ctx.exportRoots.get(existing);
+  if (root) {
+    ctx.exportRoots.delete(existing);
+    queueMicrotask(() => root.unmount());
+  }
+  existing.remove();
 }
 
 /**
  * Enhances fenced `svg` blocks and standalone inline `<svg>` elements with
- * fullscreen lightbox and raster/vector export toolbars.
+ * fullscreen lightbox and raster/vector export toolbars (reusing `VectorExportMenu`).
  */
 export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
   const { container, tabName } = ctx;
@@ -155,7 +243,10 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
     });
     if (!cleanSvg.includes("<svg")) return;
     const baseFileName = tabName ? `${tabName}-svg-${idx + 1}` : `svg-${idx + 1}`;
-    mountVectorWrapper(ctx, cleanSvg, baseFileName, codeEl.parentElement);
+    mountVectorWrapper(ctx, cleanSvg, baseFileName, codeEl.parentElement, {
+      kind: "svg",
+      defaultBackgroundOverride: "transparent",
+    });
   });
 
   const inlineSvgTargets = Array.from(
@@ -171,19 +262,25 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
     const baseFileName = tabName
       ? `${tabName}-inline-svg-${idx + 1}`
       : `inline-svg-${idx + 1}`;
-    mountVectorWrapper(ctx, serialized, baseFileName, svgEl);
+    mountVectorWrapper(ctx, serialized, baseFileName, svgEl, {
+      kind: "svg",
+      defaultBackgroundOverride: "transparent",
+    });
   });
 };
 
 /**
- * Renders fenced `mermaid` code blocks (and updates existing wrappers on theme
- * changes) using an LRU SVG cache to eliminate flicker during typing.
+ * Renders fenced `mermaid` code blocks (and updates existing wrappers on
+ * theme/look/curve changes) reusing `mermaidRenderService`, `VectorExportMenu`,
+ * and `MermaidErrorBanner` so zero Mermaid logic is duplicated.
  */
 export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
   const {
     container,
     tabName,
     mermaidTheme,
+    mermaidLook = "classic",
+    mermaidFlowchartCurve = "basis",
     effectiveAppTheme,
     exportRoots,
     onExpandDiagram,
@@ -197,10 +294,20 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
   );
   if (targets.length === 0) return;
 
+  const renderOptions = {
+    theme: mermaidTheme,
+    look: mermaidLook,
+    flowchartCurve: mermaidFlowchartCurve,
+  };
+  const isDarkSurface = isMermaidDarkSurface(mermaidTheme, effectiveAppTheme);
+
   for (let idx = 0; idx < targets.length; idx++) {
     if (isCancelled()) return;
     const target = targets[idx];
     const isExistingWrapper = target.dataset.mermaidBlock === "true";
+    const anchorEl = isExistingWrapper ? target : target.parentElement;
+    if (!anchorEl) continue;
+
     const code = isExistingWrapper
       ? target.dataset.mermaidCode || ""
       : target.textContent || "";
@@ -208,16 +315,16 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
     if (!code.trim()) continue;
 
     try {
-      const cacheKey = makeMermaidCacheKey(
+      const cacheKey = buildMermaidCacheKey(
         code,
-        mermaidTheme,
+        renderOptions,
         effectiveAppTheme,
       );
       let svg = getCachedMermaidSvg(cacheKey);
       if (!svg) {
         const result = await renderMermaidDiagram(
           code,
-          mermaidTheme,
+          renderOptions,
           effectiveAppTheme,
           `mermaid-block-${idx}`,
         );
@@ -226,6 +333,8 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
       }
 
       if (isCancelled() || !target.isConnected) return;
+
+      clearMermaidErrorBanner(ctx, anchorEl);
 
       const diagramBaseName = tabName
         ? `${tabName}-diagram-${idx + 1}`
@@ -247,17 +356,25 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
             root = createRoot(toolbar);
             exportRoots.set(target, root);
           }
-          renderVectorToolbar(root, svg, diagramBaseName, onExpandDiagram);
+          renderVectorToolbar(root, svg, diagramBaseName, onExpandDiagram, {
+            kind: "mermaid",
+            isDarkSurface,
+          });
         }
       } else {
-        const parent = target.parentElement;
-        if (!parent) continue;
-        mountVectorWrapper(ctx, svg, diagramBaseName, parent, {
+        mountVectorWrapper(ctx, svg, diagramBaseName, anchorEl, {
+          kind: "mermaid",
           mermaidCode: code,
+          isDarkSurface,
         });
       }
-    } catch {
-      // Keep plain code block or last valid rendered diagram on error
+    } catch (err: unknown) {
+      if (isCancelled() || !anchorEl.isConnected) return;
+      const errorTarget = resolveMermaidErrorTarget(
+        err,
+        getSourceLine(anchorEl),
+      );
+      mountMermaidErrorBanner(ctx, anchorEl, errorTarget);
     }
   }
 };

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { CssCanvasTheme } from "../services/tabGroupAssetResolver";
+import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
 
 /**
  * Per-tab snapshot of the preview panel's interactive state.
@@ -20,6 +21,10 @@ export interface TabPreviewSession {
   cssHtmlPaneRatio?: number;
   cssCanvasTheme?: CssCanvasTheme;
   cssTargetHtmlTabId?: string;
+  /** Vector preview (Mermaid / SVG) pan/zoom/background state. */
+  vectorZoom?: number;
+  vectorPan?: { x: number; y: number };
+  vectorCanvasBg?: VectorCanvasBackground;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {

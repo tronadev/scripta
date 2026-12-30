@@ -11,18 +11,23 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
   loadSettings: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("../../services/mermaidExportService", () => ({
-  renderMermaidDiagram: (
-    code: string,
-    configuredTheme?: string,
-    appTheme?: string,
-  ) => renderMock(code, configuredTheme, appTheme),
-  exportMermaidAsSvg: vi.fn(),
-  exportMermaidAsPng: vi.fn(),
-}));
+vi.mock("../../services/mermaidRenderService", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../services/mermaidRenderService")
+  >("../../services/mermaidRenderService");
+  return {
+    ...actual,
+    renderMermaidDiagram: (
+      code: string,
+      options?: unknown,
+      appTheme?: string,
+    ) => renderMock(code, options, appTheme),
+  };
+});
 
 import { MermaidAdapter } from "../MermaidAdapter";
 import { useEditorStore } from "../../../tabs/store";
+import { usePreviewSessionStore } from "../../store/previewSessionStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
 function makeMermaidTab(content: string): FileTab {
@@ -47,6 +52,7 @@ describe("MermaidAdapter", () => {
       tabs: [makeMermaidTab("")],
       activeTabId: "mmd-1",
     });
+    usePreviewSessionStore.setState({ sessions: {} });
   });
 
   afterEach(() => {
@@ -78,7 +84,7 @@ describe("MermaidAdapter", () => {
     });
     expect(screen.getByTestId("rendered-svg")).toBeInTheDocument();
 
-    // Subsequent syntax error should show InlineBanner while keeping last valid SVG
+    // Subsequent syntax error should show InlineBanner with Jump to line while keeping last valid SVG
     renderMock.mockRejectedValueOnce(new Error("Parse error line 2"));
     rerender(<MermaidAdapter tab={makeMermaidTab("broken %%% syntax")} />);
 
@@ -86,6 +92,9 @@ describe("MermaidAdapter", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(screen.getByText("Parse error line 2")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Jump to line 2" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("rendered-svg")).toBeInTheDocument();
   });
 

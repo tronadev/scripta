@@ -8,11 +8,15 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
   loadSettings: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("../../services/mermaidExportService", () => ({
-  renderMermaidDiagram: renderMermaidDiagramMock,
-  exportSvgToFile: vi.fn(),
-  exportSvgToRaster: vi.fn(),
-}));
+vi.mock("../../services/mermaidRenderService", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../services/mermaidRenderService")
+  >("../../services/mermaidRenderService");
+  return {
+    ...actual,
+    renderMermaidDiagram: renderMermaidDiagramMock,
+  };
+});
 
 import { act, fireEvent } from "@testing-library/react";
 import { MarkdownAdapter } from "../MarkdownAdapter";
@@ -202,9 +206,7 @@ describe("MarkdownAdapter", () => {
       expect(
         screen.getAllByRole("button", { name: "Open diagram fullscreen" }),
       ).toHaveLength(2);
-      expect(screen.getAllByRole("button", { name: /Export/i })).toHaveLength(
-        2,
-      );
+      expect(screen.getAllByTitle(/Copy or Export/i)).toHaveLength(2);
     });
   });
 
@@ -252,6 +254,69 @@ describe("MarkdownAdapter", () => {
       "- [x] Buy milk\n- [x] Read book",
     );
     updateSpy.mockRestore();
+  });
+
+  it("renders non-destructive error banner with offset Jump to line button for invalid Mermaid block in Markdown", async () => {
+    renderMermaidDiagramMock.mockRejectedValueOnce(
+      new Error("Parse error on line 2"),
+    );
+
+    const md = "# Heading\n\n```mermaid\nflowchart TD\nbroken syntax\n```";
+    render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    expect(
+      await screen.findByText("Parse error on line 2"),
+    ).toBeInTheDocument();
+    // Fence opens on line 3, Mermaid error on line 2 => document line 5
+    expect(
+      screen.getByRole("button", { name: "Jump to line 5" }),
+    ).toBeInTheDocument();
+  });
+
+  it("re-renders embedded Mermaid diagrams when mermaidLook or mermaidFlowchartCurve changes", async () => {
+    renderMermaidDiagramMock.mockImplementation(
+      async (
+        _code: string,
+        options: { look?: string; flowchartCurve?: string },
+      ) => ({
+        svg: `<svg data-testid="look-svg" data-look="${options?.look}" data-curve="${options?.flowchartCurve}"></svg>`,
+      }),
+    );
+
+    useSettingsStore.setState((s) => ({
+      settings: {
+        ...s.settings,
+        mermaidTheme: "auto",
+        mermaidLook: "classic",
+        mermaidFlowchartCurve: "basis",
+      },
+    }));
+
+    const md = "```mermaid\nflowchart TD\nA-->B\n```";
+    render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("look-svg")).toHaveAttribute(
+        "data-look",
+        "classic",
+      );
+    });
+
+    act(() => {
+      useSettingsStore.setState((s) => ({
+        settings: {
+          ...s.settings,
+          mermaidLook: "handDrawn",
+          mermaidFlowchartCurve: "linear",
+        },
+      }));
+    });
+
+    await waitFor(() => {
+      const svg = screen.getByTestId("look-svg");
+      expect(svg).toHaveAttribute("data-look", "handDrawn");
+      expect(svg).toHaveAttribute("data-curve", "linear");
+    });
   });
 
   it("renders GFM alerts, KaTeX math, and exposes Preview header actions", async () => {

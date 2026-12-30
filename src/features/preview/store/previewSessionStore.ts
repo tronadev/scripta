@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import type { CssCanvasTheme } from "../services/tabGroupAssetResolver";
 import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
+import type {
+  LatexFontFamily,
+  LatexPaperLayout,
+  LatexScrollSyncMode,
+} from "../services/latex/latexTypes";
 
 /**
  * Per-tab snapshot of the preview panel's interactive state.
@@ -28,6 +33,12 @@ export interface TabPreviewSession {
   /** Standalone SVG preview inspection overlays (per-tab). */
   svgShowViewBox?: boolean;
   svgShowWireframe?: boolean;
+  /** LaTeX preview display preferences (per-tab). */
+  latexNumberSections?: boolean;
+  latexNumberEquations?: boolean;
+  latexPaperLayout?: LatexPaperLayout;
+  latexFontFamily?: LatexFontFamily;
+  latexScrollSync?: LatexScrollSyncMode;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {

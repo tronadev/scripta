@@ -387,27 +387,131 @@ if __name__ == "__main__":
 
   latex: {
     filename: "sample.tex",
-    content: `\\documentclass{article}
-\\usepackage{amsmath, amssymb}
+    content: `% Scripta comprehensive LaTeX sample document
+\\documentclass{article}
+\\usepackage{amsmath, amssymb, booktabs, hyperref}
 
-\\title{Scripta \\LaTeX{} Sample}
-\\author{Scripta Workbench}
+\\newcommand{\\proj}{Scripta}
+
+\\title{Understanding \\LaTeX{}: History, Applications, and Formatting}
+\\author{\\proj{} Workbench}
 \\date{\\today}
 
 \\begin{document}
 \\maketitle
 
-\\section{Introduction}
-This is a sample \\LaTeX{} document with inline math $a^2 + b^2 = c^2$ and displayed equations.
+\\begin{abstract}
+\\LaTeX{} is a high-quality document preparation and typesetting system built on top of Donald Knuth's \\TeX{} engine. This sample introduces what \\LaTeX{} is, traces its history, surveys its real-world applications, and demonstrates core text, table, and mathematical formatting features supported in \\proj{}.
+\\end{abstract}
 
-\\section{Euler's Identity and Integrals}
-\\begin{equation}
+\\tableofcontents
+
+\\section{What Is \\LaTeX{}?}\\label{sec:what}
+\\LaTeX{} (pronounced \`\`lay-tech'' or \`\`lah-tech'') is a \\textbf{markup-based typesetting system} rather than a traditional WYSIWYG word processor.\\footnote{WYSIWYG stands for \`\`What You See Is What You Get'', such as Microsoft Word or Google Docs.} Authors describe the logical structure of a document---sections, equations, lists, captions, and cross-references---while the engine handles typography, spacing, numbering, and page layout automatically.
+
+\\begin{quote}
+\`\`Let us encourage the user to think about the structure and meaning of the document, leaving the visual craftsmanship to \\TeX{}.''
+\\end{quote}
+
+Because source files are plain text (\\texttt{.tex}), they integrate effortlessly with version control systems like Git, support reproducible builds, and maintain crisp consistency across documents ranging from one-page notes to 500-page books.
+
+\\section{History and Evolution}\\label{sec:history}
+The story of \\LaTeX{} spans nearly five decades of open academic software engineering:
+
+\\begin{enumerate}
+  \\item \\textbf{1978 --- The Birth of \\TeX{}:} Donald E. Knuth created \\TeX{} at Stanford University because he was dissatisfied with the declining typographic quality of the second edition of \\emph{The Art of Computer Programming}.
+  \\item \\textbf{1984 --- Leslie Lamport Creates \\LaTeX{}:} Raw \\TeX{} is powerful yet low-level. Leslie Lamport introduced \\LaTeX{} (\`\`Lamport \\TeX{}'') as a macro package offering high-level semantic commands such as \\texttt{\\textbackslash section}, \\texttt{\\textbackslash begin\\{equation\\}}, and \\texttt{\\textbackslash cite}.
+  \\item \\textbf{1994 --- \\LaTeX{}2e and CTAN:} The \\LaTeX{} Project Team unified fragmented dialects into \\LaTeX{}2e and institutionalized package distribution through the Comprehensive \\TeX{} Archive Network (CTAN).
+  \\item \\textbf{Modern Era --- Web \\& Instant Preview:} Cloud editors, Unicode engines (Xe\\TeX{}, Lua\\TeX{}), and fast browser math renderers like KaTeX allow instant previews directly inside modern workbenches such as \\proj{}.
+\\end{enumerate}
+
+\\subsection{Key Milestones at a Glance}
+Table~\\ref{tab:milestones} summarizes the major eras in \\LaTeX{}'s development.
+
+\\begin{table}
+  \\centering
+  \\begin{tabular}{c l l}
+    \\toprule
+    Year & Milestone & Primary Contributor / Ecosystem \\\\
+    \\midrule
+    1978 & \\TeX{} typesetting engine & Donald E. Knuth \\\\
+    1984 & \\LaTeX{} macro system & Leslie Lamport \\\\
+    1994 & \\LaTeX{}2e standard release & The \\LaTeX{} Project Team \\\\
+    2010+ & Xe\\TeX{}, Lua\\TeX{} \\& Web & Open-Source Community \\\\
+    \\bottomrule
+  \\end{tabular}
+  \\caption{Historical milestones of \\TeX{} and \\LaTeX{}.}
+  \\label{tab:milestones}
+\\end{table}
+
+\\section{Real-World Applications}\\label{sec:apps}
+\\LaTeX{} remains the de facto standard across disciplines where precision, notation, and long-term durability matter:
+
+\\begin{itemize}
+  \\item \\textbf{Scientific Research:} Peer-reviewed papers in mathematics, physics, computer science, economics, and engineering (IEEE, ACM, Springer, arXiv).
+  \\item \\textbf{Theses \\& Books:} Automated tables of contents, figure/table lists, cross-references, and multi-chapter numbering.
+  \\item \\textbf{Technical Specifications:} Software manuals, algorithm proofs, and API documentation requiring clean math and verbatim code.
+  \\item \\textbf{Presentations \\& CVs:} Structured slide decks and minimalist, pixel-sharp resumes.
+\\end{itemize}
+
+\\section{Text Formatting and Structure}\\label{sec:format}
+\\subsection{Inline Typography}
+\\LaTeX{} provides semantic and visual inline styles that can be nested freely: \\textbf{bold text}, \\textit{italic text}, \\emph{emphasized text}, \\underline{underlined text}, \\texttt{monospace code}, \\textsc{Small Caps}, and \\textbf{bold with \\textit{nested italics}}.
+
+Standard typographic punctuation is converted automatically: en-dashes (1978--1984), em-dashes (content---not layout), smart quotes (\`\`like this''), and ellipses\\dots{} Special reserved characters are escaped cleanly: 100\\%, R\\&D, \\$9.99, snake\\_case, issue \\#42, and braces \\{a, b\\}.
+
+Learn more from \\href{https://www.latex-project.org}{The \\LaTeX{} Project}.
+
+\\subsection{Nested Lists and Verbatim Blocks}
+\\begin{itemize}
+  \\item First-level item with inline check: $x < y$.
+    \\begin{itemize}
+      \\item Nested item inside a sub-list.
+      \\item Another nested item with \\texttt{inline code}.
+    \\end{itemize}
+  \\item[Tip] Use \\texttt{Ctrl+B} (bold), \\texttt{Ctrl+I} (italic), or \\texttt{Ctrl+Shift+E} (math) inside the \\proj{} editor.
+\\end{itemize}
+
+\\begin{verbatim}
+\\section{Example}
+E = mc^2  % Rendered literally inside verbatim
+<script>not executed</script>
+\\end{verbatim}
+
+\\section{Mathematical Typesetting}\\label{sec:math}
+Mathematical clarity is where \\LaTeX{} truly shines. Simple inline expressions like the Pythagorean theorem $a^2 + b^2 = c^2$ blend naturally with prose, while numbered display equations such as~\\eqref{eq:euler} can be referenced anywhere in the document.
+
+\\begin{equation}\\label{eq:euler}
 e^{i\\pi} + 1 = 0
 \\end{equation}
 
+Unnumbered display equations use bracket delimiters, such as the Gaussian integral:
 \\[
 \\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}
 \\]
+
+\\subsection{Multi-Line Alignment}
+Use \\texttt{align*} to align related derivations along the equals sign:
+\\begin{align*}
+(a + b)^2 &= a^2 + 2ab + b^2 \\\\
+\\sum_{k=1}^{n} k &= \\frac{n(n+1)}{2}
+\\end{align*}
+
+\\subsection{Theorems and Proofs}
+\\begin{theorem}\\label{thm:primes}
+There are infinitely many prime numbers.
+\\end{theorem}
+
+\\begin{proof}
+Suppose for contradiction that $p_1, p_2, \\dots, p_n$ is a finite list of all primes. Consider the integer
+\\[
+N = p_1 p_2 \\cdots p_n + 1.
+\\]
+Then $N > 1$ is not divisible by any $p_i$, so its prime factor must lie outside the list---a contradiction.
+\\end{proof}
+
+\\section*{Conclusion}
+By separating meaning from visual formatting (see Section~\\ref{sec:what}) and combining decades of typographic wisdom (Table~\\ref{tab:milestones}), \\LaTeX{} remains unmatched for technical and academic writing. Experiment with \\textbf{Outline}, \\textbf{2-Way Sync}, \\textbf{Export HTML}, and the \\textbf{Options} menu in the preview header above!
 
 \\end{document}
 `,

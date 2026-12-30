@@ -41,6 +41,10 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidFlowchartCurve,
     effectiveAppTheme,
   } = useMermaidRenderSettings();
+  const mermaidExportScale =
+    useSettingsStore((s) => s.settings.mermaidExportScale) ?? 2;
+  const mermaidExportBackground =
+    useSettingsStore((s) => s.settings.mermaidExportBackground) ?? "auto";
   const syncMode =
     useSettingsStore((s) => s.settings.markdownScrollSync) ?? "bidirectional";
   const clickToJump =
@@ -125,6 +129,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
       mermaidTheme,
       mermaidLook,
       mermaidFlowchartCurve,
+      mermaidExportScale,
+      mermaidExportBackground,
       effectiveAppTheme,
       exportRoots: exportRootsRef.current,
       onExpandDiagram: setExpandedDiagram,
@@ -140,6 +146,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidTheme,
     mermaidLook,
     mermaidFlowchartCurve,
+    mermaidExportScale,
+    mermaidExportBackground,
     effectiveAppTheme,
     tab.name,
     handleJumpToLine,
@@ -294,7 +302,9 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
               : "Mermaid diagram fullscreen preview"
           }
           isDarkSurface={expandedDiagram.isDarkSurface}
-          defaultBackgroundOverride={expandedDiagram.defaultBackgroundOverride}
+          exportScale={expandedDiagram.exportScale}
+          exportBackground={expandedDiagram.exportBackground}
+          showDataUriCopy={expandedDiagram.showDataUriCopy}
           onClose={() => setExpandedDiagram(null)}
         />
       )}

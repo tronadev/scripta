@@ -18,10 +18,8 @@ import {
   MERMAID_LOOK_OPTIONS,
   MERMAID_THEME_OPTIONS,
 } from "../services/mermaidRenderService";
-import {
-  VECTOR_CANVAS_BG_OPTIONS,
-  type VectorCanvasBackground,
-} from "./vectorCanvasOptions";
+import { CanvasBackgroundMenuItems } from "./CanvasBackgroundMenu";
+import type { VectorCanvasBackground } from "./vectorCanvasOptions";
 
 interface MermaidPreviewActionsProps {
   mermaidTheme: MermaidTheme;
@@ -118,14 +116,10 @@ export const MermaidPreviewActions: React.FC<MermaidPreviewActionsProps> = ({
           icon={<Palette className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
           alignGutter
         >
-          {VECTOR_CANVAS_BG_OPTIONS.map((opt) => (
-            <DropdownMenu.Item
-              key={opt.value}
-              label={opt.label}
-              checked={canvasBg === opt.value}
-              onSelect={() => onChangeCanvasBg(opt.value)}
-            />
-          ))}
+          <CanvasBackgroundMenuItems
+            value={canvasBg}
+            onChange={onChangeCanvasBg}
+          />
         </DropdownMenu.Sub>
       </DropdownMenu>
 

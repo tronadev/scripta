@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { Palette, X } from "lucide-react";
-import type { MermaidExportBackground } from "../../../core/types/file.types";
+import type {
+  VectorExportBackground,
+  VectorExportScale,
+} from "../../../core/types/file.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useVectorPanZoom } from "../hooks/useVectorPanZoom";
+import { CanvasBackgroundMenuItems } from "./CanvasBackgroundMenu";
 import { PreviewZoomControls } from "./PreviewZoomControls";
 import { VectorExportMenu } from "./VectorExportMenu";
 import { VectorCanvas } from "./VectorCanvas";
-import {
-  VECTOR_CANVAS_BG_OPTIONS,
-  type VectorCanvasBackground,
-} from "./vectorCanvasOptions";
+import type { VectorCanvasBackground } from "./vectorCanvasOptions";
 
 interface VectorLightboxModalProps {
   svgContent: string;
@@ -17,7 +18,9 @@ interface VectorLightboxModalProps {
   onClose: () => void;
   ariaLabel?: string;
   isDarkSurface?: boolean;
-  defaultBackgroundOverride?: MermaidExportBackground;
+  exportScale?: VectorExportScale;
+  exportBackground?: VectorExportBackground;
+  showDataUriCopy?: boolean;
   initialCanvasBg?: VectorCanvasBackground;
 }
 
@@ -27,7 +30,9 @@ export const VectorLightboxModal: React.FC<VectorLightboxModalProps> = ({
   onClose,
   ariaLabel = "Vector diagram fullscreen preview",
   isDarkSurface = false,
-  defaultBackgroundOverride,
+  exportScale = 2,
+  exportBackground = "auto",
+  showDataUriCopy = false,
   initialCanvasBg = "dots",
 }) => {
   const [canvasBg, setCanvasBg] =
@@ -87,14 +92,10 @@ export const VectorLightboxModal: React.FC<VectorLightboxModalProps> = ({
               </button>
             }
           >
-            {VECTOR_CANVAS_BG_OPTIONS.map((opt) => (
-              <DropdownMenu.Item
-                key={opt.value}
-                label={opt.label}
-                checked={canvasBg === opt.value}
-                onSelect={() => setCanvasBg(opt.value)}
-              />
-            ))}
+            <CanvasBackgroundMenuItems
+              value={canvasBg}
+              onChange={setCanvasBg}
+            />
           </DropdownMenu>
 
           <PreviewZoomControls
@@ -110,7 +111,9 @@ export const VectorLightboxModal: React.FC<VectorLightboxModalProps> = ({
             svgContent={svgContent}
             baseFileName={baseFileName}
             isDarkSurface={isDarkSurface}
-            defaultBackgroundOverride={defaultBackgroundOverride}
+            exportScale={exportScale}
+            exportBackground={exportBackground}
+            showDataUriCopy={showDataUriCopy}
           />
 
           <div className="h-3.5 w-px bg-[var(--border-subtle)]" />

@@ -3,11 +3,12 @@ import DOMPurify from "dompurify";
 import { Maximize2 } from "lucide-react";
 import { createRoot, type Root } from "react-dom/client";
 import type {
-  MermaidExportBackground,
   MermaidFlowchartCurve,
   MermaidLook,
   MermaidTheme,
   ThemeMode,
+  VectorExportBackground,
+  VectorExportScale,
 } from "../../../core/types/file.types";
 import {
   buildMermaidCacheKey,
@@ -24,7 +25,9 @@ export interface ExpandedDiagram {
   baseFileName: string;
   kind: "mermaid" | "svg";
   isDarkSurface?: boolean;
-  defaultBackgroundOverride?: MermaidExportBackground;
+  exportScale?: VectorExportScale;
+  exportBackground?: VectorExportBackground;
+  showDataUriCopy?: boolean;
 }
 
 export interface MarkdownEnhancerContext {
@@ -33,6 +36,8 @@ export interface MarkdownEnhancerContext {
   mermaidTheme: MermaidTheme;
   mermaidLook?: MermaidLook;
   mermaidFlowchartCurve?: MermaidFlowchartCurve;
+  mermaidExportScale?: VectorExportScale;
+  mermaidExportBackground?: VectorExportBackground;
   effectiveAppTheme: ThemeMode;
   exportRoots: Map<HTMLElement, Root>;
   onExpandDiagram: (diagram: ExpandedDiagram) => void;
@@ -97,7 +102,9 @@ function renderVectorToolbar(
   options: {
     kind: "mermaid" | "svg";
     isDarkSurface?: boolean;
-    defaultBackgroundOverride?: MermaidExportBackground;
+    exportScale?: VectorExportScale;
+    exportBackground?: VectorExportBackground;
+    showDataUriCopy?: boolean;
   },
 ): void {
   root.render(
@@ -114,7 +121,9 @@ function renderVectorToolbar(
               baseFileName,
               kind: options.kind,
               isDarkSurface: options.isDarkSurface,
-              defaultBackgroundOverride: options.defaultBackgroundOverride,
+              exportScale: options.exportScale,
+              exportBackground: options.exportBackground,
+              showDataUriCopy: options.showDataUriCopy,
             }),
           className:
             "flex items-center justify-center p-1 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] hover:text-[var(--text-highlight)] transition-colors cursor-pointer",
@@ -127,7 +136,9 @@ function renderVectorToolbar(
         svgContent: svg,
         baseFileName,
         isDarkSurface: options.isDarkSurface,
-        defaultBackgroundOverride: options.defaultBackgroundOverride,
+        exportScale: options.exportScale,
+        exportBackground: options.exportBackground,
+        showDataUriCopy: options.showDataUriCopy,
       }),
     ),
   );
@@ -142,7 +153,9 @@ function mountVectorWrapper(
     kind: "mermaid" | "svg";
     mermaidCode?: string;
     isDarkSurface?: boolean;
-    defaultBackgroundOverride?: MermaidExportBackground;
+    exportScale?: VectorExportScale;
+    exportBackground?: VectorExportBackground;
+    showDataUriCopy?: boolean;
   },
 ): void {
   const wrapper = document.createElement("div");
@@ -245,7 +258,8 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
     const baseFileName = tabName ? `${tabName}-svg-${idx + 1}` : `svg-${idx + 1}`;
     mountVectorWrapper(ctx, cleanSvg, baseFileName, codeEl.parentElement, {
       kind: "svg",
-      defaultBackgroundOverride: "transparent",
+      exportBackground: "transparent",
+      showDataUriCopy: true,
     });
   });
 
@@ -264,7 +278,8 @@ export const svgEnhancer: MarkdownBlockEnhancer = (ctx) => {
       : `inline-svg-${idx + 1}`;
     mountVectorWrapper(ctx, serialized, baseFileName, svgEl, {
       kind: "svg",
-      defaultBackgroundOverride: "transparent",
+      exportBackground: "transparent",
+      showDataUriCopy: true,
     });
   });
 };
@@ -359,6 +374,8 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
           renderVectorToolbar(root, svg, diagramBaseName, onExpandDiagram, {
             kind: "mermaid",
             isDarkSurface,
+            exportScale: ctx.mermaidExportScale,
+            exportBackground: ctx.mermaidExportBackground,
           });
         }
       } else {
@@ -366,6 +383,8 @@ export const mermaidEnhancer: MarkdownBlockEnhancer = async (ctx) => {
           kind: "mermaid",
           mermaidCode: code,
           isDarkSurface,
+          exportScale: ctx.mermaidExportScale,
+          exportBackground: ctx.mermaidExportBackground,
         });
       }
     } catch (err: unknown) {

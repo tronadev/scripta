@@ -51,6 +51,10 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
 
   const lastRenderedContentRef = useRef<string | null>(null);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const mermaidExportScale =
+    useSettingsStore((s) => s.settings.mermaidExportScale) ?? 2;
+  const mermaidExportBackground =
+    useSettingsStore((s) => s.settings.mermaidExportBackground) ?? "auto";
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const editorViewCtx = useOptionalEditorView();
 
@@ -199,6 +203,8 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
           svgContent={svgContent}
           baseFileName={tab.name || "diagram"}
           isDarkSurface={isDarkSurface}
+          exportScale={mermaidExportScale}
+          exportBackground={mermaidExportBackground}
         />
       </div>,
     );
@@ -213,6 +219,8 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidFlowchartCurve,
     canvasBg,
     isDarkSurface,
+    mermaidExportScale,
+    mermaidExportBackground,
     updateSettings,
     handleChangeCanvasBg,
     zoom,
@@ -297,6 +305,8 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
           baseFileName={tab.name || "diagram"}
           ariaLabel="Mermaid diagram fullscreen preview"
           isDarkSurface={isDarkSurface}
+          exportScale={mermaidExportScale}
+          exportBackground={mermaidExportBackground}
           initialCanvasBg={canvasBg}
           onClose={() => setIsFullscreen(false)}
         />

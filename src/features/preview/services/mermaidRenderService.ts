@@ -42,13 +42,10 @@ export const MERMAID_CURVE_OPTIONS: readonly MermaidOptionMeta<MermaidFlowchartC
     { value: "rounded", label: "Rounded (ELK)" },
   ];
 
+import { VECTOR_EXPORT_SCALE_OPTIONS } from "../components/vectorCanvasOptions";
+
 export const MERMAID_EXPORT_SCALE_OPTIONS: readonly MermaidOptionMeta<MermaidExportScale>[] =
-  [
-    { value: 1, label: "1x" },
-    { value: 2, label: "2x (Retina)" },
-    { value: 3, label: "3x (HiDPI)" },
-    { value: 4, label: "4x (Print)" },
-  ];
+  VECTOR_EXPORT_SCALE_OPTIONS;
 
 export const MERMAID_EXPORT_BG_OPTIONS: readonly MermaidOptionMeta<MermaidExportBackground>[] =
   [

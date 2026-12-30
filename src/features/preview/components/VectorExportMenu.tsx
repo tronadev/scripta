@@ -6,13 +6,17 @@ import {
   Download,
   FileCode,
   Image as ImageIcon,
+  Link2,
 } from "lucide-react";
-import type { MermaidExportBackground } from "../../../core/types/file.types";
+import type {
+  VectorExportBackground,
+  VectorExportScale,
+} from "../../../core/types/file.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { useSettingsStore } from "../../settings/store/settingsStore";
 import { sanitizeTabName } from "../../../core/utils/exportNaming";
 import {
   copySvgAsPngToClipboard,
+  copySvgDataUriToClipboard,
   copySvgToClipboard,
   exportSvgToFile,
   exportSvgToRaster,
@@ -25,30 +29,28 @@ interface VectorExportMenuProps {
   baseFileName?: string;
   /** True when the rendered vector uses light foreground ink on a dark surface (e.g. Mermaid dark theme). */
   isDarkSurface?: boolean;
-  /** Optional default background override when caller is not Mermaid (e.g. "transparent" for standalone SVG). */
-  defaultBackgroundOverride?: MermaidExportBackground;
+  /** Raster export scale multiplier (DIP: passed explicitly by caller). */
+  exportScale?: VectorExportScale;
+  /** Export background mode (DIP: passed explicitly by caller). */
+  exportBackground?: VectorExportBackground;
+  /** Shows the "Copy Data URI" action (useful for standalone & embedded SVGs). */
+  showDataUriCopy?: boolean;
   className?: string;
 }
+
+type CopyFeedback = "copied-svg" | "copied-png" | "copied-uri" | null;
 
 export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
   svgContent,
   baseFileName = "diagram",
   isDarkSurface = false,
-  defaultBackgroundOverride,
+  exportScale = 2,
+  exportBackground = "auto",
+  showDataUriCopy = false,
   className = "",
 }) => {
-  const [feedback, setFeedback] = useState<"copied-svg" | "copied-png" | null>(
-    null,
-  );
+  const [feedback, setFeedback] = useState<CopyFeedback>(null);
   const timerRef = useRef<number | null>(null);
-
-  const exportScale =
-    useSettingsStore((s) => s.settings.mermaidExportScale) ?? 2;
-  const configuredBg = useSettingsStore(
-    (s) => s.settings.mermaidExportBackground,
-  );
-  const effectiveBgMode: MermaidExportBackground =
-    defaultBackgroundOverride ?? configuredBg ?? "auto";
 
   useEffect(() => {
     return () => {
@@ -58,7 +60,7 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
     };
   }, []);
 
-  const flashFeedback = (kind: "copied-svg" | "copied-png") => {
+  const flashFeedback = (kind: Exclude<CopyFeedback, null>) => {
     setFeedback(kind);
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -78,7 +80,7 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
         exportSvgToFile(svgContent, tabName);
       } else {
         const backgroundColor = resolveExportBackgroundColor(
-          effectiveBgMode,
+          exportBackground,
           isDarkSurface,
           format,
         );
@@ -101,7 +103,7 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
   const handleCopyPng = async () => {
     if (!svgContent) return;
     const backgroundColor = resolveExportBackgroundColor(
-      effectiveBgMode,
+      exportBackground,
       isDarkSurface,
       "png",
     );
@@ -112,12 +114,20 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
     if (ok) flashFeedback("copied-png");
   };
 
+  const handleCopyDataUri = async () => {
+    if (!svgContent) return;
+    const ok = await copySvgDataUriToClipboard(svgContent);
+    if (ok) flashFeedback("copied-uri");
+  };
+
   const triggerLabel =
     feedback === "copied-png"
       ? "PNG Copied"
       : feedback === "copied-svg"
         ? "SVG Copied"
-        : "Export";
+        : feedback === "copied-uri"
+          ? "URI Copied"
+          : "Export";
 
   return (
     <DropdownMenu
@@ -160,6 +170,13 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
         icon={<Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
         onSelect={() => void handleCopySvg()}
       />
+      {showDataUriCopy && (
+        <DropdownMenu.Item
+          label="Copy Data URI"
+          icon={<Link2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+          onSelect={() => void handleCopyDataUri()}
+        />
+      )}
 
       <DropdownMenu.Separator />
 

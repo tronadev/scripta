@@ -3,6 +3,7 @@ import {
   resolveExportBackgroundColor,
   sanitizeSvgForExport,
   svgToBase64DataUrl,
+  svgToCompactDataUri,
 } from "../vectorExportService";
 
 describe("vectorExportService", () => {
@@ -39,5 +40,12 @@ describe("vectorExportService", () => {
       Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0)),
     );
     expect(decoded).toBe(svg);
+  });
+
+  it("encodes compact UTF-8 SVG Data URI and ensures xmlns is present", () => {
+    const uri = svgToCompactDataUri(`<svg viewBox="0 0 10 10">\n  <circle cx="5" cy="5" r="4" />\n</svg>`);
+    expect(uri.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
+    expect(uri).toContain("xmlns='http://www.w3.org/2000/svg'");
+    expect(uri).not.toContain("\n");
   });
 });

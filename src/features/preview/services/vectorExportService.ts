@@ -1,6 +1,6 @@
 import type {
-  MermaidExportBackground,
-  MermaidExportScale,
+  VectorExportBackground,
+  VectorExportScale,
 } from "../../../core/types/file.types";
 import {
   TIMESTAMP_MS,
@@ -8,13 +8,14 @@ import {
   triggerFileDownload,
 } from "../../../core/utils/exportNaming";
 import { printLiveElement } from "../../../core/utils/printUtils";
+import { parseSvgDimensions } from "./svgService";
 
 export type ExportImageFormat = "svg" | "png" | "jpeg" | "webp";
 export type RasterImageFormat = Exclude<ExportImageFormat, "svg">;
 
 export interface RasterExportOptions {
   backgroundColor?: string;
-  scale?: MermaidExportScale | number;
+  scale?: VectorExportScale | number;
 }
 
 const DARK_EXPORT_BG = "#0f172a";
@@ -29,7 +30,7 @@ const DEFAULT_MONO_FONT =
  * JPEG never supports transparency so it falls back to the surface color.
  */
 export function resolveExportBackgroundColor(
-  mode: MermaidExportBackground = "auto",
+  mode: VectorExportBackground = "auto",
   isDarkSurface = false,
   format: RasterImageFormat = "png",
 ): string | undefined {
@@ -100,6 +101,25 @@ export function svgToBase64DataUrl(svgContent: string): string {
 }
 
 /**
+ * Encodes an SVG string into a compact UTF-8 Data URI suitable for
+ * CSS `background-image: url("...")` and `<img src="...">`.
+ */
+export function svgToCompactDataUri(svgContent: string): string {
+  const sanitized = sanitizeSvgForExport(svgContent).trim();
+  const withXmlns = /xmlns\s*=/.test(sanitized)
+    ? sanitized
+    : sanitized.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+  const compact = withXmlns.replace(/\r?\n/g, " ").replace(/\s{2,}/g, " ");
+  const encoded = encodeURIComponent(compact)
+    .replaceAll("%20", " ")
+    .replaceAll("%3D", "=")
+    .replaceAll("%3A", ":")
+    .replaceAll("%2F", "/")
+    .replaceAll("%22", "'");
+  return `data:image/svg+xml;charset=utf-8,${encoded}`;
+}
+
+/**
  * Downloads raw SVG markup as a `.svg` file named `{TAB_NAME}_svg_{TIMESTAMP_MS}.svg`.
  */
 export function exportSvgToFile(
@@ -141,24 +161,9 @@ export async function renderSvgToRasterBlob(
   const svgDoc = parser.parseFromString(sanitizedSvg, "image/svg+xml");
   const svgEl = svgDoc.documentElement;
 
-  let width = parseFloat(svgEl.getAttribute("width") || "0");
-  let height = parseFloat(svgEl.getAttribute("height") || "0");
-
-  if (!width || !height) {
-    const viewBox = svgEl.getAttribute("viewBox");
-    if (viewBox) {
-      const parts = viewBox.trim().split(/[\s,]+/).map(Number);
-      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-        width = parts[2];
-        height = parts[3];
-      }
-    }
-  }
-
-  if (!width || !height) {
-    width = 800;
-    height = 600;
-  }
+  const dims = parseSvgDimensions(svgEl);
+  const width = dims.width ?? 800;
+  const height = dims.height ?? 600;
 
   svgEl.setAttribute("width", width.toString());
   svgEl.setAttribute("height", height.toString());
@@ -242,6 +247,21 @@ export async function copySvgToClipboard(svgContent: string): Promise<boolean> {
   if (!svgContent || !navigator.clipboard?.writeText) return false;
   try {
     await navigator.clipboard.writeText(svgContent);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Copies a compact UTF-8 SVG Data URI to the clipboard.
+ */
+export async function copySvgDataUriToClipboard(
+  svgContent: string,
+): Promise<boolean> {
+  if (!svgContent || !navigator.clipboard?.writeText) return false;
+  try {
+    await navigator.clipboard.writeText(svgToCompactDataUri(svgContent));
     return true;
   } catch {
     return false;

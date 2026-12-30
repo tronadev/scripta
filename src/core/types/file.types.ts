@@ -92,9 +92,13 @@ export type MermaidFlowchartCurve =
   | "monotoneX"
   | "rounded";
 
-export type MermaidExportScale = 1 | 2 | 3 | 4;
+export type VectorExportScale = 1 | 2 | 3 | 4;
 
-export type MermaidExportBackground = "auto" | "transparent" | "light" | "dark";
+export type VectorExportBackground = "auto" | "transparent" | "light" | "dark";
+
+export type MermaidExportScale = VectorExportScale;
+
+export type MermaidExportBackground = VectorExportBackground;
 
 export type TabBarPosition = "top" | "left" | "right";
 

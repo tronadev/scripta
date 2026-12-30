@@ -1,29 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
+import { parseSvgDimensions } from "../services/svgService";
 
 export function extractSvgNaturalSize(
   svgEl: SVGSVGElement,
   fallbackZoom = 1,
 ): { width: number; height: number } | null {
-  const viewBoxAttr = svgEl.getAttribute("viewBox");
-  if (viewBoxAttr) {
-    const parts = viewBoxAttr.trim().split(/[\s,]+/).map(Number);
-    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-      return { width: parts[2], height: parts[3] };
-    }
+  const dims = parseSvgDimensions(svgEl);
+  if (dims.width !== null && dims.height !== null) {
+    return { width: dims.width, height: dims.height };
   }
 
   const baseVal = svgEl.viewBox?.baseVal;
   if (baseVal && baseVal.width > 0 && baseVal.height > 0) {
     return { width: baseVal.width, height: baseVal.height };
-  }
-
-  const attrW = svgEl.getAttribute("width") || "";
-  const attrH = svgEl.getAttribute("height") || "";
-  const parsedW = !attrW.includes("%") ? parseFloat(attrW) : 0;
-  const parsedH = !attrH.includes("%") ? parseFloat(attrH) : 0;
-  if (parsedW > 0 && parsedH > 0) {
-    return { width: parsedW, height: parsedH };
   }
 
   const rect = svgEl.getBoundingClientRect();

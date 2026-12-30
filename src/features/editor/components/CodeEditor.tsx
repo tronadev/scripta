@@ -48,7 +48,6 @@ import {
   clearBookmarksEffect,
   getBookmarkLineNumbers,
 } from "../services/bookmarkExtension";
-import { markdownHangingIndent } from "../services/markdownHangingIndent";
 import { buildEditorAutocompleteExtension } from "../services/editorCompletionSources";
 
 interface CodeEditorProps {
@@ -145,20 +144,35 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const csvColumnTooltip = useSettingsStore(
     (s) => s.settings.csvColumnTooltip ?? true,
   );
+  const markdownHangingIndentEnabled = useSettingsStore(
+    (s) => s.settings.markdownHangingIndent ?? true,
+  );
+  const markdownCodeBlockHighlight = useSettingsStore(
+    (s) => s.settings.markdownCodeBlockHighlight ?? true,
+  );
 
   const isConfigurableLanguage = isLanguageExtensionConfigurable(language);
-  const languageOptions = useMemo<LanguageExtensionOptions | undefined>(
-    () =>
-      isConfigurableLanguage
-        ? {
-            csv: {
-              rainbowColors: csvRainbowColors,
-              columnTooltip: csvColumnTooltip,
-            },
-          }
-        : undefined,
-    [isConfigurableLanguage, csvRainbowColors, csvColumnTooltip],
-  );
+  const languageOptions = useMemo<LanguageExtensionOptions | undefined>(() => {
+    if (!isConfigurableLanguage) return undefined;
+    return {
+      csv: {
+        rainbowColors: csvRainbowColors,
+        columnTooltip: csvColumnTooltip,
+      },
+      markdown: {
+        hangingIndent: markdownHangingIndentEnabled,
+        codeBlockHighlight: markdownCodeBlockHighlight,
+        lineWrapping,
+      },
+    };
+  }, [
+    isConfigurableLanguage,
+    csvRainbowColors,
+    csvColumnTooltip,
+    markdownHangingIndentEnabled,
+    markdownCodeBlockHighlight,
+    lineWrapping,
+  ]);
 
   const systemPrefersDark = useSyncExternalStore(
     subscribeSystemTheme,
@@ -258,13 +272,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         ),
         compartments.theme.of(isDarkMode ? oneDark : []),
         compartments.fontSize.of(baseTheme),
-        compartments.wrapping.of(
-          lineWrapping
-            ? language === "markdown"
-              ? [EditorView.lineWrapping, markdownHangingIndent]
-              : EditorView.lineWrapping
-            : [],
-        ),
+        compartments.wrapping.of(lineWrapping ? EditorView.lineWrapping : []),
         compartments.whitespace.of(
           showWhitespace
             ? [highlightWhitespace(), highlightTrailingWhitespace()]
@@ -400,20 +408,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   }, [compartments, fontSize]);
 
-  // Update line wrapping dynamically (with hanging indent for Markdown lists)
+  // Update line wrapping dynamically
   useEffect(() => {
     if (viewRef.current) {
       viewRef.current.dispatch({
         effects: compartments.wrapping.reconfigure(
-          lineWrapping
-            ? language === "markdown"
-              ? [EditorView.lineWrapping, markdownHangingIndent]
-              : EditorView.lineWrapping
-            : [],
+          lineWrapping ? EditorView.lineWrapping : [],
         ),
       });
     }
-  }, [compartments, language, lineWrapping]);
+  }, [compartments, lineWrapping]);
 
   // Update line numbers dynamically
   useEffect(() => {

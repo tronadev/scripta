@@ -1,12 +1,14 @@
 import type { Extension } from "@codemirror/state";
 import type {
   CsvHighlightOptions,
+  MarkdownExtensionOptions,
   PreviewType,
   SupportedLanguage,
 } from "../types/file.types";
 
 export interface LanguageExtensionOptions {
   csv?: CsvHighlightOptions;
+  markdown?: MarkdownExtensionOptions;
 }
 
 export type LanguageExtensionFactory = (
@@ -47,9 +49,12 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "md",
       defaultPreviewType: "markdown",
       showInMenu: true,
-      loadCodeMirrorExtension: async () => {
-        const { markdown } = await import("@codemirror/lang-markdown");
-        return markdown();
+      loadCodeMirrorExtensionFactory: async () => {
+        const { markdownExtension } = await import(
+          "../../features/editor/services/markdownExtension"
+        );
+        return (options?: LanguageExtensionOptions) =>
+          markdownExtension(options?.markdown);
       },
     },
     csv: {

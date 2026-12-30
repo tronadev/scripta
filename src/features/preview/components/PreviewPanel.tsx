@@ -13,7 +13,7 @@ import {
   Palette,
   Table as TableIcon,
   Printer,
-  Binary,
+  Sigma,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
@@ -96,7 +96,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
       case "csv":
         return <TableIcon className="w-3.5 h-3.5 text-[var(--accent)]" />;
       case "latex":
-        return <Binary className="w-3.5 h-3.5 text-[var(--accent-purple)]" />;
+        return <Sigma className="w-3.5 h-3.5 text-[var(--accent-purple)]" />;
       case "mermaid":
       case "markdown":
         return <Eye className="w-3.5 h-3.5 text-[var(--accent)]" />;

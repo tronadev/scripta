@@ -84,12 +84,25 @@ export function detectLanguageFromContent(
     return "html";
   }
 
-  // 3. SVG: Root is <svg>
+  // 3. Markdown: check before SVG so Markdown docs containing inline <svg> stay Markdown
+  if (
+    /(?:^#{1,6}\s+[a-zA-Z0-9].*?(?:\n|$)|```[\s\S]*?```|\[.+?\]\(https?:\/\/.+?\)|^\s*[-*+]\s+[a-zA-Z0-9].*\n\s*[-*+]\s+[a-zA-Z0-9])/m.test(
+      trimmed,
+    ) &&
+    // Ensure it's not a Python comment file (e.g. starting with # but containing python code like print or =)
+    !/(?:print\s*\(|input\s*\(|def\s+\w+|import\s+\w+|[a-zA-Z_]\w*\s*=\s*float\(|[a-zA-Z_]\w*\s*=\s*input\()/m.test(
+      trimmed,
+    )
+  ) {
+    return "markdown";
+  }
+
+  // 4. SVG: Root is <svg>
   if (/<svg[\s\S]*?xmlns/i.test(trimmed) || /^<svg[\s>]/i.test(trimmed)) {
     return "svg";
   }
 
-  // 4. CSS: Contains CSS selector blocks with typical declarations
+  // 5. CSS: Contains CSS selector blocks with typical declarations
   if (
     /(?:[.#][A-Za-z0-9_-]+|[a-z0-9_-]+)\s*\{[\s\S]*?(?:color|margin|padding|display|background|border|font|width|height)\s*:/i.test(
       trimmed,
@@ -99,7 +112,7 @@ export function detectLanguageFromContent(
     return "css";
   }
 
-  // 5. Python: typical python keywords, builtins, and constructs
+  // 6. Python: typical python keywords, builtins, and constructs
   if (
     /(?:def\s+[a-zA-Z_]\w*\s*\(|class\s+[a-zA-Z_]\w*\s*[:(]|if\s+__name__\s*==\s*['"]__main__['"]|from\s+\w+\s+import\s+\w+|import\s+(?:sys|os|math|random|json|time|re|datetime)\b)/m.test(
       trimmed,
@@ -112,7 +125,7 @@ export function detectLanguageFromContent(
     return "python";
   }
 
-  // 6. JavaScript / TypeScript
+  // 7. JavaScript / TypeScript
   if (
     /(?:import\s+.*?\s+from\s+['"].*?['"]|export\s+(?:default\s+)?(?:const|function|class)|const\s+\w+\s*=\s*(?:\([^)]*\)|[a-zA-Z_]\w*)\s*=>|console\.(?:log|error|warn)\()/m.test(
       trimmed,
@@ -127,19 +140,6 @@ export function detectLanguageFromContent(
       return "typescript";
     }
     return "javascript";
-  }
-
-  // 7. Markdown: requires at least 2 markdown structural indicators or headers with markdown formatting
-  if (
-    /(?:^#{1,6}\s+[a-zA-Z0-9].*?(?:\n|$)|```[\s\S]*?```|\[.+?\]\(https?:\/\/.+?\)|^\s*[-*+]\s+[a-zA-Z0-9].*\n\s*[-*+]\s+[a-zA-Z0-9])/m.test(
-      trimmed,
-    ) &&
-    // Ensure it's not a Python comment file (e.g. starting with # but containing python code like print or =)
-    !/(?:print\s*\(|input\s*\(|def\s+\w+|import\s+\w+|[a-zA-Z_]\w*\s*=\s*float\(|[a-zA-Z_]\w*\s*=\s*input\()/m.test(
-      trimmed,
-    )
-  ) {
-    return "markdown";
   }
 
   // 8. Mermaid: standard diagram header declarations

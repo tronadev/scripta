@@ -95,6 +95,11 @@ describe("fileDetection", () => {
       expect(
         detectLanguageFromContent('<svg xmlns="http://www.w3.org/2000/svg"/>'),
       ).toBe("svg");
+      expect(
+        detectLanguageFromContent(
+          '# Diagram\n\n<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>',
+        ),
+      ).toBe("markdown");
       expect(detectLanguageFromContent("def greet(name):\n  print(name)")).toBe(
         "python",
       );

@@ -181,11 +181,10 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultPreviewType: "latex",
       showInMenu: true,
       loadCodeMirrorExtension: async () => {
-        const [{ StreamLanguage }, { stex }] = await Promise.all([
-          import("@codemirror/language"),
-          import("@codemirror/legacy-modes/mode/stex"),
-        ]);
-        return StreamLanguage.define(stex);
+        const { latexExtension } = await import(
+          "../../features/editor/services/latexExtension"
+        );
+        return latexExtension();
       },
     },
     xml: {

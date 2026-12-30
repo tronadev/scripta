@@ -107,8 +107,10 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultPreviewType: "css",
       showInMenu: true,
       loadCodeMirrorExtension: async () => {
-        const { css } = await import("@codemirror/lang-css");
-        return css();
+        const { cssExtension } = await import(
+          "../../features/editor/services/cssExtension"
+        );
+        return cssExtension();
       },
     },
     json: {

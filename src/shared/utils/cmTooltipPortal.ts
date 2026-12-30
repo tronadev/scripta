@@ -20,8 +20,9 @@ const PORTAL_CONFIG: Record<
  * Returns a zero-size fixed portal element appended to `document.body` for
  * CodeMirror 6 `tooltips({ parent })`.
  *
- * - `"workspace"` (default): sits above toolbars/floating widgets but strictly
- *   below modals (`ShortcutMapper`, `Preferences`, `ScriptManager`, dialogs).
+ * - `"workspace"` (default): sits above toolbars/menubar but strictly below
+ *   floating dialogs/overlays (`Find & Replace`, drag overlay) and modals
+ *   (`ShortcutMapper`, `Preferences`, `ScriptManager`, dialogs).
  * - `"modal"`: sits at the top overlay layer for embedded editors rendered
  *   inside modals (e.g. Script Manager).
  */

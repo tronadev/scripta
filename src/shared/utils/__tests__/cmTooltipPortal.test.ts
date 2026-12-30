@@ -8,14 +8,15 @@ describe("getCodeMirrorTooltipPortal", () => {
     document.getElementById("cm-tooltip-portal-modal")?.remove();
   });
 
-  it("places main workspace tooltips strictly below modals", () => {
+  it("places main workspace tooltips below floating dialogs and modals", () => {
     const portal = getCodeMirrorTooltipPortal();
     expect(portal.id).toBe("cm-tooltip-portal");
     expect(Number(portal.style.zIndex)).toBe(Z_INDEX.WORKSPACE_TOOLTIP);
-    expect(Number(portal.style.zIndex)).toBeLessThan(Z_INDEX.MODAL_BASE);
-    expect(Number(portal.style.zIndex)).toBeGreaterThan(
+    expect(Number(portal.style.zIndex)).toBeGreaterThan(Z_INDEX.MENUBAR);
+    expect(Number(portal.style.zIndex)).toBeLessThan(
       Z_INDEX.WORKSPACE_FLOATING,
     );
+    expect(Number(portal.style.zIndex)).toBeLessThan(Z_INDEX.MODAL_BASE);
   });
 
   it("places embedded modal editor tooltips above modals", () => {

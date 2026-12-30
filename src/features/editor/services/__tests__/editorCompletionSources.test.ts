@@ -7,6 +7,8 @@ import {
 } from "@codemirror/autocomplete";
 import {
   buildEditorAutocompleteExtension,
+  detectMermaidDiagramKind,
+  findEnclosingMermaidFence,
   isCodeLanguage,
   markdownCompletionSource,
   mermaidCompletionSource,
@@ -67,11 +69,16 @@ describe("editorCompletionSources", () => {
     );
   });
 
-  it("provides Mermaid diagram headers, keywords, and arrows", () => {
+  it("provides context-aware Mermaid completions and delegates inside Markdown fences", () => {
     const doc = "flow";
     const res = runSource(doc, doc.length, mermaidCompletionSource, false);
     expect(res?.options.map((o) => o.label)).toEqual(
-      expect.arrayContaining(["flowchart TD", "flowchart LR", "sequenceDiagram"]),
+      expect.arrayContaining([
+        "flowchart TD",
+        "flowchart LR",
+        "sequenceDiagram",
+        "timeline",
+      ]),
     );
 
     const arrowDoc = "--";
@@ -84,6 +91,31 @@ describe("editorCompletionSources", () => {
     expect(arrowRes?.options.map((o) => o.label)).toEqual(
       expect.arrayContaining(["-->", "-.->", "==>", "-->>"]),
     );
+
+    // Context-aware sequenceDiagram skips flowchart subgraph
+    expect(detectMermaidDiagramKind("sequenceDiagram\nAlice->>Bob: Hi")).toBe(
+      "sequence",
+    );
+    const seqDoc = "sequenceDiagram\n  par";
+    const seqRes = runSource(
+      seqDoc,
+      seqDoc.length,
+      mermaidCompletionSource,
+      false,
+    );
+    expect(seqRes?.options.map((o) => o.label)).toContain("participant");
+    expect(seqRes?.options.map((o) => o.label)).not.toContain("subgraph");
+
+    // Markdown fence delegation reuses mermaidCompletionSource directly
+    const mdDoc = "# Doc\n\n```mermaid\nsequenceDiagram\n  act";
+    expect(findEnclosingMermaidFence(mdDoc)).toBe("sequenceDiagram\n  act");
+    const mdRes = runSource(mdDoc, mdDoc.length, markdownCompletionSource, false);
+    expect(mdRes?.options.map((o) => o.label)).toContain("actor");
+    expect(mdRes?.options.map((o) => o.label)).not.toContain("subgraph");
+
+    // Closed fence no longer delegates
+    const closedMd = "```mermaid\nsequenceDiagram\n```\n\nplain";
+    expect(findEnclosingMermaidFence(closedMd)).toBeNull();
   });
 
   it("returns empty extension for off mode and valid extensions for smart/manual", () => {

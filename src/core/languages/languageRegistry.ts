@@ -161,6 +161,12 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "mmd",
       defaultPreviewType: "mermaid",
       showInMenu: true,
+      loadCodeMirrorExtension: async () => {
+        const { mermaidExtension } = await import(
+          "../../features/editor/services/mermaidExtension"
+        );
+        return mermaidExtension();
+      },
     },
     latex: {
       id: "latex",

@@ -72,6 +72,14 @@ const MARKDOWN_CODE_LANGUAGES: readonly LanguageDescription[] = [
       return new LanguageSupport(StreamLanguage.define(stex));
     },
   }),
+  LanguageDescription.of({
+    name: "Mermaid",
+    alias: ["mermaid", "mmd"],
+    load: async () => {
+      const { mermaidLanguageSupport } = await import("./mermaidExtension");
+      return mermaidLanguageSupport();
+    },
+  }),
 ];
 
 /**

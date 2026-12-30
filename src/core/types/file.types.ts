@@ -83,6 +83,19 @@ export type ThemeMode = "dark" | "light" | "system";
 
 export type MermaidTheme = "auto" | "dark" | "default" | "forest" | "neutral";
 
+export type MermaidLook = "classic" | "handDrawn" | "neo";
+
+export type MermaidFlowchartCurve =
+  | "basis"
+  | "linear"
+  | "stepBefore"
+  | "monotoneX"
+  | "rounded";
+
+export type MermaidExportScale = 1 | 2 | 3 | 4;
+
+export type MermaidExportBackground = "auto" | "transparent" | "light" | "dark";
+
 export type TabBarPosition = "top" | "left" | "right";
 
 export type TabIconTheme = "vibrant" | "accent" | "monochrome" | "pastel";
@@ -141,6 +154,10 @@ export interface EditorSettings {
   autoCheckUpdates?: boolean;
   checkUpdateInterval?: number; // In hours: 0 (manual), 1, 3, 24
   mermaidTheme?: MermaidTheme;
+  mermaidLook?: MermaidLook;
+  mermaidFlowchartCurve?: MermaidFlowchartCurve;
+  mermaidExportScale?: MermaidExportScale;
+  mermaidExportBackground?: MermaidExportBackground;
   tabIconTheme?: TabIconTheme;
   jsonTheme?: JsonTheme;
   previewPerfPreset?: PreviewPerformancePreset;

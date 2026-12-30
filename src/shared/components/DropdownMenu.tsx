@@ -1,4 +1,11 @@
-import React, { useState, useRef, useEffect, useCallback, useId } from "react";
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useId,
+} from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
@@ -212,22 +219,22 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
 
   useEffect(() => clearCloseTimer, [clearCloseTimer]);
 
-  // Auto-flip if overflowing viewport edge on desktop
-  useEffect(() => {
-    if (isOpen && !isMobile && subMenuRef.current) {
-      const rect = subMenuRef.current.getBoundingClientRect();
-      if (rect.right > window.innerWidth - 10) {
-        setFlipLeft(true);
-      } else {
-        setFlipLeft(false);
-      }
+  // Auto-flip before paint based on parent item space so the flyout never clips or oscillates.
+  useLayoutEffect(() => {
+    if (!isOpen || isMobile || !itemRef.current || !subMenuRef.current) return;
 
-      if (rect.bottom > window.innerHeight - 10) {
-        setFlipTop(true);
-      } else {
-        setFlipTop(false);
-      }
-    }
+    const itemRect = itemRef.current.getBoundingClientRect();
+    const subWidth = subMenuRef.current.offsetWidth || 180;
+    const subHeight = subMenuRef.current.offsetHeight || 160;
+    const margin = 10;
+
+    const spaceRight = window.innerWidth - itemRect.right - margin;
+    const spaceLeft = itemRect.left - margin;
+    setFlipLeft(spaceRight < subWidth && spaceLeft >= spaceRight);
+
+    const spaceBelow = window.innerHeight - itemRect.top - margin;
+    const spaceAbove = itemRect.bottom - margin;
+    setFlipTop(spaceBelow < subHeight && spaceAbove > spaceBelow);
   }, [isOpen, isMobile]);
 
   if (isMobile) {

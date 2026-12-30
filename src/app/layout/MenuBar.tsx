@@ -90,6 +90,7 @@ export const MenuBar: React.FC = () => {
       <div className="hidden md:block">
         <DropdownMenu
           align="right"
+          openOnHover
           trigger={
             <button
               type="button"
@@ -104,9 +105,20 @@ export const MenuBar: React.FC = () => {
         </DropdownMenu>
       </div>
 
-      <div className="hidden md:flex items-center gap-1.5 text-[0.6875rem] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap">
+      <button
+        type="button"
+        onClick={() => openModal("about")}
+        title={`About ${APP_TITLE}`}
+        className="hidden md:flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+      >
+        <img
+          src="/icon.svg"
+          alt=""
+          aria-hidden="true"
+          className="w-3.5 h-3.5 shrink-0"
+        />
         <span>{APP_TITLE}</span>
-      </div>
+      </button>
 
       <MobileBrandMenu />
     </div>

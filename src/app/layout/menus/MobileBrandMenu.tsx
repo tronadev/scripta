@@ -29,6 +29,12 @@ export const MobileBrandMenu: React.FC = () => {
             type="button"
             className="flex items-center gap-1 text-[0.6875rem] px-2 py-0.5 bg-[var(--bg-surface)] text-[var(--accent)] rounded-xs border border-[var(--border-color)] font-medium shrink-0 whitespace-nowrap active:scale-95 transition-transform"
           >
+            <img
+              src="/icon.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-3.5 h-3.5 shrink-0"
+            />
             <span>{APP_TITLE}</span>
             <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
           </button>

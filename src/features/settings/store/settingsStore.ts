@@ -23,6 +23,15 @@ export function applyUiScaleToDOM(scale: number = DEFAULT_UI_SCALE): void {
   document.documentElement.style.fontSize = `${(16 * clamped) / 100}px`;
 }
 
+export function applyMenuIconsToDOM(colorful: boolean = true): void {
+  if (typeof document === "undefined") return;
+  if (colorful) {
+    document.documentElement.removeAttribute("data-menu-icons");
+  } else {
+    document.documentElement.setAttribute("data-menu-icons", "monochrome");
+  }
+}
+
 export const DEFAULT_SETTINGS: EditorSettings = {
   theme: "dark",
   uiScale: DEFAULT_UI_SCALE,
@@ -50,6 +59,7 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   cloudAutoSyncProviderId: null,
   vaultAutoLockMinutes: 15,
   syncWorkspaceUrlAndTitle: false,
+  colorfulMenuIcons: true,
   csvRainbowColors: true,
   csvColumnTooltip: true,
   csvSemanticHighlight: true,
@@ -123,6 +133,7 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
         set({ settings: merged });
         applyThemeToDOM(merged.theme || "dark");
         applyUiScaleToDOM(merged.uiScale);
+        applyMenuIconsToDOM(merged.colorfulMenuIcons ?? true);
       } else {
         const storedTheme =
           (localStorage.getItem("theme-mode") as ThemeMode) || "dark";
@@ -131,10 +142,12 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
         }));
         applyThemeToDOM(storedTheme);
         applyUiScaleToDOM(DEFAULT_UI_SCALE);
+        applyMenuIconsToDOM(true);
       }
     } catch {
       applyThemeToDOM("dark");
       applyUiScaleToDOM(DEFAULT_UI_SCALE);
+      applyMenuIconsToDOM(true);
     }
   },
 
@@ -257,6 +270,9 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
       }
       if (normalizedPartial.uiScale !== undefined) {
         applyUiScaleToDOM(normalizedPartial.uiScale);
+      }
+      if (normalizedPartial.colorfulMenuIcons !== undefined) {
+        applyMenuIconsToDOM(normalizedPartial.colorfulMenuIcons);
       }
       return { settings: nextSettings };
     });

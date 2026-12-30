@@ -88,6 +88,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       tabBarPosition: "top",
       showToolbar: true,
       showStatusBar: true,
+      colorfulMenuIcons: true,
       mermaidTheme: "auto",
       jsonTheme: "default",
       csvRainbowColors: true,

@@ -139,6 +139,8 @@ export interface EditorSettings {
   vaultAutoLockMinutes?: number;
   /** Sync active workspace to ?ws= query param (Back/Forward) and tab title ("Scripta - <name>") */
   syncWorkspaceUrlAndTitle?: boolean;
+  /** Show colored icons inside dropdown/popup menus (default true) */
+  colorfulMenuIcons?: boolean;
   /** Rainbow column coloring in CodeMirror 6 CSV/TSV editor (default true) */
   csvRainbowColors?: boolean;
   /** Active-cursor column tooltip in CodeMirror 6 CSV/TSV editor (default true) */

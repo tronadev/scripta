@@ -102,6 +102,17 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
 
         <div className="pt-1">
           <ToggleSwitch
+            label="Colorful Menu Icons"
+            description="Show colored icons in dropdown and popup menus (disable for monochrome icons)"
+            checked={settings.colorfulMenuIcons ?? true}
+            onChange={(colorfulMenuIcons) =>
+              updateSettings({ colorfulMenuIcons })
+            }
+          />
+        </div>
+
+        <div className="pt-1">
+          <ToggleSwitch
             label="Workspace URL &amp; Tab Title"
             description="Sync active workspace to ?ws= for Back/Forward navigation and show Scripta - Workspace Name in the browser tab title"
             checked={settings.syncWorkspaceUrlAndTitle ?? false}

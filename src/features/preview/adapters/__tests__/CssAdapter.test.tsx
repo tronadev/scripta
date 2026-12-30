@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
@@ -113,5 +114,43 @@ describe("CssAdapter", () => {
     const session = usePreviewSessionStore.getState().sessions[tab.id];
     expect(session?.cssTemplateId).toBe("custom");
     expect(session?.cssCustomHtml).toBe("<p>Custom!</p>");
+  });
+
+  it("does not trigger an infinite headerActions update loop when grouped with HTML", () => {
+    const htmlTab = makeTab({
+      id: "html-1",
+      name: "target.html",
+      content:
+        '<!DOCTYPE html><html><head><link rel="stylesheet" href="sample.css"></head><body><div class="hero">Hello</div></body></html>',
+      language: "html",
+      previewType: "html",
+      groupId: "g1",
+    });
+    const cssTab = makeTab({ groupId: "g1" });
+
+    useEditorStore.setState({
+      tabs: [htmlTab, cssTab],
+      tabGroups: [{ id: "g1", name: "Web", color: "emerald", collapsed: false }],
+      activeTabId: cssTab.id,
+    });
+
+    const Host: React.FC = () => {
+      const [actions, setActions] = useState<React.ReactNode>(null);
+      return (
+        <div>
+          <div data-testid="header-actions">{actions}</div>
+          <CssAdapter tab={cssTab} setHeaderActions={setActions} />
+        </div>
+      );
+    };
+
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<Host />);
+      expect(screen.getByTestId("header-actions")).toHaveTextContent("target.html");
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 });

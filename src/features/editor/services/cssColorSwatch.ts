@@ -107,6 +107,14 @@ class ColorSwatchWidget extends WidgetType {
   }
 }
 
+const REF_PREFIX_RE = /(?:url\(\s*['"]?|href\s*=\s*['"])$/i;
+
+function isFragmentReference(lineText: string, matchFrom: number, raw: string): boolean {
+  if (!raw.startsWith("#")) return false;
+  const before = lineText.slice(Math.max(0, matchFrom - 24), matchFrom);
+  return REF_PREFIX_RE.test(before);
+}
+
 function buildColorSwatchDecorations(
   view: EditorView,
   shouldSkipNode: (nodeName: string) => boolean,
@@ -124,6 +132,7 @@ function buildColorSwatchDecorations(
         seenLines.add(line.number);
         const matches = findCssColorsInLine(line.text);
         for (const match of matches) {
+          if (isFragmentReference(line.text, match.from, match.raw)) continue;
           const absFrom = line.from + match.from;
           const absTo = line.from + match.to;
           const nodeName = tree.resolveInner(absFrom, 1).name;

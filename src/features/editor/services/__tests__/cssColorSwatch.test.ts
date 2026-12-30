@@ -1,7 +1,9 @@
 import { describe, expect, it, afterEach } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { html } from "@codemirror/lang-html";
 import { cssExtension } from "../cssExtension";
+import { cssColorSwatchExtension } from "../cssColorSwatch";
 import { closeActiveColorPicker } from "../inlineColorPickerPopover";
 
 describe("cssColorSwatchExtension", () => {
@@ -82,6 +84,37 @@ describe("cssColorSwatchExtension", () => {
     await Promise.resolve();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(document.querySelector(".sc-cp-popover")).toBeNull();
+
+    parent.remove();
+  });
+
+  it("skips fragment references like url(#abc) and href=\"#def\" in SVG/HTML", () => {
+    const parent = document.createElement("div");
+    document.body.appendChild(parent);
+
+    const svgDoc = [
+      '<svg xmlns="http://www.w3.org/2000/svg">',
+      '  <rect fill="url(#abc)" stroke="#10b981" />',
+      '  <a href="#def"><circle fill="#ff00aa" /></a>',
+      "  <!-- #123456 -->",
+      "</svg>",
+    ].join("\n");
+
+    view = new EditorView({
+      state: EditorState.create({
+        doc: svgDoc,
+        extensions: [html(), cssColorSwatchExtension],
+      }),
+      parent,
+    });
+
+    const swatches = Array.from(
+      parent.querySelectorAll(".cm-css-color-swatch"),
+    ).map((el) => el.getAttribute("aria-label"));
+    expect(swatches).toEqual([
+      "Color swatch for #10b981",
+      "Color swatch for #ff00aa",
+    ]);
 
     parent.remove();
   });

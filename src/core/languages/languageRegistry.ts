@@ -36,6 +36,14 @@ const loadHtmlExtension = async (): Promise<Extension> => {
   return html();
 };
 
+const loadMarkupWithColorSwatches = async (): Promise<Extension> => {
+  const [{ html }, { cssColorSwatchExtension }] = await Promise.all([
+    import("@codemirror/lang-html"),
+    import("../../features/editor/services/cssColorSwatch"),
+  ]);
+  return [html(), cssColorSwatchExtension];
+};
+
 /**
  * Single declarative source of truth for supported languages (OCP).
  * To add a new language, register its descriptor here.
@@ -79,7 +87,7 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "html",
       defaultPreviewType: "html",
       showInMenu: true,
-      loadCodeMirrorExtension: loadHtmlExtension,
+      loadCodeMirrorExtension: loadMarkupWithColorSwatches,
     },
     javascript: {
       id: "javascript",
@@ -144,7 +152,7 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "svg",
       defaultPreviewType: "svg",
       showInMenu: true,
-      loadCodeMirrorExtension: loadHtmlExtension,
+      loadCodeMirrorExtension: loadMarkupWithColorSwatches,
     },
     mermaid: {
       id: "mermaid",

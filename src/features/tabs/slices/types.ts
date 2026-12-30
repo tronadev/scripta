@@ -17,6 +17,13 @@ export type TabGroupMoveTarget =
   | { type: "tab"; tabId: string }
   | { type: "group"; groupId: string };
 
+export interface CreateTabInGroupOptions {
+  name?: string;
+  content?: string;
+  language?: SupportedLanguage;
+  activate?: boolean;
+}
+
 export interface TabsSlice {
   tabs: FileTab[];
   tabGroups: TabGroup[];
@@ -38,7 +45,10 @@ export interface TabsSlice {
   toggleTabGroupCollapse: (groupId: string) => void;
   ungroupTabGroup: (groupId: string) => void;
   closeTabGroup: (groupId: string) => Promise<void>;
-  createTabInGroup: (groupId: string) => void;
+  createTabInGroup: (
+    groupId: string,
+    options?: CreateTabInGroupOptions,
+  ) => string;
   closeTab: (id: string) => void;
   closeOtherTabs: (id: string) => Promise<void>;
   closeToRightTabs: (id: string) => Promise<void>;

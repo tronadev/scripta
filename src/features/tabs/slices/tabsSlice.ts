@@ -238,22 +238,28 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     debouncedSaveSession(nextTabs, nextActiveId, nextGroups);
   },
 
-  createTabInGroup: (groupId) => {
-    const { tabs, tabGroups } = get();
+  createTabInGroup: (groupId, options) => {
+    const { tabs, tabGroups, activeTabId, recentTabIds } = get();
     const tabCount = tabs.length + 1;
-    const tabName = `new ${tabCount}`;
+    const tabName = options?.name || `new ${tabCount}`;
+    const content = options?.content ?? "";
+    const shouldActivate = options?.activate ?? true;
     const detection = detectLanguageFromFilename(tabName);
+    const language = options?.language ?? detection.language;
+    const previewType = options?.language
+      ? getPreviewTypeForLanguage(options.language)
+      : detection.previewType;
 
     const newTab: FileTab = {
       id: crypto.randomUUID(),
       name: tabName,
-      content: "",
-      savedContent: "",
-      language: detection.language,
+      content,
+      savedContent: content,
+      language,
       isModified: false,
       encoding: "UTF-8",
-      lineEnding: "LF",
-      previewType: detection.previewType,
+      lineEnding: detectLineEnding(content),
+      previewType,
       cursorPos: { line: 1, col: 1, selectedChars: 0 },
       groupId,
     };
@@ -262,17 +268,18 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     const nextGroups = tabGroups.map((g) =>
       g.id === groupId ? { ...g, collapsed: false } : g,
     );
-    const nextRecent = [
-      newTab.id,
-      ...(get().recentTabIds || []).filter((id) => id !== newTab.id),
-    ];
+    const nextActiveId = shouldActivate ? newTab.id : activeTabId;
+    const nextRecent = shouldActivate
+      ? [newTab.id, ...(recentTabIds || []).filter((id) => id !== newTab.id)]
+      : recentTabIds;
     set({
       tabs: nextTabs,
       tabGroups: nextGroups,
-      activeTabId: newTab.id,
+      activeTabId: nextActiveId,
       recentTabIds: nextRecent,
     });
-    debouncedSaveSession(nextTabs, newTab.id, nextGroups);
+    debouncedSaveSession(nextTabs, nextActiveId, nextGroups);
+    return newTab.id;
   },
 
   closeTab: (id: string) => {

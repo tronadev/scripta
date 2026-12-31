@@ -418,7 +418,7 @@ export const App: React.FC = () => {
               <GoToModal
                 isOpen={true}
                 onClose={() => closeModal("goTo")}
-                editorCmds={editorCmds}
+                navigator={editorCmds}
               />
             )}
           </Suspense>

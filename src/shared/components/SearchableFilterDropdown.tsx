@@ -93,7 +93,7 @@ export const SearchableFilterDropdown: React.FC<SearchableFilterDropdownProps> =
 
       {/* Popover Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-64 z-50 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-2xl backdrop-blur-md animate-fade-in flex flex-col max-h-80 overflow-hidden">
+        <div className="absolute right-0 top-full mt-1 w-64 max-w-[calc(100vw-24px)] z-50 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-2xl backdrop-blur-md animate-fade-in flex flex-col max-h-80 overflow-hidden">
           {/* Search Input */}
           <div className="p-2 border-b border-[var(--border-subtle)] bg-[var(--bg-toolbar)]">
             <div className="relative">

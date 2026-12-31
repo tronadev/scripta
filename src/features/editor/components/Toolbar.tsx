@@ -18,8 +18,6 @@ import {
   Laptop,
   X,
   MoreVertical,
-  Folder,
-  FolderCheck,
   Lock,
   Unlock,
   WrapText,
@@ -30,18 +28,12 @@ import {
   Check,
   AlertCircle,
   Bookmark,
-  FolderGit2,
   RotateCcw,
-  ShieldCheck,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
-import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
-import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
-import { WorkspaceMenuItems } from "../../workspace/components/WorkspaceMenuItems";
-import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/WorkspaceFolderSyncMenuItems";
 import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
 import { BookmarkMenuItems } from "./BookmarkMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
@@ -165,45 +157,8 @@ export const Toolbar: React.FC = () => {
   const theme = useSettingsStore((s) => s.settings.theme);
   const lineWrapping = useSettingsStore((s) => s.settings.lineWrapping);
   const toggleLineWrapping = useSettingsStore((s) => s.toggleLineWrapping);
-  const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
-
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
-  const isFolderLinked = Boolean(
-    activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
-  );
-  const isEncryptedUnlocked =
-    Boolean(activeWorkspace?.vault) && !isWorkspaceLocked;
-  const autoSyncEnabled = useSettingsStore(
-    (s) => s.settings.cloudAutoSyncEnabled ?? false,
-  );
-  const syncRuntime = useSyncRuntimeStore((s) =>
-    activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
-  );
-  const showCloudDot =
-    !isWorkspaceLocked &&
-    (Boolean(activeWorkspace?.lastSyncedAt) ||
-      autoSyncEnabled ||
-      Boolean(syncRuntime && syncRuntime.phase !== "idle"));
-  const cloudDotColor =
-    syncRuntime?.phase === "syncing"
-      ? "var(--accent-blue)"
-      : syncRuntime?.phase === "conflict"
-        ? "var(--status-warning-text)"
-        : syncRuntime?.phase === "offline" ||
-            syncRuntime?.phase === "auth-expired" ||
-            syncRuntime?.phase === "error"
-          ? "var(--status-danger-text)"
-          : syncRuntime?.phase === "dirty"
-            ? "var(--accent-yellow)"
-            : "var(--accent)";
-  const cloudDotTitle = syncRuntime?.lastError
-    ? `Folder & Cloud Sync — ${syncRuntime.lastError}`
-    : showCloudDot
-      ? `Folder & Cloud Sync (${syncRuntime?.phase ?? "synced"})`
-      : "Folder & Cloud Sync";
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId ?? undefined);
 
   const detected = activeTab?.content
     ? detectLanguageFromContent(activeTab.content)
@@ -592,92 +547,6 @@ export const Toolbar: React.FC = () => {
 
         <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
 
-        {/* Workspace Quick Switcher, Folder/Cloud Sync & Vault Lock Segmented Pill (Desktop) */}
-        <div className="hidden md:flex items-center rounded border border-[var(--border-color)] bg-[var(--bg-surface)]/80">
-          <DropdownMenu
-            align="right"
-            alignGutter
-            trigger={
-              <button
-                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal border-0 rounded-r-none hover:bg-[var(--bg-tab-hover)]"
-                title={`Active Workspace: ${activeWorkspace?.name || "Workspace"}${isFolderLinked ? ` (Linked to "${activeWorkspace?.folderName}")` : ""}${activeWorkspace?.lastSyncedAt ? " · Cloud Synced" : ""}`}
-                aria-label={`Workspace: ${activeWorkspace?.name || "Workspace"}`}
-              >
-                <span className="flex items-center shrink-0">
-                  {isFolderLinked ? (
-                    <FolderCheck
-                      className={`w-3.5 h-3.5 ${
-                        activeWorkspace?.lastSyncedAt
-                          ? "text-[var(--accent-blue)]"
-                          : "text-[var(--accent-yellow)]"
-                      }`}
-                    />
-                  ) : (
-                    <Folder
-                      className={`w-3.5 h-3.5 ${
-                        activeWorkspace?.lastSyncedAt
-                          ? "text-[var(--accent-blue)]"
-                          : "text-[var(--accent-yellow)]"
-                      }`}
-                    />
-                  )}
-                </span>
-                <span className="max-w-[110px] truncate text-[0.6875rem] text-[var(--text-main)] font-medium">
-                  {activeWorkspace?.name || "Workspace"}
-                </span>
-                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
-              </button>
-            }
-          >
-            <WorkspaceMenuItems />
-          </DropdownMenu>
-
-          <DropdownMenu
-            align="right"
-            alignGutter
-            trigger={
-              <button
-                className={`toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--accent-blue)] border-0 border-l border-[var(--border-color)] relative hover:bg-[var(--bg-tab-hover)] ${
-                  isEncryptedUnlocked ? "rounded-none" : "rounded-l-none"
-                }`}
-                title={cloudDotTitle}
-                aria-label="Folder & Cloud Sync"
-              >
-                <span className="relative inline-flex">
-                  <FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />
-                  {showCloudDot && (
-                    <span
-                      style={{ backgroundColor: cloudDotColor }}
-                      className={`absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full ring-1 ring-[var(--bg-toolbar)] ${
-                        syncRuntime?.phase === "syncing" ? "animate-pulse" : ""
-                      }`}
-                    />
-                  )}
-                </span>
-                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
-              </button>
-            }
-          >
-            <WorkspaceFolderSyncMenuItems />
-          </DropdownMenu>
-
-          {isEncryptedUnlocked && activeWorkspace && (
-            <button
-              type="button"
-              onClick={() =>
-                void workspaceCoordinator.lockWorkspace(activeWorkspace.id)
-              }
-              className="toolbar-btn px-1.5 border-0 border-l border-[var(--border-color)] rounded-l-none text-[var(--accent)] hover:bg-[var(--status-warning-bg)] hover:text-[var(--status-warning-text)] transition-colors"
-              title="Lock Encrypted Workspace (Vault)"
-              aria-label="Lock Encrypted Workspace"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
-
         {/* Theme Dropdown Menu (Desktop) */}
         <div className="hidden md:block">
           <DropdownMenu
@@ -905,36 +774,6 @@ export const Toolbar: React.FC = () => {
                 <BookmarkMenuItems controller={editorCmds} />
               </DropdownMenu.Sub>
             )}
-
-            <DropdownMenu.Separator />
-
-            {/* Workspace Accordion Submenu */}
-            <DropdownMenu.Sub
-              label="Workspace"
-              icon={
-                <Folder
-                  className={`w-3.5 h-3.5 ${
-                    activeWorkspace?.lastSyncedAt
-                      ? "text-[var(--accent-blue)]"
-                      : "text-[var(--accent-yellow)]"
-                  }`}
-                />
-              }
-              alignGutter
-            >
-              <WorkspaceMenuItems />
-            </DropdownMenu.Sub>
-
-            {/* Folder & Cloud Sync Accordion Submenu */}
-            <DropdownMenu.Sub
-              label="Folder & Cloud Sync"
-              icon={
-                <FolderGit2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-              }
-              alignGutter
-            >
-              <WorkspaceFolderSyncMenuItems />
-            </DropdownMenu.Sub>
 
             <DropdownMenu.Separator />
 

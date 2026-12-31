@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../../../../core/utils/idbStorage", () => ({
@@ -95,15 +95,10 @@ describe("TabContextMenu", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("updates Tab Bar Position from submenu", () => {
+  it("omits Tab Bar Position from individual tab context menu", () => {
     const onClose = vi.fn();
 
     render(<TabContextMenu tab={tabA} x={100} y={100} onClose={onClose} />);
-    fireEvent.mouseEnter(
-      screen.getByText("Tab Bar Position").closest(".group\\/sub")!,
-    );
-    fireEvent.click(screen.getByRole("menuitem", { name: /Left/i }));
-
-    expect(useSettingsStore.getState().settings.tabBarPosition).toBe("left");
+    expect(screen.queryByText("Tab Bar Position")).toBeNull();
   });
 });

@@ -1,7 +1,11 @@
 import React from "react";
-import { PanelRight, Plus, X } from "lucide-react";
+import { Info, PanelRight, Plus, X } from "lucide-react";
 import { useEditorStore } from "../store";
+import { useUiStore } from "../../../app/store/uiStore";
+import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { SideDrawer } from "../../../shared/components/SideDrawer";
+import { WorkspaceSwitcherPill } from "../../workspace/components/WorkspaceSwitcherPill";
 import { TabBar } from "./TabBar";
 
 interface MobileTabDrawerProps {
@@ -20,6 +24,9 @@ export const MobileTabDrawer: React.FC<MobileTabDrawerProps> = ({
 }) => {
   const tabsCount = useEditorStore((s) => s.tabs.length);
   const createTab = useEditorStore((s) => s.createTab);
+  const openModal = useUiStore((s) => s.openModal);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
 
   const header = (
     <div className="flex items-center justify-between gap-2 px-3.5 h-12 border-b border-[var(--border-color)] bg-[var(--bg-surface)]">
@@ -34,18 +41,20 @@ export const MobileTabDrawer: React.FC<MobileTabDrawerProps> = ({
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            createTab();
-            onClose();
-          }}
-          aria-label="New Tab"
-          title="New Tab"
-          className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--accent)] hover:bg-[var(--accent)]/15 transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
+        {!isWorkspaceLocked && (
+          <button
+            type="button"
+            onClick={() => {
+              createTab();
+              onClose();
+            }}
+            aria-label="New Tab"
+            title="New Tab"
+            className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--accent)] hover:bg-[var(--accent)]/15 transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -59,6 +68,30 @@ export const MobileTabDrawer: React.FC<MobileTabDrawerProps> = ({
     </div>
   );
 
+  const footer = (
+    <div className="px-2 py-2 border-t border-[var(--border-color)] bg-[var(--bg-surface)] flex items-center gap-1">
+      <div className="flex-1 min-w-0">
+        <WorkspaceSwitcherPill variant="block" align="right" />
+      </div>
+      <span
+        aria-hidden="true"
+        className="w-px h-4 bg-[var(--border-subtle)] shrink-0"
+      />
+      <button
+        type="button"
+        onClick={() => {
+          onClose();
+          openModal("workspaceInfo");
+        }}
+        aria-label="Workspace Information"
+        title="Workspace Information"
+        className="w-9 h-9 md:w-7 md:h-8 flex items-center justify-center rounded-sm text-[var(--accent-blue)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0"
+      >
+        <Info className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
   return (
     <SideDrawer
       isOpen={isOpen}
@@ -66,11 +99,17 @@ export const MobileTabDrawer: React.FC<MobileTabDrawerProps> = ({
       side="right"
       ariaLabel="Open tabs"
       header={header}
+      footer={footer}
       widthClassName="w-72 max-w-[85vw]"
       swipeContent={false}
     >
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <TabBar orientation="vertical" onTabClick={onClose} />
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <TabBar
+          orientation="vertical"
+          onTabClick={onClose}
+          showWorkspaceSwitcher={false}
+          placeholderMode={isWorkspaceLocked ? "locked" : "none"}
+        />
       </div>
     </SideDrawer>
   );

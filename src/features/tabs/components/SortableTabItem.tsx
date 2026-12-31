@@ -162,7 +162,7 @@ export const SortableTabItem: React.FC<SortableTabItemProps> = ({
           : ""
       } ${
         isVertical
-          ? `h-[34px] w-full rounded border-l-2 ${
+          ? `h-[34px] shrink-0 w-full rounded border-l-2 ${
               isActive
                 ? "bg-[var(--bg-tab-active)] text-[var(--text-highlight)] border-[var(--accent)] font-medium shadow-2xs"
                 : tab.isModified

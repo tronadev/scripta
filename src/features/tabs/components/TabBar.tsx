@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   DndContext,
   closestCenter,
@@ -10,12 +11,16 @@ import {
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus } from "lucide-react";
+import { Check, Eye, Layout, Lock, Plus } from "lucide-react";
 import { useEditorStore } from "../store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
-import type { FileTab, TabGroup } from "../../../core/types/file.types";
+import { WorkspaceSwitcherPill } from "../../workspace/components/WorkspaceSwitcherPill";
+import type { FileTab, TabBarPosition, TabGroup } from "../../../core/types/file.types";
+import { TAB_BAR_POSITION_OPTIONS } from "../../../core/constants/tabBarPositions";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
+import { Z_INDEX } from "../../../core/constants/zIndex";
 import { dialog } from "../../../shared/dialog/dialogStore";
+import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { TabContextMenu } from "./TabContextMenu";
 import { TabGroupChip } from "./TabGroupChip";
 import { TabGroupContextMenu } from "./TabGroupContextMenu";
@@ -33,9 +38,17 @@ import {
   LOCK_ICON_PATH,
 } from "../../../core/constants/fileTypeIcons";
 
+export type TabBarPlaceholderMode = "none" | "hidden" | "locked";
+
 export interface TabBarProps {
   orientation?: "horizontal" | "vertical";
   onTabClick?: () => void;
+  /** Whether to render the pinned Workspace switcher pill (default true). */
+  showWorkspaceSwitcher?: boolean;
+  /** Menu alignment for desktop dropdowns (e.g. "left" when docked on left edge). */
+  workspaceMenuAlign?: "left" | "right";
+  /** Replaces the scrollable tab list with a subtle placeholder while keeping the switcher pinned. */
+  placeholderMode?: TabBarPlaceholderMode;
 }
 
 const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> = ({
@@ -67,6 +80,9 @@ const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> 
 export const TabBar: React.FC<TabBarProps> = ({
   orientation = "horizontal",
   onTabClick,
+  showWorkspaceSwitcher = true,
+  workspaceMenuAlign = "right",
+  placeholderMode = "none",
 }) => {
   const tabs = useEditorStore((s) => s.tabs);
   const tabGroups = useEditorStore((s) => s.tabGroups);
@@ -81,6 +97,8 @@ export const TabBar: React.FC<TabBarProps> = ({
   const tabIconTheme = useSettingsStore(
     (s) => s.settings.tabIconTheme || "vibrant",
   );
+  const tabBarPosition = useSettingsStore((s) => s.settings.tabBarPosition);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   // Context Menu state
   const [contextMenu, setContextMenu] = useState<{
@@ -191,25 +209,131 @@ export const TabBar: React.FC<TabBarProps> = ({
     setContextMenu({ tab, x, y });
   };
 
-  return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragStart={handleDragStart}
-      onDragMove={handleDragMove}
-      onDragEnd={handleDragEnd}
-      onDragCancel={handleDragCancel}
+  const rootClass = isVertical
+    ? "w-full h-full bg-[var(--bg-toolbar)] flex flex-col select-none shrink-0"
+    : "h-8 bg-[var(--bg-toolbar)] flex items-center border-b border-[var(--border-color)] select-none shrink-0";
+
+  const pinnedSwitcher = showWorkspaceSwitcher && (
+    <div
+      className={
+        isVertical
+          ? "shrink-0 p-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)]/60 flex items-center gap-1"
+          : "shrink-0 h-full flex items-center px-1.5 gap-0.5 border-l border-[var(--border-subtle)]"
+      }
     >
-      <div
-        onDoubleClick={(e) => {
-          if (e.target === e.currentTarget) createTab();
-        }}
-        className={
-          isVertical
-            ? "w-full h-full bg-[var(--bg-toolbar)] flex flex-col border-[var(--border-color)] overflow-y-auto overflow-x-hidden select-none p-1.5 gap-1 shrink-0"
-            : "h-8 bg-[var(--bg-toolbar)] flex items-center border-b border-[var(--border-color)] overflow-x-auto overflow-y-hidden select-none px-1.5 gap-1 shrink-0"
+      <div className={isVertical ? "flex-1 min-w-0" : ""}>
+        <WorkspaceSwitcherPill
+          variant={isVertical ? "block" : "compact"}
+          align={workspaceMenuAlign}
+        />
+      </div>
+      <span
+        aria-hidden="true"
+        className={`w-px bg-[var(--border-subtle)] shrink-0 ${
+          isVertical ? "h-4" : "h-3.5"
+        }`}
+      />
+      <DropdownMenu
+        align={workspaceMenuAlign}
+        trigger={
+          <button
+            type="button"
+            className={`flex items-center justify-center rounded-sm text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0 ${
+              isVertical ? "w-7 h-8" : "w-6 h-6"
+            }`}
+            title="Tab Bar Position"
+            aria-label="Tab Bar Position"
+          >
+            <Layout className="w-3.5 h-3.5" />
+          </button>
         }
       >
+        {TAB_BAR_POSITION_OPTIONS.map((pos) => {
+          const isSelected = tabBarPosition === pos.id;
+          return (
+            <DropdownMenu.Item
+              key={pos.id}
+              label={
+                <span className="flex items-center justify-between w-full">
+                  <span>{pos.shortLabel || pos.label}</span>
+                  {isSelected && (
+                    <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 ml-2" />
+                  )}
+                </span>
+              }
+              icon={pos.icon}
+              className={
+                isSelected
+                  ? "text-[var(--accent)] font-medium bg-[var(--accent)]/10"
+                  : ""
+              }
+              onSelect={() => {
+                updateSettings({ tabBarPosition: pos.id as TabBarPosition });
+              }}
+            />
+          );
+        })}
+      </DropdownMenu>
+    </div>
+  );
+
+  if (placeholderMode !== "none") {
+    return (
+      <div className={rootClass}>
+        <div
+          className={`flex-1 flex items-center gap-2 text-[0.6875rem] text-[var(--text-muted)] ${
+            isVertical ? "min-h-0 flex-col justify-center p-3 text-center" : "min-w-0 h-full px-3"
+          }`}
+        >
+          {placeholderMode === "locked" ? (
+            <>
+              <Lock className="w-3.5 h-3.5 text-[var(--text-subtle)] shrink-0" />
+              <span className="truncate">Workspace locked</span>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => updateSettings({ showTabBar: true })}
+              className="flex items-center gap-1.5 hover:text-[var(--text-highlight)] cursor-pointer"
+              title="Show Tab Bar"
+            >
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>Tabs hidden</span>
+            </button>
+          )}
+        </div>
+        {pinnedSwitcher}
+      </div>
+    );
+  }
+
+  return (
+    <div className={rootClass}>
+      <div
+        className={
+          isVertical
+            ? "flex-1 min-h-0 flex flex-col overflow-hidden"
+            : "flex-1 min-w-0 h-full flex items-center overflow-hidden"
+        }
+      >
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragMove={handleDragMove}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <div
+            onDoubleClick={(e) => {
+              if (e.target === e.currentTarget) createTab();
+            }}
+            className={
+              isVertical
+                ? "flex-1 min-h-0 w-full bg-[var(--bg-toolbar)] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain select-none p-1.5 gap-1"
+                : "flex-1 min-w-0 h-full bg-[var(--bg-toolbar)] flex items-center overflow-x-auto overflow-y-hidden overscroll-contain select-none px-1.5 gap-1"
+            }
+          >
         {/* Pinned Tabs Group */}
         {pinnedTabs.length > 0 && (
           <SortableContext
@@ -427,67 +551,70 @@ export const TabBar: React.FC<TabBarProps> = ({
           isDragging={activeDragId !== null}
         />
 
-        {/* Drag Overlay for smooth visual feedback */}
-        <DragOverlay>
-          {activeDragGroup ? (
-            <div
-              className={`flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--bg-surface)] shadow-xl opacity-90 cursor-grabbing pointer-events-none text-[0.6875rem] font-semibold text-[var(--text-highlight)] ${
-                isVertical ? "px-2 py-1 w-48" : "h-[28px] px-2.5"
-              }`}
-            >
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{
-                  backgroundColor:
-                    TAB_GROUP_COLOR_MAP[activeDragGroup.color] ||
-                    "var(--accent-blue)",
-                }}
-              />
-              <span className="truncate">{activeDragGroup.name}</span>
-              <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
-                ({tabs.filter((t) => t.groupId === activeDragGroup.id).length})
-              </span>
-            </div>
-          ) : activeDragTab ? (
-            <div
-              className={`px-2 flex items-center gap-1.5 rounded shadow-xl border bg-[var(--bg-tab-active)] opacity-90 cursor-grabbing pointer-events-none ${
-                isDetachIntent
-                  ? "border-dashed border-[var(--accent-yellow)]"
-                  : "border-[var(--accent)]"
-              } ${
-                isVertical
-                  ? "h-[34px] w-56"
-                  : "h-[28px] min-w-[110px] max-w-[220px]"
-              }`}
-            >
-              {(() => {
-                const config = getFileIconConfig(
-                  activeDragTab.language,
-                  activeDragTab.previewType,
-                  activeDragTab.name,
-                  tabIconTheme,
-                );
-                return (
-                  <MdiIcon
-                    path={activeDragTab.isLocked ? LOCK_ICON_PATH : config.path}
-                    size={16}
-                    color={config.color}
-                    className="w-4 h-4 shrink-0"
-                  />
-                );
-              })()}
-              <span className="truncate font-mono text-[0.8125rem] text-[var(--text-highlight)] font-medium">
-                {activeDragTab.isModified ? "*" : ""}
-                {activeDragTab.name}
-              </span>
-              {isDetachIntent && (
-                <span className="ml-auto shrink-0 px-1 py-0.5 rounded text-[0.5625rem] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
-                  Ungroup
+        {/* Portaled Drag Overlay avoids fixed-position offset inside transformed SideDrawer */}
+        {createPortal(
+          <DragOverlay zIndex={Z_INDEX.MODAL_CONTENT}>
+            {activeDragGroup ? (
+              <div
+                className={`flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--bg-surface)] shadow-xl opacity-90 cursor-grabbing pointer-events-none text-[0.6875rem] font-semibold text-[var(--text-highlight)] ${
+                  isVertical ? "px-2 py-1 w-48" : "h-[28px] px-2.5"
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      TAB_GROUP_COLOR_MAP[activeDragGroup.color] ||
+                      "var(--accent-blue)",
+                  }}
+                />
+                <span className="truncate">{activeDragGroup.name}</span>
+                <span className="text-[0.625rem] font-mono text-[var(--text-muted)]">
+                  ({tabs.filter((t) => t.groupId === activeDragGroup.id).length})
                 </span>
-              )}
-            </div>
-          ) : null}
-        </DragOverlay>
+              </div>
+            ) : activeDragTab ? (
+              <div
+                className={`px-2 flex items-center gap-1.5 rounded shadow-xl border bg-[var(--bg-tab-active)] opacity-90 cursor-grabbing pointer-events-none ${
+                  isDetachIntent
+                    ? "border-dashed border-[var(--accent-yellow)]"
+                    : "border-[var(--accent)]"
+                } ${
+                  isVertical
+                    ? "h-[34px] w-56"
+                    : "h-[28px] min-w-[110px] max-w-[220px]"
+                }`}
+              >
+                {(() => {
+                  const config = getFileIconConfig(
+                    activeDragTab.language,
+                    activeDragTab.previewType,
+                    activeDragTab.name,
+                    tabIconTheme,
+                  );
+                  return (
+                    <MdiIcon
+                      path={activeDragTab.isLocked ? LOCK_ICON_PATH : config.path}
+                      size={16}
+                      color={config.color}
+                      className="w-4 h-4 shrink-0"
+                    />
+                  );
+                })()}
+                <span className="truncate font-mono text-[0.8125rem] text-[var(--text-highlight)] font-medium">
+                  {activeDragTab.isModified ? "*" : ""}
+                  {activeDragTab.name}
+                </span>
+                {isDetachIntent && (
+                  <span className="ml-auto shrink-0 px-1 py-0.5 rounded text-[0.5625rem] font-semibold bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]">
+                    Ungroup
+                  </span>
+                )}
+              </div>
+            ) : null}
+          </DragOverlay>,
+          document.body,
+        )}
 
         {/* Tab Context Menu */}
         {contextMenu && (
@@ -519,7 +646,10 @@ export const TabBar: React.FC<TabBarProps> = ({
             <SampleFilesMenuItems onSelectSample={() => onTabClick?.()} />
           </ContextMenu>
         )}
+          </div>
+        </DndContext>
       </div>
-    </DndContext>
+      {pinnedSwitcher}
+    </div>
   );
 };

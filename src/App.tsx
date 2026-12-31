@@ -147,6 +147,8 @@ export const App: React.FC = () => {
   if (hasActiveDialog && !hasOpenedDialog) {
     setHasOpenedDialog(true);
   }
+  const [hasOpenedMobileNav, setHasOpenedMobileNav] = useState(false);
+  const [hasOpenedMobileTab, setHasOpenedMobileTab] = useState(false);
   const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
   const setPreviewRatio = useSettingsStore((s) => s.setPreviewRatio);
@@ -173,6 +175,12 @@ export const App: React.FC = () => {
 
   // Centralized UI modal state
   const openModals = useUiStore((s) => s.openModals);
+  if (openModals.mobileNavDrawer && !hasOpenedMobileNav) {
+    setHasOpenedMobileNav(true);
+  }
+  if (openModals.mobileTabDrawer && !hasOpenedMobileTab) {
+    setHasOpenedMobileTab(true);
+  }
   const preferencesCategory = useUiStore((s) => s.preferencesCategory);
   const runningScript = useUiStore((s) => s.runningScript);
   const scriptRunInitialResult = useUiStore((s) => s.scriptRunInitialResult);
@@ -270,6 +278,11 @@ export const App: React.FC = () => {
 
   // Check if active tab supports preview
   const canPreview = activeTab && activeTab.previewType !== "none";
+  const tabBarPlaceholderMode = isActiveWorkspaceLocked
+    ? "locked"
+    : settings.showTabBar
+      ? "none"
+      : "hidden";
 
   const showPreview =
     previewMode === "preview-only" ||
@@ -292,23 +305,27 @@ export const App: React.FC = () => {
       {settings.showToolbar && <Toolbar />}
 
       {/* 3. Desktop Horizontal Tab Bar (mobile always uses Right Tab Drawer) */}
-      {settings.showTabBar &&
-        !isActiveWorkspaceLocked &&
-        settings.tabBarPosition === "top" && (
-          <div className="hidden md:block">
-            <TabBar orientation="horizontal" />
-          </div>
-        )}
+      {settings.tabBarPosition === "top" && (
+        <div className="hidden md:block">
+          <TabBar
+            orientation="horizontal"
+            workspaceMenuAlign="right"
+            placeholderMode={tabBarPlaceholderMode}
+          />
+        </div>
+      )}
 
       {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
-        {settings.showTabBar &&
-          !isActiveWorkspaceLocked &&
-          settings.tabBarPosition === "left" && (
-            <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
-              <TabBar orientation="vertical" />
-            </div>
-          )}
+        {settings.tabBarPosition === "left" && (
+          <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
+            <TabBar
+              orientation="vertical"
+              workspaceMenuAlign="left"
+              placeholderMode={tabBarPlaceholderMode}
+            />
+          </div>
+        )}
 
         <main className="flex-1 overflow-hidden relative">
           {isActiveWorkspaceLocked && activeWorkspace ? (
@@ -495,11 +512,13 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {settings.showTabBar &&
-          !isActiveWorkspaceLocked &&
-          settings.tabBarPosition === "right" && (
+        {settings.tabBarPosition === "right" && (
           <div className="hidden md:block w-60 border-l border-[var(--border-color)] h-full shrink-0">
-            <TabBar orientation="vertical" />
+            <TabBar
+              orientation="vertical"
+              workspaceMenuAlign="right"
+              placeholderMode={tabBarPlaceholderMode}
+            />
           </div>
         )}
       </div>
@@ -520,15 +539,15 @@ export const App: React.FC = () => {
       <Suspense fallback={null}>
         {hasOpenedSearch && shouldMountFindDialog && <FindReplaceModal />}
         {hasOpenedDialog && <GlobalDialogHost />}
-        {openModals.mobileNavDrawer && (
+        {hasOpenedMobileNav && (
           <MobileNavigationDrawer
-            isOpen={true}
+            isOpen={Boolean(openModals.mobileNavDrawer)}
             onClose={() => closeModal("mobileNavDrawer")}
           />
         )}
-        {openModals.mobileTabDrawer && (
+        {hasOpenedMobileTab && (
           <MobileTabDrawer
-            isOpen={true}
+            isOpen={Boolean(openModals.mobileTabDrawer)}
             onClose={() => closeModal("mobileTabDrawer")}
           />
         )}

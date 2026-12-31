@@ -29,11 +29,13 @@ import {
   AlertCircle,
   Bookmark,
   FolderGit2,
+  ShieldCheck,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
 import { WorkspaceMenuItems } from "../../workspace/components/WorkspaceMenuItems";
 import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/WorkspaceFolderSyncMenuItems";
@@ -165,6 +167,8 @@ export const Toolbar: React.FC = () => {
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
+  const isEncryptedUnlocked =
+    Boolean(activeWorkspace?.vault) && !isWorkspaceLocked;
   const autoSyncEnabled = useSettingsStore(
     (s) => s.settings.cloudAutoSyncEnabled ?? false,
   );
@@ -523,14 +527,14 @@ export const Toolbar: React.FC = () => {
 
         <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
 
-        {/* Workspace Quick Switcher Dropdown (Desktop) */}
-        <div className="hidden md:flex items-center">
+        {/* Workspace Quick Switcher, Folder/Cloud Sync & Vault Lock Segmented Pill (Desktop) */}
+        <div className="hidden md:flex items-center rounded border border-[var(--border-color)] bg-[var(--bg-surface)]/80">
           <DropdownMenu
             align="right"
             alignGutter
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal border border-[var(--border-color)] bg-[var(--bg-surface)]/80 hover:bg-[var(--bg-tab-hover)]"
+                className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal border-0 rounded-r-none hover:bg-[var(--bg-tab-hover)]"
                 title={`Active Workspace: ${activeWorkspace?.name || "Workspace"}${activeWorkspace?.lastSyncedAt ? " (Synced to Cloud)" : ""}`}
                 aria-label={`Workspace: ${activeWorkspace?.name || "Workspace"}`}
               >
@@ -558,17 +562,17 @@ export const Toolbar: React.FC = () => {
           >
             <WorkspaceMenuItems />
           </DropdownMenu>
-        </div>
 
-        {/* Folder & Cloud Sync Dropdown Menu (Desktop) */}
-        <div className="hidden md:flex items-center">
           <DropdownMenu
             align="right"
             alignGutter
             trigger={
               <button
-                className="toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--accent-blue)] relative"
+                className={`toolbar-btn flex items-center gap-1 px-1.5 text-xs text-[var(--accent-blue)] border-0 border-l border-[var(--border-color)] relative hover:bg-[var(--bg-tab-hover)] ${
+                  isEncryptedUnlocked ? "rounded-none" : "rounded-l-none"
+                }`}
                 title={cloudDotTitle}
+                aria-label="Folder & Cloud Sync"
               >
                 <span className="relative inline-flex">
                   <FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />
@@ -587,6 +591,20 @@ export const Toolbar: React.FC = () => {
           >
             <WorkspaceFolderSyncMenuItems />
           </DropdownMenu>
+
+          {isEncryptedUnlocked && activeWorkspace && (
+            <button
+              type="button"
+              onClick={() =>
+                void workspaceCoordinator.lockWorkspace(activeWorkspace.id)
+              }
+              className="toolbar-btn px-1.5 border-0 border-l border-[var(--border-color)] rounded-l-none text-[var(--accent)] hover:bg-[var(--status-warning-bg)] hover:text-[var(--status-warning-text)] transition-colors"
+              title="Lock Encrypted Workspace (Vault)"
+              aria-label="Lock Encrypted Workspace"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />

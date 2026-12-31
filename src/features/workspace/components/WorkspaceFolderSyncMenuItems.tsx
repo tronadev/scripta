@@ -42,6 +42,23 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
 
   return (
     <>
+      {/* Cloud Sync & Backup — Alt+Shift+C */}
+      <DropdownMenu.Item
+        icon={
+          showIcon && (
+            <Cloud className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+          )
+        }
+        label="Cloud Sync & Backup..."
+        commandId="workspace.cloudSync"
+        onSelect={() => {
+          useUiStore.getState().openModal("cloudSync");
+          onAfterSelect?.();
+        }}
+      />
+
+      <DropdownMenu.Separator />
+
       {/* Open Folder as Workspace — Alt+O */}
       <DropdownMenu.Item
         icon={
@@ -103,21 +120,6 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
               m.workspaceFolderService.saveWorkspaceToFolder(activeWorkspace),
             );
           }
-          onAfterSelect?.();
-        }}
-      />
-
-      {/* Cloud Sync & Backup — Alt+Shift+C */}
-      <DropdownMenu.Item
-        icon={
-          showIcon && (
-            <Cloud className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-          )
-        }
-        label="Cloud Sync & Backup..."
-        commandId="workspace.cloudSync"
-        onSelect={() => {
-          useUiStore.getState().openModal("cloudSync");
           onAfterSelect?.();
         }}
       />

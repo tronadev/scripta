@@ -1,8 +1,6 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
-import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
-import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
 import { useUiStore } from "../../../app/store/uiStore";
 import { formatByteSize } from "../../../core/utils/fileDetection";
@@ -12,7 +10,6 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
-  LockOpen,
   RefreshCw,
 } from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
@@ -29,7 +26,6 @@ export const StatusBar: React.FC = () => {
   const activeWorkspace = useWorkspaceStore((s) =>
     s.workspaces.find((w) => w.id === s.activeWorkspaceId),
   );
-  const isLocked = useIsWorkspaceLocked(activeWorkspace?.id);
   const syncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
   );
@@ -42,7 +38,6 @@ export const StatusBar: React.FC = () => {
 
   if (!activeTab) return null;
 
-  const isEncryptedUnlocked = Boolean(activeWorkspace?.vault) && !isLocked;
   const syncPhase = syncRuntime?.phase;
   const showCloudIndicator =
     syncPhase === "syncing" ||
@@ -101,25 +96,8 @@ export const StatusBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Phải: Vault Lock, Cloud Sync, Encoding, Line Endings, Save Status & Language */}
+      {/* Phải: Cloud Sync, Encoding, Line Endings, Save Status & Language */}
       <div className="flex items-center gap-3">
-        {isEncryptedUnlocked && activeWorkspace && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                void workspaceCoordinator.lockWorkspace(activeWorkspace.id)
-              }
-              className="flex items-center gap-1 text-[var(--accent)] hover:opacity-80 cursor-pointer"
-              title="Lock Encrypted Workspace"
-            >
-              <LockOpen className="w-3 h-3" />
-              <span className="hidden lg:inline">Lock</span>
-            </button>
-            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
-          </>
-        )}
-
         {showCloudIndicator && (
           <>
             <button

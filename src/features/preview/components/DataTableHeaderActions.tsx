@@ -73,14 +73,10 @@ export const DataTableHeaderActions: React.FC<DataTableHeaderActionsProps> = ({
         {copied ? (
           <>
             <Check className="w-3 h-3 text-[var(--accent)]" />
-            <span className="text-[0.625rem] text-[var(--accent)] font-medium">
-              Copied
-            </span>
           </>
         ) : (
           <>
             <Copy className="w-3 h-3" />
-            <span className="text-[0.625rem] hidden md:inline">Copy CSV</span>
           </>
         )}
       </button>
@@ -92,7 +88,6 @@ export const DataTableHeaderActions: React.FC<DataTableHeaderActionsProps> = ({
         title="Download as .csv file"
       >
         <Download className="w-3 h-3" />
-        <span className="text-[0.625rem] hidden md:inline">Export CSV</span>
       </button>
 
       {/* Optional Right Slot (e.g. Delimiter badge, mode toggle) */}

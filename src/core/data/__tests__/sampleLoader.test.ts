@@ -4,12 +4,15 @@ import { SAMPLE_DOCUMENTS } from "../sampleDocuments";
 import { getSampleGroupKey, loadSampleDocument } from "../sampleLoader";
 
 describe("sampleLoader", () => {
-  it("keeps SAMPLE_LANGUAGE_OPTIONS and SAMPLE_DOCUMENTS strictly in sync", () => {
+  it("exposes only supported menu languages in SAMPLE_LANGUAGE_OPTIONS while keeping all 15 samples loadable", () => {
     const optionIds = SAMPLE_LANGUAGE_OPTIONS.map((o) => o.id).sort();
     const docKeys = Object.keys(SAMPLE_DOCUMENTS).sort();
-    expect(optionIds).toEqual(docKeys);
-    expect(optionIds).toHaveLength(15);
-    expect(optionIds).toEqual(expect.arrayContaining(["xml", "yaml", "sql"]));
+
+    expect(optionIds).toHaveLength(12);
+    expect(optionIds).not.toEqual(expect.arrayContaining(["xml", "yaml", "sql"]));
+    expect(docKeys).toHaveLength(15);
+    expect(docKeys).toEqual(expect.arrayContaining(optionIds));
+    expect(docKeys).toEqual(expect.arrayContaining(["xml", "yaml", "sql"]));
   });
 
   it("maps every sample language to the expected lazy chunk group", () => {

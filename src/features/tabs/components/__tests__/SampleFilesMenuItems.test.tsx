@@ -24,7 +24,7 @@ describe("SampleFilesMenuItems", () => {
     });
   });
 
-  it("renders all 15 sample language options including xml, yaml, and sql", async () => {
+  it("renders all supported sample language options and hides xml, yaml, and sql", async () => {
     const user = userEvent.setup();
     renderSampleMenu();
 
@@ -35,9 +35,9 @@ describe("SampleFilesMenuItems", () => {
         screen.getByRole("menuitem", { name: opt.label }),
       ).toBeInTheDocument();
     }
-    expect(screen.getByRole("menuitem", { name: "XML" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "YAML" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "SQL" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "XML" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "YAML" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "SQL" })).not.toBeInTheDocument();
   });
 
   it("invokes onSelectSample only after openSampleDocument resolves true", async () => {
@@ -55,14 +55,14 @@ describe("SampleFilesMenuItems", () => {
 
     renderSampleMenu(onSelectSample);
     await user.click(screen.getByRole("button", { name: "Sample Files" }));
-    await user.click(screen.getByRole("menuitem", { name: "SQL" }));
+    await user.click(screen.getByRole("menuitem", { name: "PYTHON" }));
 
-    expect(openSpy).toHaveBeenCalledWith("sql");
+    expect(openSpy).toHaveBeenCalledWith("python");
     expect(onSelectSample).not.toHaveBeenCalled();
 
     resolveOpen(true);
     await waitFor(() => {
-      expect(onSelectSample).toHaveBeenCalledWith("sql");
+      expect(onSelectSample).toHaveBeenCalledWith("python");
     });
   });
 
@@ -73,10 +73,10 @@ describe("SampleFilesMenuItems", () => {
 
     renderSampleMenu(onSelectSample);
     await user.click(screen.getByRole("button", { name: "Sample Files" }));
-    await user.click(screen.getByRole("menuitem", { name: "XML" }));
+    await user.click(screen.getByRole("menuitem", { name: "JSON" }));
 
     await waitFor(() => {
-      expect(sampleService.openSampleDocument).toHaveBeenCalledWith("xml");
+      expect(sampleService.openSampleDocument).toHaveBeenCalledWith("json");
     });
     expect(onSelectSample).not.toHaveBeenCalled();
   });

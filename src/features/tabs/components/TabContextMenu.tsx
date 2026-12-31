@@ -26,6 +26,7 @@ import type { FileTab, TabBarPosition } from "../../../core/types/file.types";
 import { TAB_BAR_POSITION_OPTIONS } from "../../../core/constants/tabBarPositions";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
 import { ContextMenu } from "../../../shared/components/ContextMenu";
+import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { RenameTabMenuItem } from "./RenameTabMenuItem";
 
@@ -57,6 +58,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const createTabGroup = useEditorStore((s) => s.createTabGroup);
   const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);
 
+  const isMobile = useIsMobileViewport();
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const otherWorkspaces = workspaces.filter((w) => w.id !== activeWorkspaceId);
@@ -218,39 +220,43 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         onSelect={() => void closeAllTabsWithPrompt()}
       />
 
-      <ContextMenu.Separator />
+      {!isMobile && (
+        <>
+          <ContextMenu.Separator />
 
-      {/* 10. Tab Bar Position Submenu */}
-      <ContextMenu.Sub
-        label="Tab Bar Position"
-        icon={<Layout className="w-3.5 h-3.5 text-[var(--accent)]" />}
-      >
-        {TAB_BAR_POSITION_OPTIONS.map((pos) => {
-          const isSelected = tabBarPosition === pos.id;
-          return (
-            <ContextMenu.Item
-              key={pos.id}
-              label={
-                <span className="flex items-center justify-between w-full">
-                  <span>{pos.shortLabel || pos.label}</span>
-                  {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 ml-2" />
-                  )}
-                </span>
-              }
-              icon={pos.icon}
-              className={
-                isSelected
-                  ? "text-[var(--accent)] font-medium bg-[var(--accent)]/10"
-                  : ""
-              }
-              onSelect={() => {
-                updateSettings({ tabBarPosition: pos.id as TabBarPosition });
-              }}
-            />
-          );
-        })}
-      </ContextMenu.Sub>
+          {/* 10. Tab Bar Position Submenu (desktop only) */}
+          <ContextMenu.Sub
+            label="Tab Bar Position"
+            icon={<Layout className="w-3.5 h-3.5 text-[var(--accent)]" />}
+          >
+            {TAB_BAR_POSITION_OPTIONS.map((pos) => {
+              const isSelected = tabBarPosition === pos.id;
+              return (
+                <ContextMenu.Item
+                  key={pos.id}
+                  label={
+                    <span className="flex items-center justify-between w-full">
+                      <span>{pos.shortLabel || pos.label}</span>
+                      {isSelected && (
+                        <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 ml-2" />
+                      )}
+                    </span>
+                  }
+                  icon={pos.icon}
+                  className={
+                    isSelected
+                      ? "text-[var(--accent)] font-medium bg-[var(--accent)]/10"
+                      : ""
+                  }
+                  onSelect={() => {
+                    updateSettings({ tabBarPosition: pos.id as TabBarPosition });
+                  }}
+                />
+              );
+            })}
+          </ContextMenu.Sub>
+        </>
+      )}
     </ContextMenu>
   );
 };

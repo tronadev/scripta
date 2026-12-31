@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import { useEditorStore } from "./features/tabs/store";
 import { MenuBar } from "./app/layout/MenuBar";
+import { MobileAppBar } from "./app/layout/MobileAppBar";
 import { Toolbar } from "./features/editor/components/Toolbar";
 import { TabBar } from "./features/tabs/components/TabBar";
 import { SplitEditorWorkspace } from "./features/editor/components/SplitEditorWorkspace";
@@ -30,6 +31,11 @@ import { FileDropOverlay } from "./features/editor/components/FileDropOverlay";
 import { useUiStore } from "./app/store/uiStore";
 import { useAppCommands } from "./app/commands/useAppCommands";
 
+const MobileNavigationDrawer = lazy(() =>
+  import("./app/layout/MobileNavigationDrawer").then((m) => ({
+    default: m.MobileNavigationDrawer,
+  })),
+);
 const MobileTabDrawer = lazy(() =>
   import("./features/tabs/components/MobileTabDrawer").then((m) => ({
     default: m.MobileTabDrawer,
@@ -268,25 +274,21 @@ export const App: React.FC = () => {
       onDrop={(e) => void handleDrop(e)}
       className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
     >
-      {/* 1. Top Menu Bar */}
+      {/* 1. Adaptive Top Bar: Desktop MenuBar / Mobile AppBar */}
       <MenuBar />
+      <MobileAppBar />
 
       {/* 2. Main Toolbar */}
       {settings.showToolbar && <Toolbar />}
 
-      {/* 3. Horizontal Tab Bar (hidden while Encrypted Workspace is locked) */}
-      {settings.showTabBar && !isActiveWorkspaceLocked && (
-        <div
-          className={
-            settings.tabBarPosition === "top" ? "block" : "block md:hidden"
-          }
-        >
-          <TabBar
-            orientation="horizontal"
-            onOpenDrawer={() => openModal("mobileTabDrawer")}
-          />
-        </div>
-      )}
+      {/* 3. Desktop Horizontal Tab Bar (mobile always uses Right Tab Drawer) */}
+      {settings.showTabBar &&
+        !isActiveWorkspaceLocked &&
+        settings.tabBarPosition === "top" && (
+          <div className="hidden md:block">
+            <TabBar orientation="horizontal" />
+          </div>
+        )}
 
       {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
@@ -478,6 +480,12 @@ export const App: React.FC = () => {
       <Suspense fallback={null}>
         {hasOpenedSearch && <FindReplaceModal />}
         {hasOpenedDialog && <GlobalDialogHost />}
+        {openModals.mobileNavDrawer && (
+          <MobileNavigationDrawer
+            isOpen={true}
+            onClose={() => closeModal("mobileNavDrawer")}
+          />
+        )}
         {openModals.mobileTabDrawer && (
           <MobileTabDrawer
             isOpen={true}

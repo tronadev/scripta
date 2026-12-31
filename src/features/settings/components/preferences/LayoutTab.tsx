@@ -80,7 +80,7 @@ export const LayoutTab: React.FC = () => {
               Tab Bar Position
             </span>
             <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
-              Place tabs on top or as a side sidebar on desktop.
+              Place tabs on top or as a sidebar on desktop. Mobile always uses the right-side Tab Drawer.
             </span>
           </div>
 

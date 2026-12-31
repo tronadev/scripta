@@ -10,7 +10,7 @@ import {
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, PanelLeft } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEditorStore } from "../store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
@@ -35,7 +35,6 @@ import {
 
 export interface TabBarProps {
   orientation?: "horizontal" | "vertical";
-  onOpenDrawer?: () => void;
   onTabClick?: () => void;
 }
 
@@ -67,13 +66,11 @@ const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> 
 
 export const TabBar: React.FC<TabBarProps> = ({
   orientation = "horizontal",
-  onOpenDrawer,
   onTabClick,
 }) => {
   const tabs = useEditorStore((s) => s.tabs);
   const tabGroups = useEditorStore((s) => s.tabGroups);
   const activeTabId = useEditorStore((s) => s.activeTabId);
-  const recentTabIds = useEditorStore((s) => s.recentTabIds);
   const setActiveTab = useEditorStore((s) => s.setActiveTab);
   const closeTab = useEditorStore((s) => s.closeTab);
   const togglePinTab = useEditorStore((s) => s.togglePinTab);
@@ -84,7 +81,6 @@ export const TabBar: React.FC<TabBarProps> = ({
   const tabIconTheme = useSettingsStore(
     (s) => s.settings.tabIconTheme || "vibrant",
   );
-  const tabBarPosition = useSettingsStore((s) => s.settings.tabBarPosition);
 
   // Context Menu state
   const [contextMenu, setContextMenu] = useState<{
@@ -116,10 +112,6 @@ export const TabBar: React.FC<TabBarProps> = ({
   };
 
   const isVertical = orientation === "vertical";
-  const isVerticalSetting =
-    tabBarPosition === "left" || tabBarPosition === "right";
-  // Only limit to 2 tabs on mobile horizontal bar if Tab Bar Position is vertical (left/right)
-  const shouldLimitMobileTabs = !isVertical && isVerticalSetting;
 
   const {
     sensors,
@@ -134,13 +126,6 @@ export const TabBar: React.FC<TabBarProps> = ({
     handleDragCancel,
   } = useTabBarDnd({ tabs, tabGroups, isVertical });
 
-  // Calculate 2 most recent tabs for compact mobile view
-  const recentTwoIds = (recentTabIds || [])
-    .filter((id) => tabs.some((t) => t.id === id))
-    .slice(0, 2);
-  const mobileTabSet = new Set(
-    recentTwoIds.length > 0 ? recentTwoIds : tabs.slice(0, 2).map((t) => t.id),
-  );
   const pinnedTabs = tabs.filter((t) => t.isPinned);
   const unpinnedTabs = tabs.filter((t) => !t.isPinned);
 
@@ -225,18 +210,6 @@ export const TabBar: React.FC<TabBarProps> = ({
             : "h-8 bg-[var(--bg-toolbar)] flex items-center border-b border-[var(--border-color)] overflow-x-auto overflow-y-hidden select-none px-1.5 gap-1 shrink-0"
         }
       >
-        {/* Mobile Drawer trigger button on horizontal tab bar - ONLY when Tab Bar Position is vertical */}
-        {!isVertical && isVerticalSetting && onOpenDrawer && (
-          <button
-            onClick={onOpenDrawer}
-            className="flex md:hidden items-center gap-1.5 px-2.5 h-[26px] rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-xs text-[var(--text-main)] hover:text-[var(--accent)] font-medium shrink-0 transition-colors"
-            title="Open Tabs Drawer"
-          >
-            <PanelLeft className="w-4 h-4 text-[var(--accent)]" />
-            <span className="font-mono text-xs">Tabs ({tabs.length})</span>
-          </button>
-        )}
-
         {/* Pinned Tabs Group */}
         {pinnedTabs.length > 0 && (
           <SortableContext
@@ -249,8 +222,6 @@ export const TabBar: React.FC<TabBarProps> = ({
           >
             {pinnedTabs.map((tab) => {
               const isActive = tab.id === activeTabId;
-              const isVisibleOnMobile =
-                !shouldLimitMobileTabs || mobileTabSet.has(tab.id);
 
               return (
                 <SortableTabItem
@@ -267,11 +238,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   onTogglePin={togglePinTab}
                   onContextMenu={handleContextMenu}
                   onLongPress={handleLongPress}
-                  className={
-                    shouldLimitMobileTabs && !isVisibleOnMobile
-                      ? "hidden md:flex"
-                      : "flex"
-                  }
+                  className="flex"
                 />
               );
             })}
@@ -302,8 +269,6 @@ export const TabBar: React.FC<TabBarProps> = ({
             if (block.type === "tab") {
               const tab = block.tab;
               const isActive = tab.id === activeTabId;
-              const isVisibleOnMobile =
-                !shouldLimitMobileTabs || mobileTabSet.has(tab.id);
 
               return (
                 <SortableTabItem
@@ -320,11 +285,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   onTogglePin={togglePinTab}
                   onContextMenu={handleContextMenu}
                   onLongPress={handleLongPress}
-                  className={
-                    shouldLimitMobileTabs && !isVisibleOnMobile
-                      ? "hidden md:flex"
-                      : "flex"
-                  }
+                  className="flex"
                 />
               );
             }
@@ -341,8 +302,6 @@ export const TabBar: React.FC<TabBarProps> = ({
 
             const renderedGroupTabs = visibleTabs.map((tab) => {
               const isActive = tab.id === activeTabId;
-              const isVisibleOnMobile =
-                !shouldLimitMobileTabs || mobileTabSet.has(tab.id);
 
               return (
                 <SortableTabItem
@@ -359,11 +318,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   onTogglePin={togglePinTab}
                   onContextMenu={handleContextMenu}
                   onLongPress={handleLongPress}
-                  className={
-                    shouldLimitMobileTabs && !isVisibleOnMobile
-                      ? "hidden md:flex"
-                      : "flex"
-                  }
+                  className="flex"
                 />
               );
             });

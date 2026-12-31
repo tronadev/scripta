@@ -15,7 +15,6 @@ import { ScriptsMenu } from "./menus/ScriptsMenu";
 import { EncodingMenuItems } from "../../features/tabs/components/EncodingMenuItems";
 import { LanguageMenuItems } from "./menus/LanguageMenuItems";
 import { HelpMenuItems } from "./menus/HelpMenuItems";
-import { MobileBrandMenu } from "./menus/MobileBrandMenu";
 
 const InstallAppButton = lazy(() => import("./InstallAppButton"));
 
@@ -34,7 +33,7 @@ export const MenuBar: React.FC = () => {
   return (
     <div
       style={{ zIndex: Z_INDEX.MENUBAR }}
-      className="h-7 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 flex items-center gap-1 text-xs select-none text-[var(--text-main)]/85 shrink-0 relative overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-none"
+      className="hidden md:flex h-7 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] px-2 items-center gap-1 text-xs select-none text-[var(--text-main)]/85 shrink-0 relative overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-none"
     >
       <DropdownMenu.Group openOnHover>
         <FileMenu triggerClass={triggerClass} editorCmds={editorCmds} />
@@ -45,46 +44,38 @@ export const MenuBar: React.FC = () => {
           <EditMenu triggerClass={triggerClass} editorCmds={editorCmds} />
           <ViewMenu triggerClass={triggerClass} editorCmds={editorCmds} />
           <ScriptsMenu triggerClass={triggerClass} />
-        </div>
 
-        {/* Desktop-only Menus */}
-        <div className="hidden md:flex items-center gap-1">
-          <div
-            className={`flex items-center gap-1 transition-opacity ${lockedMenuClass}`}
-            aria-disabled={isWorkspaceLocked || undefined}
+          <DropdownMenu
+            alignGutter
+            trigger={<span className={triggerClass}>Encoding</span>}
           >
-            <DropdownMenu
-              alignGutter
-              trigger={<span className={triggerClass}>Encoding</span>}
-            >
-              <EncodingMenuItems />
-            </DropdownMenu>
-
-            <DropdownMenu
-              trigger={<span className={triggerClass}>Syntax</span>}
-              scrollable
-            >
-              <LanguageMenuItems />
-            </DropdownMenu>
-          </div>
-
-          <DropdownMenu trigger={<span className={triggerClass}>Settings</span>}>
-            <DropdownMenu.Item
-              label="Preferences..."
-              commandId="settings.preferences"
-              onSelect={() => openModal("preferences")}
-            />
-            <DropdownMenu.Item
-              label="Shortcut Mapper..."
-              commandId="settings.shortcutMapper"
-              onSelect={() => openModal("shortcutMapper")}
-            />
+            <EncodingMenuItems />
           </DropdownMenu>
 
-          <DropdownMenu trigger={<span className={triggerClass}>Help</span>}>
-            <HelpMenuItems />
+          <DropdownMenu
+            trigger={<span className={triggerClass}>Syntax</span>}
+            scrollable
+          >
+            <LanguageMenuItems />
           </DropdownMenu>
         </div>
+
+        <DropdownMenu trigger={<span className={triggerClass}>Settings</span>}>
+          <DropdownMenu.Item
+            label="Preferences..."
+            commandId="settings.preferences"
+            onSelect={() => openModal("preferences")}
+          />
+          <DropdownMenu.Item
+            label="Shortcut Mapper..."
+            commandId="settings.shortcutMapper"
+            onSelect={() => openModal("shortcutMapper")}
+          />
+        </DropdownMenu>
+
+        <DropdownMenu trigger={<span className={triggerClass}>Help</span>}>
+          <HelpMenuItems />
+        </DropdownMenu>
       </DropdownMenu.Group>
 
       <div className="flex-1 min-w-2 shrink-0" />
@@ -93,29 +84,27 @@ export const MenuBar: React.FC = () => {
         <InstallAppButton />
       </Suspense>
 
-      <div className="hidden md:block">
-        <DropdownMenu
-          align="right"
-          openOnHover
-          trigger={
-            <button
-              type="button"
-              className="flex items-center gap-1.5 text-xs text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
-            >
-              <Heart className="w-3.5 h-3.5 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
-              <span>Donate</span>
-            </button>
-          }
-        >
-          <DonateMenuItems />
-        </DropdownMenu>
-      </div>
+      <DropdownMenu
+        align="right"
+        openOnHover
+        trigger={
+          <button
+            type="button"
+            className="flex items-center gap-1.5 text-xs text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
+          >
+            <Heart className="w-3.5 h-3.5 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
+            <span>Donate</span>
+          </button>
+        }
+      >
+        <DonateMenuItems />
+      </DropdownMenu>
 
       <button
         type="button"
         onClick={() => openModal("about")}
         title={`About ${APP_TITLE}`}
-        className="hidden md:flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+        className="flex items-center gap-1.5 text-xs font-medium text-[var(--accent)] hover:text-[var(--text-highlight)] px-2 py-1 rounded hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
       >
         <img
           src="/icon.svg"
@@ -125,8 +114,6 @@ export const MenuBar: React.FC = () => {
         />
         <span>{APP_TITLE}</span>
       </button>
-
-      <MobileBrandMenu />
     </div>
   );
 };

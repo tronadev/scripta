@@ -13,6 +13,7 @@ export type AppModalId =
   | "appUpdate"
   | "about"
   | "installApp"
+  | "mobileNavDrawer"
   | "mobileTabDrawer"
   | "cloudSync"
   | "workspaceInfo"
@@ -59,7 +60,12 @@ export const useUiStore = create<UiStoreState>((set) => ({
 
   openModal: (id, options) => {
     set((state) => ({
-      openModals: { ...state.openModals, [id]: true },
+      openModals: {
+        ...state.openModals,
+        ...(id === "mobileNavDrawer" ? { mobileTabDrawer: false } : {}),
+        ...(id === "mobileTabDrawer" ? { mobileNavDrawer: false } : {}),
+        [id]: true,
+      },
       ...(id === "preferences" && options?.category
         ? { preferencesCategory: options.category }
         : {}),

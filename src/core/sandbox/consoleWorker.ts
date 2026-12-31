@@ -70,13 +70,19 @@ function formatValue(value: unknown, seen = new WeakSet<object>()): string {
       return `Set(${value.size}) { ${items} }`;
     }
     try {
+      const ancestors: object[] = [];
       return JSON.stringify(
         value,
-        (_key, val: unknown) => {
+        function (_key, val: unknown) {
           if (typeof val === "bigint") return `${val.toString()}n`;
           if (typeof val === "object" && val !== null) {
-            if (seen.has(val)) return "[Circular]";
-            seen.add(val);
+            while (ancestors.length > 0 && ancestors.at(-1) !== this) {
+              ancestors.pop();
+            }
+            if (ancestors.includes(val) || (val !== value && seen.has(val))) {
+              return "[Circular]";
+            }
+            ancestors.push(val);
           }
           return val;
         },

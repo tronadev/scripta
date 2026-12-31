@@ -3,6 +3,7 @@ import type {
   FileTab,
   PreviewMode,
   CursorPosition,
+  SupportedEncoding,
   SupportedLanguage,
   RecentFileEntry,
   DroppedFileItem,
@@ -10,7 +11,6 @@ import type {
   TabGroupColor,
 } from "../../../core/types/file.types";
 import type { ExternalAlertData } from "../../editor/components/ExternalFileAlertModal";
-import type { SupportedEncoding } from "../../../core/utils/encodingUtils";
 
 export type TabGroupMoveTarget =
   | { type: "end" }
@@ -73,8 +73,8 @@ export interface TabsSlice {
   updateTabBookmarks: (id: string, bookmarks: number[]) => void;
   setLanguageForActiveTab: (lang: SupportedLanguage) => void;
   convertLineEnding: (tabId: string, target: "CRLF" | "LF") => void;
-  setEncodingForActiveTab: (encoding: SupportedEncoding) => void;
-  convertEncodingForActiveTab: (encoding: SupportedEncoding) => void;
+  setEncodingForActiveTab: (encoding: SupportedEncoding) => Promise<void>;
+  convertEncodingForActiveTab: (encoding: SupportedEncoding) => Promise<void>;
   insertDateTime: (tabId: string, format?: "short" | "long") => void;
 }
 
@@ -108,6 +108,8 @@ export interface ExternalWatcherSlice {
     tabId: string,
     newContent: string,
     diskLastModified: number,
+    newEncoding?: SupportedEncoding,
+    newRawBytes?: Uint8Array,
   ) => void;
   handleExternalKeepMyChanges: (tabId: string) => void;
   clearExternalAlert: () => void;

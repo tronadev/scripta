@@ -1,6 +1,7 @@
 import type {
   CursorPosition,
   FileTab,
+  SupportedEncoding,
   SupportedLanguage,
   TabGroup,
 } from "../../../core/types/file.types";
@@ -13,9 +14,14 @@ import {
 } from "../../../core/utils/fileDetection";
 import {
   decodeBuffer,
-  encodeString,
-  type SupportedEncoding,
-} from "../../../core/utils/encodingUtils";
+  deleteRawBuffer,
+  encodeText,
+  getEncodingDescriptor,
+  getRawBuffer,
+  retainRawBuffers,
+  setRawBuffer,
+  stripLegacyRawBuffer,
+} from "../../../core/encoding";
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { usePreviewSessionStore } from "../../preview/store/previewSessionStore";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
@@ -29,6 +35,15 @@ import {
   debouncedSaveSession,
 } from "./sessionHelpers";
 import type { EditorSliceCreator, TabsSlice } from "./types";
+
+function isTabModified(
+  tab: Pick<FileTab, "savedContent" | "savedEncoding" | "encoding">,
+  nextContent: string,
+  nextEncoding: SupportedEncoding,
+): boolean {
+  const baseEncoding = tab.savedEncoding ?? tab.encoding;
+  return nextContent !== tab.savedContent || nextEncoding !== baseEncoding;
+}
 
 function pruneEmptyTabGroups(
   tabs: FileTab[],
@@ -62,6 +77,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       language: (lang as SupportedLanguage) || detection.language,
       isModified: false,
       encoding: "UTF-8",
+      savedEncoding: "UTF-8",
       lineEnding: detectLineEnding(content),
       previewType: detection.previewType,
       cursorPos: { line: 1, col: 1, selectedChars: 0 },
@@ -237,6 +253,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       recentTabIds: nextRecent,
     });
     for (const tid of closingIds) {
+      deleteRawBuffer(tid);
       usePreviewSessionStore.getState().clearSession(tid);
     }
     debouncedSaveSession(nextTabs, nextActiveId, nextGroups);
@@ -262,6 +279,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       language,
       isModified: false,
       encoding: "UTF-8",
+      savedEncoding: "UTF-8",
       lineEnding: detectLineEnding(content),
       previewType,
       cursorPos: { line: 1, col: 1, selectedChars: 0 },
@@ -329,7 +347,8 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
         (tid) => tid !== id,
       ),
     }));
-    // Clean up in-memory preview session (sort, page, filter, mergedView) for the closed tab
+    // Clean up in-memory preview session (sort, page, filter, mergedView) & raw bytes for the closed tab
+    deleteRawBuffer(id);
     usePreviewSessionStore.getState().clearSession(id);
     debouncedSaveSession(nextTabs, nextActiveId, nextGroups);
   },
@@ -396,6 +415,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       id,
       ...keep.filter((t) => t.id !== id).map((t) => t.id),
     ];
+    retainRawBuffers(keep.map((t) => t.id));
     set({
       tabs: keep,
       tabGroups: nextGroups,
@@ -437,6 +457,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     const nextRecent = (get().recentTabIds || []).filter(
       (tid) => !rightTabIds.has(tid),
     );
+    retainRawBuffers(keep.map((t) => t.id));
     set({
       tabs: keep,
       tabGroups: nextGroups,
@@ -465,6 +486,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     const nextRecent = (get().recentTabIds || []).filter((tid) =>
       keepIds.has(tid),
     );
+    retainRawBuffers(keep.map((t) => t.id));
     set({
       tabs: keep,
       tabGroups: nextGroups,
@@ -476,6 +498,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
 
   closeAllTabs: () => {
     const freshTab = createInitialTab("new 1");
+    retainRawBuffers([freshTab.id]);
     set({
       tabs: [freshTab],
       tabGroups: [],
@@ -523,6 +546,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       const nextRecent = (get().recentTabIds || []).filter((tid) =>
         keepIds.has(tid),
       );
+      retainRawBuffers(keep.map((t) => t.id));
       set({ tabs: keep, activeTabId: nextActiveId, recentTabIds: nextRecent });
       debouncedSaveSession(keep, nextActiveId);
     }
@@ -557,10 +581,20 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
   },
 
   hydrateSession: (tabs: FileTab[], activeTabId: string | null, tabGroups = []) => {
-    const restoredTabs: FileTab[] = tabs.map((t) => ({
-      ...t,
-      isModified: t.content !== t.savedContent,
-    }));
+    const restoredTabs: FileTab[] = tabs.map((t) => {
+      const cleaned = stripLegacyRawBuffer(t);
+      const savedEncoding = cleaned.savedEncoding ?? cleaned.encoding;
+      return {
+        ...cleaned,
+        savedEncoding,
+        isModified: isTabModified(
+          { ...cleaned, savedEncoding },
+          cleaned.content,
+          cleaned.encoding,
+        ),
+      };
+    });
+    retainRawBuffers(restoredTabs.map((t) => t.id));
     const nextGroups = pruneEmptyTabGroups(restoredTabs, tabGroups);
     const resolvedActiveId =
       activeTabId && restoredTabs.some((t) => t.id === activeTabId)
@@ -613,7 +647,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
         return {
           ...t,
           content,
-          isModified: content !== t.savedContent,
+          isModified: isTabModified(t, content, t.encoding),
           lineEnding: detectLineEnding(content),
         };
       }
@@ -794,7 +828,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
           ...t,
           content: converted,
           lineEnding: target,
-          isModified: converted !== t.savedContent,
+          isModified: isTabModified(t, converted, t.encoding),
         };
       }
       return t;
@@ -803,43 +837,119 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     debouncedSaveSession(nextTabs, activeTabId);
   },
 
-  setEncodingForActiveTab: (encoding: SupportedEncoding) => {
+  setEncodingForActiveTab: async (encoding: SupportedEncoding) => {
+    get().flushCurrentTabContent?.();
     const { tabs, activeTabId } = get();
-    const nextTabs = tabs.map((t) => {
-      if (t.id === activeTabId) {
-        let newContent = t.content;
-        if (t.rawBuffer) {
-          newContent = decodeBuffer(t.rawBuffer, encoding);
-        }
-        return {
-          ...t,
-          encoding,
-          content: newContent,
-          isModified: newContent !== t.savedContent || encoding !== t.encoding,
-        };
+    const activeTab = tabs.find((t) => t.id === activeTabId);
+    if (
+      !activeTab ||
+      activeTab.isLocked ||
+      activeTab.imageDataUrl ||
+      activeTab.encoding === encoding
+    ) {
+      return;
+    }
+
+    let rawBytes = getRawBuffer(activeTab.id);
+    if (!rawBytes && activeTab.fileHandle) {
+      try {
+        const file = await activeTab.fileHandle.getFile();
+        rawBytes = new Uint8Array(await file.arrayBuffer());
+        setRawBuffer(activeTab.id, rawBytes);
+      } catch {
+        return;
       }
-      return t;
-    });
+    }
+    if (!rawBytes) return;
+
+    const targetDesc = getEncodingDescriptor(encoding);
+    if (activeTab.isModified) {
+      const confirmed = await dialog.confirm({
+        title: "Discard Unsaved Changes?",
+        message: `Reopening "${activeTab.name}" with ${targetDesc.label} will discard your unsaved changes. Continue?`,
+        confirmText: "Reopen",
+        cancelText: "Cancel",
+        variant: "warning",
+      });
+      if (!confirmed) return;
+    }
+
+    const newContent = decodeBuffer(rawBytes, targetDesc.id);
+    const nextLineEnding = detectLineEnding(newContent);
+    const latestTabs = get().tabs;
+    const latestActiveId = get().activeTabId;
+    const nextTabs = latestTabs.map((t) =>
+      t.id === activeTab.id
+        ? {
+            ...t,
+            encoding: targetDesc.id,
+            savedEncoding: targetDesc.id,
+            content: newContent,
+            savedContent: newContent,
+            lineEnding: nextLineEnding,
+            isModified: false,
+          }
+        : t,
+    );
     set({ tabs: nextTabs });
-    debouncedSaveSession(nextTabs, activeTabId);
+    debouncedSaveSession(nextTabs, latestActiveId);
   },
 
-  convertEncodingForActiveTab: (encoding: SupportedEncoding) => {
+  convertEncodingForActiveTab: async (encoding: SupportedEncoding) => {
+    get().flushCurrentTabContent?.();
     const { tabs, activeTabId } = get();
-    const nextTabs = tabs.map((t) => {
-      if (t.id === activeTabId) {
-        const encoded = encodeString(t.content, encoding);
-        return {
-          ...t,
-          encoding,
-          rawBuffer: encoded,
-          isModified: true,
-        };
-      }
-      return t;
-    });
+    const activeTab = tabs.find((t) => t.id === activeTabId);
+    if (
+      !activeTab ||
+      activeTab.isLocked ||
+      activeTab.imageDataUrl ||
+      activeTab.encoding === encoding
+    ) {
+      return;
+    }
+
+    const targetDesc = getEncodingDescriptor(encoding);
+    if (!targetDesc.canEncode) return;
+
+    const { bytes, replacedCount } = encodeText(
+      activeTab.content,
+      targetDesc.id,
+    );
+    if (replacedCount > 0) {
+      const confirmed = await dialog.confirm({
+        title: "Characters May Be Lost",
+        message: `${replacedCount.toLocaleString()} character${replacedCount === 1 ? "" : "s"} in "${activeTab.name}" cannot be represented in ${targetDesc.label} and will be replaced with '?'. Continue?`,
+        confirmText: "Convert Anyway",
+        cancelText: "Cancel",
+        variant: "warning",
+      });
+      if (!confirmed) return;
+    }
+
+    const latestTabs = get().tabs;
+    const latestActiveId = get().activeTabId;
+    const latestTab = latestTabs.find((t) => t.id === activeTab.id);
+    if (!latestTab || latestTab.isLocked || latestTab.imageDataUrl) return;
+    if (latestTab.content !== activeTab.content) return;
+
+    // Keep original disk bytes intact in rawBufferStore until save/reload so
+    // users can still "Reopen with Encoding" if they converted by mistake.
+    const nextContent =
+      replacedCount > 0 ? decodeBuffer(bytes, targetDesc.id) : latestTab.content;
+    const nextLineEnding = detectLineEnding(nextContent);
+    const nextTabs = latestTabs.map((t) =>
+      t.id === activeTab.id
+        ? {
+            ...t,
+            encoding: targetDesc.id,
+            content: nextContent,
+            lineEnding: nextLineEnding,
+            isModified: isTabModified(t, nextContent, targetDesc.id),
+          }
+        : t,
+    );
     set({ tabs: nextTabs });
-    debouncedSaveSession(nextTabs, activeTabId);
+    debouncedSaveSession(nextTabs, latestActiveId);
   },
 
   insertDateTime: (tabId: string, format: "short" | "long" = "short") => {

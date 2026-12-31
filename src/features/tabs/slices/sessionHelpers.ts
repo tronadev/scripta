@@ -20,6 +20,7 @@ export function createInitialTab(name = "welcome.md"): FileTab {
     language: "markdown",
     isModified: false,
     encoding: "UTF-8",
+    savedEncoding: "UTF-8",
     lineEnding: "LF",
     previewType: "markdown",
     cursorPos: { line: 1, col: 1, selectedChars: 0 },

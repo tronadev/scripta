@@ -159,18 +159,37 @@ describe("SplitEditorWorkspace", () => {
   });
 
   it("collapses to single pane on narrow mobile viewports", () => {
+    const originalMatchMedia = window.matchMedia;
     Object.defineProperty(window, "innerWidth", {
       value: 600,
       writable: true,
       configurable: true,
+    });
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(max-width: 767px)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
     });
     useSplitEditorStore.setState({
       isSplitEditorOpen: true,
       secondaryTabId: "tab-b",
     });
 
-    renderWithEditorContext(tabA);
-    expect(screen.getByTestId("mock-editor-primary")).toBeInTheDocument();
-    expect(screen.queryByTestId("mock-editor-secondary")).toBeNull();
+    try {
+      renderWithEditorContext(tabA);
+      expect(screen.getByTestId("mock-editor-primary")).toBeInTheDocument();
+      expect(screen.queryByTestId("mock-editor-secondary")).toBeNull();
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

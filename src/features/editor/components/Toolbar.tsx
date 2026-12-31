@@ -9,6 +9,7 @@ import {
   Redo2,
   AArrowUp,
   AArrowDown,
+  ChevronDown,
   Columns2,
   FileCode,
   Eye,
@@ -349,8 +350,9 @@ export const Toolbar: React.FC = () => {
 
         <div className="w-[1px] h-5 bg-[var(--border-color)] mx-1" />
 
-        {/* Group: Preview Layout Mode Switcher (Split hidden on mobile screens) */}
-        <div className="flex items-center bg-[var(--bg-surface)] p-0.5 rounded-sm border border-[var(--border-color)]">
+        {/* Group: Preview Layout Mode Switcher */}
+        {/* Desktop: 3-mode segmented control */}
+        <div className="hidden md:flex items-center bg-[var(--bg-surface)] p-0.5 rounded-sm border border-[var(--border-color)]">
           <button
             onClick={() => setPreviewMode("editor-only")}
             disabled={isWorkspaceLocked}
@@ -362,14 +364,13 @@ export const Toolbar: React.FC = () => {
             title="Editor Only"
           >
             <FileCode className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Editor</span>
+            <span>Editor</span>
           </button>
 
-          {/* Hidden on mobile (<md): Split view is cramped on mobile */}
           <button
             onClick={() => setPreviewMode("split")}
             disabled={isWorkspaceLocked}
-            className={`hidden md:flex px-2 py-1 rounded-xs text-xs items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
+            className={`flex px-2 py-1 rounded-xs text-xs items-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
               previewMode === "split"
                 ? "bg-[var(--bg-app)] text-[var(--text-highlight)] font-semibold shadow-2xs"
                 : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
@@ -391,8 +392,54 @@ export const Toolbar: React.FC = () => {
             title="Preview Only"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Preview</span>
+            <span>Preview</span>
           </button>
+        </div>
+
+        {/* Mobile: single compact dropdown showing active icon + label (2 modes) */}
+        <div
+          className={`md:hidden ${isWorkspaceLocked ? "pointer-events-none opacity-60" : ""}`}
+        >
+          <DropdownMenu
+            align="right"
+            mobilePresentation="anchored"
+            trigger={
+              <button
+                type="button"
+                disabled={isWorkspaceLocked}
+                aria-label={`View mode: ${previewMode === "preview-only" ? "Preview" : "Editor"}`}
+                className="h-7 px-2 flex items-center gap-1.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-highlight)] whitespace-nowrap transition-colors cursor-pointer disabled:cursor-not-allowed"
+              >
+                {previewMode === "preview-only" ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    <span>Preview</span>
+                  </>
+                ) : (
+                  <>
+                    <FileCode className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    <span>Editor</span>
+                  </>
+                )}
+                <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
+              </button>
+            }
+          >
+            <DropdownMenu.Item
+              label="Editor Only"
+              icon={<FileCode className="w-3.5 h-3.5" />}
+              selected={previewMode !== "preview-only"}
+              closeOnSelect={true}
+              onSelect={() => setPreviewMode("editor-only")}
+            />
+            <DropdownMenu.Item
+              label="Preview Only"
+              icon={<Eye className="w-3.5 h-3.5" />}
+              selected={previewMode === "preview-only"}
+              closeOnSelect={true}
+              onSelect={() => setPreviewMode("preview-only")}
+            />
+          </DropdownMenu>
         </div>
       </div>
 

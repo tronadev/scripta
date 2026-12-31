@@ -21,6 +21,7 @@ import {
 } from "../services/markdownBlockEnhancers";
 import { exportMarkdownAsHtml } from "../services/markdownExportService";
 import { toggleTaskCheckboxText } from "../../editor/services/markdownCommands";
+import "../styles/markdownPreview.css";
 
 export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   tab,

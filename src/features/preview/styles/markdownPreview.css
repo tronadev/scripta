@@ -1,0 +1,508 @@
+/* ==========================================================================
+   Markdown Preview Typography & Syntax Highlighting (Lazy-loaded)
+   Follows Scripta semantic CSS tokens (Dark + Light adaptive).
+   ========================================================================== */
+
+.markdown-preview {
+  --tw-prose-body: var(--text-main);
+  --tw-prose-headings: var(--text-highlight);
+  --tw-prose-lead: var(--text-muted);
+  --tw-prose-links: var(--accent-blue);
+  --tw-prose-bold: var(--text-highlight);
+  --tw-prose-counters: var(--text-main);
+  --tw-prose-bullets: var(--text-main);
+  --tw-prose-hr: var(--border-color);
+  --tw-prose-quotes: var(--text-muted);
+  --tw-prose-quote-borders: var(--accent);
+  --tw-prose-captions: var(--text-muted);
+  --tw-prose-kbd: var(--text-highlight);
+  --tw-prose-code: var(--accent);
+  --tw-prose-pre-code: var(--text-main);
+  --tw-prose-pre-bg: var(--bg-surface-elevated);
+  --tw-prose-th-borders: var(--border-color);
+  --tw-prose-td-borders: var(--border-color);
+  color: var(--text-main);
+  width: 100%;
+}
+
+.markdown-preview[data-reading-width="readable"] {
+  max-width: 78ch;
+  margin-inline: auto;
+}
+
+.markdown-preview[data-reading-width="full"] {
+  max-width: none;
+}
+
+.markdown-preview > :first-child {
+  margin-top: 0;
+}
+
+/* Headings */
+.markdown-preview h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.5rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-highlight);
+}
+
+.markdown-preview h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.4rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-highlight);
+}
+
+.markdown-preview h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.2rem;
+  margin-bottom: 0.6rem;
+  color: var(--text-highlight);
+}
+
+.markdown-preview h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-highlight);
+}
+
+.markdown-preview h5,
+.markdown-preview h6 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-top: 0.85rem;
+  margin-bottom: 0.4rem;
+  color: var(--text-main);
+}
+
+.markdown-preview p {
+  margin-top: 0.6rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.65;
+  color: var(--text-main);
+}
+
+.markdown-preview strong,
+.markdown-preview b {
+  font-weight: 700;
+  color: var(--text-highlight);
+}
+
+/* GFM Alert Callouts */
+.markdown-preview .md-alert {
+  --md-alert-border: var(--status-info-border);
+  --md-alert-bg: var(--status-info-bg);
+  --md-alert-accent: var(--status-info-text);
+  margin: 1rem 0;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--md-alert-accent);
+  border-top: 1px solid var(--md-alert-border);
+  border-right: 1px solid var(--md-alert-border);
+  border-bottom: 1px solid var(--md-alert-border);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background-color: var(--md-alert-bg);
+}
+
+.markdown-preview .md-alert-note {
+  --md-alert-border: var(--status-info-border);
+  --md-alert-bg: var(--status-info-bg);
+  --md-alert-accent: var(--status-info-text);
+}
+
+.markdown-preview .md-alert-tip {
+  --md-alert-border: var(--status-success-border);
+  --md-alert-bg: var(--status-success-bg);
+  --md-alert-accent: var(--status-success-text);
+}
+
+.markdown-preview .md-alert-important {
+  --md-alert-border: color-mix(in srgb, var(--accent-purple) 32%, transparent);
+  --md-alert-bg: color-mix(in srgb, var(--accent-purple) 12%, transparent);
+  --md-alert-accent: var(--accent-purple);
+}
+
+.markdown-preview .md-alert-warning {
+  --md-alert-border: var(--status-warning-border);
+  --md-alert-bg: var(--status-warning-bg);
+  --md-alert-accent: var(--status-warning-text);
+}
+
+.markdown-preview .md-alert-caution {
+  --md-alert-border: var(--status-danger-border);
+  --md-alert-bg: var(--status-danger-bg);
+  --md-alert-accent: var(--status-danger-text);
+}
+
+.markdown-preview .md-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--md-alert-accent);
+  margin-bottom: 0.25rem;
+}
+
+.markdown-preview .md-alert > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Task list checkboxes — explicit cross-theme styling (never solid dark in Light mode) */
+.markdown-preview input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.45rem;
+  vertical-align: -0.15em;
+  border-radius: 0.22rem;
+  border: 1.5px solid var(--border-popover);
+  background-color: var(--bg-control);
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.markdown-preview input[type="checkbox"]::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: scale(0);
+  transition: transform 0.1s ease-in-out;
+  background-color: var(--text-on-accent);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.markdown-preview input[type="checkbox"]:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.markdown-preview input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+
+.markdown-preview input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--border-active);
+  outline-offset: 2px;
+}
+
+.markdown-preview input[type="checkbox"]:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.markdown-preview li:has(> input[type="checkbox"]) {
+  list-style-type: none;
+  margin-left: -1.15rem;
+}
+
+/* Enhanced Code Block Wrapper */
+.markdown-preview .md-code-block {
+  margin: 1rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  background-color: var(--bg-surface-elevated);
+  overflow: hidden;
+}
+
+.markdown-preview .md-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.65rem;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-main);
+  user-select: none;
+}
+
+.markdown-preview .md-code-block > pre {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  padding: 0.85rem 1rem;
+}
+
+.markdown-preview .md-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-control);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.markdown-preview .md-copy-btn:hover {
+  color: var(--text-highlight);
+  background-color: var(--bg-tab-hover);
+  border-color: var(--border-popover);
+}
+
+.markdown-preview .md-copy-btn[data-copied="true"] {
+  color: var(--status-success-text);
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-bg);
+}
+
+/* Syntax Highlighting Tokens (semantic, auto Dark/Light) */
+.markdown-preview .md-tok-keyword {
+  color: var(--accent-purple);
+  font-weight: 500;
+}
+
+.markdown-preview .md-tok-string {
+  color: var(--accent);
+}
+
+.markdown-preview .md-tok-comment {
+  color: var(--text-subtle);
+  font-style: italic;
+}
+
+.markdown-preview .md-tok-number {
+  color: var(--accent-yellow);
+}
+
+.markdown-preview .md-tok-type {
+  color: var(--accent-yellow);
+}
+
+.markdown-preview .md-tok-fn {
+  color: var(--accent-blue);
+}
+
+.markdown-preview .md-tok-tag {
+  color: var(--accent-red);
+}
+
+.markdown-preview .md-tok-attr {
+  color: var(--accent-blue);
+}
+
+.markdown-preview .md-tok-command {
+  color: var(--accent-blue);
+}
+
+.markdown-preview .md-tok-operator {
+  color: var(--accent-hover);
+}
+
+/* Math blocks */
+.markdown-preview .md-math-block {
+  margin: 1rem 0;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  color: var(--text-highlight);
+}
+
+.markdown-preview .md-math-block .katex,
+.markdown-preview .md-math-block .katex-display,
+.markdown-preview .md-math-inline .katex {
+  color: inherit;
+}
+
+.markdown-preview .md-math-inline {
+  vertical-align: middle;
+  color: var(--text-highlight);
+}
+
+/* Keyboard keys */
+.markdown-preview kbd {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-highlight);
+}
+
+/* Subtle flash when jumping from editor/TOC */
+@keyframes mdSyncFlash {
+  0% { background-color: var(--status-info-bg); }
+  100% { background-color: transparent; }
+}
+
+.markdown-preview .md-sync-highlight {
+  animation: mdSyncFlash 0.9s ease-out;
+  border-radius: 0.25rem;
+}
+
+/* Lists */
+.markdown-preview ul {
+  list-style-type: disc !important;
+  margin-top: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding-left: 1.75rem !important;
+  color: var(--text-main);
+}
+
+.markdown-preview ol {
+  list-style-type: decimal !important;
+  margin-top: 0.5rem;
+  margin-bottom: 0.85rem;
+  padding-left: 1.75rem !important;
+  color: var(--text-main);
+}
+
+.markdown-preview li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  line-height: 1.6;
+  color: var(--text-main);
+}
+
+.markdown-preview ul > li::marker,
+.markdown-preview ol > li::marker {
+  color: var(--text-main);
+}
+
+.markdown-preview ul ul {
+  list-style-type: circle !important;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.markdown-preview ul ul > li::marker {
+  color: var(--text-muted);
+}
+
+.markdown-preview ul ul ul {
+  list-style-type: square !important;
+}
+
+.markdown-preview ul ul ul > li::marker {
+  color: var(--text-muted);
+}
+
+/* Blockquotes — disable typography plugin auto-quotes (“...”) */
+.markdown-preview blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+  padding-right: 0.75rem;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+  font-style: italic;
+  background-color: var(--bg-surface-elevated);
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  quotes: none;
+}
+
+.markdown-preview blockquote p::before,
+.markdown-preview blockquote p::after {
+  content: none !important;
+}
+
+.markdown-preview blockquote > p:first-child {
+  margin-top: 0.1rem;
+}
+
+.markdown-preview blockquote > p:last-child {
+  margin-bottom: 0.1rem;
+}
+
+.markdown-preview hr {
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.markdown-preview code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.15em 0.4em;
+  border-radius: 0.25rem;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent);
+}
+
+.markdown-preview code::before,
+.markdown-preview code::after {
+  content: none !important;
+}
+
+.markdown-preview pre {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--bg-surface-elevated) !important;
+  border: 1px solid var(--border-color);
+  color: var(--text-main) !important;
+  overflow-x: auto;
+}
+
+.markdown-preview pre code {
+  color: inherit !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  line-height: 1.6;
+}
+
+.markdown-preview table {
+  width: 100%;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  color: var(--text-main);
+}
+
+.markdown-preview th,
+.markdown-preview td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  text-align: left;
+  color: var(--text-main);
+}
+
+.markdown-preview th {
+  background-color: var(--bg-surface-elevated);
+  font-weight: 600;
+  color: var(--text-highlight);
+}
+
+.markdown-preview a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown-preview a:hover {
+  color: var(--accent);
+}

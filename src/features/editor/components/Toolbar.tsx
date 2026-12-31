@@ -30,6 +30,7 @@ import {
   AlertCircle,
   Bookmark,
   FolderGit2,
+  RotateCcw,
   ShieldCheck,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
@@ -155,7 +156,9 @@ export const Toolbar: React.FC = () => {
   };
   const toggleLockTab = useEditorStore((s) => s.toggleLockTab);
   const toggleSearch = useEditorStore((s) => s.toggleSearch);
+  const fontSize = useSettingsStore((s) => s.settings.fontSize);
   const setFontSize = useSettingsStore((s) => s.setFontSize);
+  const resetFontSize = useSettingsStore((s) => s.resetFontSize);
   const previewMode = useEditorStore((s) => s.previewMode);
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
   const theme = useSettingsStore((s) => s.settings.theme);
@@ -329,7 +332,7 @@ export const Toolbar: React.FC = () => {
         <button
           onClick={() => setFontSize(1)}
           disabled={isWorkspaceLocked}
-          className="toolbar-btn disabled:cursor-not-allowed"
+          className="toolbar-btn hidden md:flex disabled:cursor-not-allowed"
           title="Increase Font Size"
         >
           <AArrowUp className="w-4 h-4 text-[var(--text-muted)]" />
@@ -338,7 +341,7 @@ export const Toolbar: React.FC = () => {
         <button
           onClick={() => setFontSize(-1)}
           disabled={isWorkspaceLocked}
-          className="toolbar-btn disabled:cursor-not-allowed"
+          className="toolbar-btn hidden md:flex disabled:cursor-not-allowed"
           title="Decrease Font Size"
         >
           <AArrowDown className="w-4 h-4 text-[var(--text-muted)]" />
@@ -760,6 +763,55 @@ export const Toolbar: React.FC = () => {
                 <DropdownMenu.Separator />
               </>
             )}
+
+            {/* Inline repeatable Font Size controls (moved off narrow mobile toolbar) */}
+            <div className="flex items-center justify-between gap-2 px-4 py-2 min-h-[40px]">
+              <div className="flex items-center gap-2.5 min-w-0 text-[0.8125rem] text-[var(--text-main)]">
+                <AArrowUp className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                <span className="truncate">Font Size</span>
+                <span className="text-[0.6875rem] font-mono text-[var(--text-muted)]">
+                  {fontSize}px
+                </span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFontSize(-1);
+                  }}
+                  aria-label="Decrease Font Size"
+                  title="Decrease Font Size"
+                  className="w-8 h-8 rounded-md flex items-center justify-center border border-[var(--border-color)] bg-[var(--bg-app)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] active:scale-95 transition-all cursor-pointer"
+                >
+                  <AArrowDown className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFontSize(1);
+                  }}
+                  aria-label="Increase Font Size"
+                  title="Increase Font Size"
+                  className="w-8 h-8 rounded-md flex items-center justify-center border border-[var(--border-color)] bg-[var(--bg-app)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] active:scale-95 transition-all cursor-pointer"
+                >
+                  <AArrowUp className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    resetFontSize();
+                  }}
+                  aria-label="Reset Font Size"
+                  title="Reset Font Size"
+                  className="w-8 h-8 rounded-md flex items-center justify-center border border-[var(--border-color)] bg-[var(--bg-app)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] active:scale-95 transition-all cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
             {/* Word Wrap Toggle (Mobile) */}
             <DropdownMenu.Item

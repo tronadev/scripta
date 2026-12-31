@@ -360,12 +360,16 @@ async function importNonExtractableDek(
  * Generates a fresh 256-bit DEK, wraps it with the Master Password (and optionally a Recovery Key),
  * and returns the non-extractable DEK alongside the serializable VaultKeyConfig.
  */
+export const MIN_VAULT_PASSWORD_LENGTH = 8;
+
 export async function createVaultKeyConfig(
   password: string,
   options: { includeRecoveryKey?: boolean; iterations?: number } = {},
 ): Promise<{ dek: CryptoKey; config: VaultKeyConfig; recoveryKey?: string }> {
-  if (!password || password.length < 6) {
-    throw new Error("Master Password must be at least 6 characters long.");
+  if (!password || password.length < MIN_VAULT_PASSWORD_LENGTH) {
+    throw new Error(
+      `Master Password must be at least ${MIN_VAULT_PASSWORD_LENGTH} characters long.`,
+    );
   }
 
   const iterations = options.iterations ?? VAULT_PBKDF2_ITERATIONS;
@@ -471,8 +475,10 @@ export async function changeVaultPassword(
   newPassword: string,
   mode: "password" | "recovery" = "password",
 ): Promise<{ config: VaultKeyConfig; dek: CryptoKey }> {
-  if (!newPassword || newPassword.length < 6) {
-    throw new Error("New Master Password must be at least 6 characters long.");
+  if (!newPassword || newPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
+    throw new Error(
+      `New Master Password must be at least ${MIN_VAULT_PASSWORD_LENGTH} characters long.`,
+    );
   }
 
   const saltB64 = mode === "recovery" ? config.recoverySalt : config.salt;

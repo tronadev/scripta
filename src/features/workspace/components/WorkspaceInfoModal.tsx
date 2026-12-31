@@ -11,17 +11,25 @@ import {
   Check,
   Layers,
   Calendar,
+  Clock,
   RefreshCw,
   HardDrive,
   Save,
   FolderDown,
   Link2Off,
+  FileText,
+  AlignLeft,
+  Tag,
+  Pin,
+  Lock,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { useEditorStore } from "../../tabs/store";
 import { workspaceFolderService } from "../services/workspaceFolderService";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { formatDateTime } from "../../../core/utils/dateUtils";
+import { formatLanguageDisplayName } from "../../../core/utils/fileDetection";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { WorkspaceVaultSection } from "./WorkspaceVaultSection";
 
@@ -79,6 +87,13 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
   const isLinked = Boolean(workspace.folderLinkedAt && workspace.folderName);
   const isFSASupported = workspaceFolderService.isFSASupported();
+
+  // Compute duplicate tab name counters so users can distinguish identical names
+  const nameCounts = new Map<string, number>();
+  for (const t of workspace.tabs) {
+    nameCounts.set(t.name, (nameCounts.get(t.name) ?? 0) + 1);
+  }
+  const seenCounts = new Map<string, number>();
 
   const handleSaveName = async () => {
     const trimmed = editedName.trim();
@@ -210,11 +225,12 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
         </div>
       }
     >
-      {/* Body */}
-      <div className="p-5 space-y-4">
+      {/* Body — uses --bg-modal-pane for crisp layered contrast in Light mode */}
+      <div className="p-5 space-y-4 bg-[var(--bg-modal-pane)]">
           {/* Name */}
           <div className="space-y-1">
-            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <Tag className="w-3 h-3" />
               Name
             </label>
             {isEditingName ? (
@@ -233,17 +249,23 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                   className="flex-1 px-3 py-1.5 text-sm bg-[var(--bg-editor)] border border-[var(--accent)] rounded-lg text-[var(--text-main)] outline-none"
                 />
                 <button
+                  type="button"
                   onClick={() => void handleSaveName()}
-                  className="p-1.5 rounded-lg bg-[var(--accent)] text-[var(--bg-app)] hover:opacity-90 transition-opacity"
+                  className="p-1.5 rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] hover:opacity-90 transition-opacity cursor-pointer"
+                  title="Save name (Enter)"
+                  aria-label="Save name"
                 >
                   <Check className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setEditedName(workspace.name);
                     setIsEditingName(false);
                   }}
-                  className="p-1.5 rounded-lg hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-colors"
+                  className="p-1.5 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+                  title="Cancel (Esc)"
+                  aria-label="Cancel editing name"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -254,8 +276,9 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                   {workspace.name}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setIsEditingName(true)}
-                  className="p-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-all"
+                  className="p-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-all cursor-pointer"
                   title="Edit name"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -266,14 +289,15 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Description */}
           <div className="space-y-1">
-            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <AlignLeft className="w-3 h-3" />
               Description
             </label>
             {isEditingDesc ? (
               <div className="space-y-2">
                 <textarea
                   autoFocus
-                  rows={3}
+                  rows={2}
                   value={editedDesc}
                   onChange={(e) => setEditedDesc(e.target.value)}
                   onKeyDown={(e) => {
@@ -287,17 +311,19 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                 />
                 <div className="flex gap-2 justify-end">
                   <button
+                    type="button"
                     onClick={() => {
                       setEditedDesc(workspace.description ?? "");
                       setIsEditingDesc(false);
                     }}
-                    className="px-3 py-1 text-xs rounded-lg hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-colors"
+                    className="px-3 py-1 text-xs rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={() => void handleSaveDesc()}
-                    className="px-3 py-1 text-xs rounded-lg bg-[var(--accent)] text-[var(--bg-app)] hover:opacity-90 transition-opacity"
+                    className="px-3 py-1 text-xs rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] font-medium hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     Save
                   </button>
@@ -313,8 +339,9 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                   )}
                 </p>
                 <button
+                  type="button"
                   onClick={() => setIsEditingDesc(true)}
-                  className="p-1 mt-0.5 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-all shrink-0"
+                  className="p-1 mt-0.5 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] transition-all shrink-0 cursor-pointer"
                   title="Edit description"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -325,49 +352,69 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Tabs list */}
           <div className="space-y-1">
-            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <FileText className="w-3 h-3" />
               Tabs ({workspace.tabs.length})
             </label>
-            <div className="max-h-36 overflow-y-auto rounded-lg border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-              {workspace.tabs.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-[var(--text-muted)] italic">
-                  No tabs in this workspace
-                </div>
-              ) : (
-                workspace.tabs.map((tab) => (
-                  <div
-                    key={tab.id}
-                    className="flex items-center justify-between px-3 py-1.5 text-xs hover:bg-[var(--bg-tab-hover)] transition-colors"
-                  >
-                    <span
-                      className={`font-mono truncate max-w-[70%] ${
-                        tab.isModified
-                          ? "text-[var(--accent-yellow)]"
-                          : "text-[var(--text-main)]"
-                      }`}
-                    >
-                      {tab.name}
-                      {tab.isModified && (
-                        <span className="ml-1 text-[var(--accent-yellow)]">
-                          •
-                        </span>
-                      )}
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="px-1.5 py-0.5 rounded text-[0.5625rem] bg-[var(--bg-app)] text-[var(--text-muted)] font-mono">
-                        {tab.language}
-                      </span>
-                      {tab.isPinned && (
-                        <span className="text-[var(--accent-yellow)] text-[0.5625rem]">
-                          📌
-                        </span>
-                      )}
-                      {tab.isLocked && (
-                        <span className="text-[var(--status-warning-text)] text-[0.5625rem]">🔒</span>
-                      )}
-                    </div>
+            <div className="relative rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] overflow-hidden">
+              <div className="max-h-28 overflow-y-auto divide-y divide-[var(--border-subtle)]">
+                {workspace.tabs.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-[var(--text-muted)] italic">
+                    No tabs in this workspace
                   </div>
-                ))
+                ) : (
+                  workspace.tabs.map((tab) => {
+                    const isDuplicate = (nameCounts.get(tab.name) ?? 0) > 1;
+                    const dupIndex = (seenCounts.get(tab.name) ?? 0) + 1;
+                    seenCounts.set(tab.name, dupIndex);
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          useEditorStore.getState().setActiveTab(tab.id);
+                          onClose();
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-[var(--bg-tab-hover)] transition-colors text-left cursor-pointer"
+                        title={`Switch to ${tab.name}${isDuplicate ? ` (#${dupIndex})` : ""}`}
+                      >
+                        <span className="font-mono truncate max-w-[68%] text-[var(--text-main)]">
+                          {tab.isModified && (
+                            <span
+                              className="text-[var(--accent-red)] font-bold mr-1"
+                              title="Unsaved changes"
+                            >
+                              *
+                            </span>
+                          )}
+                          {tab.name}
+                          {isDuplicate && (
+                            <span className="ml-1.5 text-[0.625rem] font-sans text-[var(--text-muted)]">
+                              #{dupIndex}
+                            </span>
+                          )}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[0.625rem] bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                            {formatLanguageDisplayName(tab.language)}
+                          </span>
+                          {tab.isPinned && (
+                            <Pin className="w-3 h-3 text-[var(--accent-yellow)]" />
+                          )}
+                          {tab.isLocked && (
+                            <Lock className="w-3 h-3 text-[var(--status-warning-text)]" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+              {workspace.tabs.length > 3 && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-[var(--bg-app)] to-transparent"
+                />
               )}
             </div>
           </div>
@@ -377,7 +424,8 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
 
           {/* Linked Folder */}
           <div className="space-y-1">
-            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+            <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
+              <Folder className="w-3 h-3" />
               Linked Folder
             </label>
             <div className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)]">
@@ -418,13 +466,21 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
               ) : (
                 <>
                   <FolderX className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
-                  <span className="text-sm text-[var(--text-muted)] italic flex-1">
-                    Not linked to a folder
-                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm text-[var(--text-muted)] italic block">
+                      Not linked to a folder
+                    </span>
+                    {!isFSASupported && (
+                      <span className="text-[0.625rem] text-[var(--text-subtle)] block mt-0.5">
+                        Folder linking requires a Chromium browser
+                      </span>
+                    )}
+                  </div>
                   {isFSASupported && (
                     <button
+                      type="button"
                       onClick={() => void handleLinkFolder()}
-                      className="flex items-center gap-1 px-2 py-1 text-[0.625rem] rounded-lg hover:bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 transition-colors shrink-0"
+                      className="flex items-center gap-1 px-2 py-1 text-[0.625rem] rounded-lg hover:bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 transition-colors shrink-0 cursor-pointer"
                     >
                       <Folder className="w-3 h-3" />
                       Link...
@@ -436,7 +492,13 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
           </div>
 
           {/* Timestamps */}
-          <div className="grid grid-cols-2 gap-3">
+          <div
+            className={`grid gap-3 ${
+              workspace.lastSyncedAt
+                ? "grid-cols-2 sm:grid-cols-3"
+                : "grid-cols-2"
+            }`}
+          >
             <div className="space-y-0.5">
               <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
@@ -448,7 +510,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
             </div>
             <div className="space-y-0.5">
               <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
-                <RefreshCw className="w-3 h-3" />
+                <Clock className="w-3 h-3" />
                 Last Modified
               </label>
               <p className="text-xs text-[var(--text-main)]">
@@ -456,7 +518,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
               </p>
             </div>
             {workspace.lastSyncedAt && (
-              <div className="col-span-2 space-y-0.5">
+              <div className="col-span-2 sm:col-span-1 space-y-0.5">
                 <label className="text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] flex items-center gap-1">
                   <Cloud className="w-3 h-3 text-[var(--accent-blue)]" />
                   Last Cloud Sync
@@ -464,7 +526,7 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
                 <p className="text-xs text-[var(--text-main)]">
                   {formatDateTime(workspace.lastSyncedAt)}
                   {workspace.lastSyncedProvider && (
-                    <span className="ml-1.5 text-[0.625rem] text-[var(--accent-blue)]">
+                    <span className="block text-[0.625rem] text-[var(--accent-blue)]">
                       via{" "}
                       {workspace.lastSyncedProvider === "dropbox"
                         ? "Dropbox"

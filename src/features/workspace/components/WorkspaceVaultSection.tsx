@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import {
   Check,
   Copy,
+  Eye,
+  EyeOff,
   KeyRound,
   Lock,
   RefreshCw,
@@ -9,6 +11,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
+import { MIN_VAULT_PASSWORD_LENGTH } from "../../../core/utils/cryptoUtils";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useIsWorkspaceLocked } from "../hooks/useWorkspaceVault";
 import { useSettingsStore } from "../../settings/store/settingsStore";
@@ -28,6 +31,47 @@ const AUTO_LOCK_OPTIONS = [
 ];
 
 type VaultActionMode = "idle" | "enable" | "change" | "disable";
+
+interface PasswordInputProps {
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+}
+
+const PasswordInput: React.FC<PasswordInputProps> = ({
+  placeholder,
+  value,
+  onChange,
+  required,
+}) => {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={visible ? "text" : "password"}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-2.5 py-1.5 pr-8 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+        required={required}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((prev) => !prev)}
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
+        aria-label={visible ? "Hide password" : "Show password"}
+        title={visible ? "Hide password" : "Show password"}
+      >
+        {visible ? (
+          <EyeOff className="w-3.5 h-3.5" />
+        ) : (
+          <Eye className="w-3.5 h-3.5" />
+        )}
+      </button>
+    </div>
+  );
+};
 
 export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
   workspace,
@@ -69,8 +113,10 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
   const handleEnable = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (newPassword.length < 6) {
-      setErrorMsg("Master Password must be at least 6 characters.");
+    if (newPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
+      setErrorMsg(
+        `Master Password must be at least ${MIN_VAULT_PASSWORD_LENGTH} characters.`,
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -110,8 +156,10 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
       );
       return;
     }
-    if (newPassword.length < 6) {
-      setErrorMsg("New Master Password must be at least 6 characters.");
+    if (newPassword.length < MIN_VAULT_PASSWORD_LENGTH) {
+      setErrorMsg(
+        `New Master Password must be at least ${MIN_VAULT_PASSWORD_LENGTH} characters.`,
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -257,8 +305,8 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
               </div>
               <div className="text-[0.625rem] text-[var(--text-muted)]">
                 {isEncrypted
-                  ? "Protected at rest in IndexedDB & Cloud with AES-256-GCM."
-                  : "Enable Zero-Knowledge Vault encryption for local & cloud data."}
+                  ? "Protected at rest in IndexedDB & Cloud with AES-256-GCM"
+                  : "Enable Zero-Knowledge Vault encryption for local & cloud data"}
               </div>
             </div>
           </div>
@@ -272,7 +320,7 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
               }}
               className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] text-[0.6875rem] font-semibold hover:opacity-90 cursor-pointer shrink-0"
             >
-              Enable...
+              Enable
             </button>
           )}
 
@@ -330,20 +378,16 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
         {mode === "enable" && (
           <form onSubmit={(e) => void handleEnable(e)} className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="password"
-                placeholder="Master Password (min 6 chars)"
+              <PasswordInput
+                placeholder={`Master Password (min ${MIN_VAULT_PASSWORD_LENGTH} chars)`}
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+                onChange={setNewPassword}
                 required
               />
-              <input
-                type="password"
+              <PasswordInput
                 placeholder="Confirm Master Password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+                onChange={setConfirmPassword}
                 required
               />
             </div>
@@ -353,6 +397,10 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
               options={AUTO_LOCK_OPTIONS}
               onChange={setAutoLockMinutes}
             />
+            <p className="text-[0.625rem] text-[var(--text-muted)] leading-relaxed">
+              Save the one-time Recovery Key shown after enabling — lost
+              passwords cannot be recovered without it.
+            </p>
             <div className="flex items-center justify-end gap-1.5">
               <button
                 type="button"
@@ -375,35 +423,34 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
 
         {mode === "change" && (
           <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
-            <input
-              type={verifyMode === "recovery" ? "text" : "password"}
-              placeholder={
-                verifyMode === "recovery"
-                  ? "Recovery Key (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)"
-                  : "Current Master Password"
-              }
-              value={currentSecret}
-              onChange={(e) => setCurrentSecret(e.target.value)}
-              className={`w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] ${
-                verifyMode === "recovery" ? "font-mono" : ""
-              }`}
-              required
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {verifyMode === "recovery" ? (
               <input
-                type="password"
-                placeholder="New Master Password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+                type="text"
+                placeholder="Recovery Key (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)"
+                value={currentSecret}
+                onChange={(e) => setCurrentSecret(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] font-mono focus:outline-hidden focus:border-[var(--accent)]"
                 required
               />
-              <input
-                type="password"
+            ) : (
+              <PasswordInput
+                placeholder="Current Master Password"
+                value={currentSecret}
+                onChange={setCurrentSecret}
+                required
+              />
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <PasswordInput
+                placeholder={`New Master Password (min ${MIN_VAULT_PASSWORD_LENGTH} chars)`}
+                value={newPassword}
+                onChange={setNewPassword}
+                required
+              />
+              <PasswordInput
                 placeholder="Confirm New Password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)]"
+                onChange={setConfirmPassword}
                 required
               />
             </div>
@@ -450,20 +497,23 @@ export const WorkspaceVaultSection: React.FC<WorkspaceVaultSectionProps> = ({
 
         {mode === "disable" && (
           <form onSubmit={(e) => void handleDisable(e)} className="space-y-2.5 pt-2 border-t border-[var(--border-subtle)]">
-            <input
-              type={verifyMode === "recovery" ? "text" : "password"}
-              placeholder={
-                verifyMode === "recovery"
-                  ? "Enter Recovery Key to disable encryption"
-                  : "Enter Master Password to disable encryption"
-              }
-              value={currentSecret}
-              onChange={(e) => setCurrentSecret(e.target.value)}
-              className={`w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] ${
-                verifyMode === "recovery" ? "font-mono" : ""
-              }`}
-              required
-            />
+            {verifyMode === "recovery" ? (
+              <input
+                type="text"
+                placeholder="Enter Recovery Key to disable encryption"
+                value={currentSecret}
+                onChange={(e) => setCurrentSecret(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-surface)] border border-[var(--border-color)] rounded text-[var(--text-main)] font-mono focus:outline-hidden focus:border-[var(--accent)]"
+                required
+              />
+            ) : (
+              <PasswordInput
+                placeholder="Enter Master Password to disable encryption"
+                value={currentSecret}
+                onChange={setCurrentSecret}
+                required
+              />
+            )}
             <div className="flex items-center justify-between gap-1.5">
               {hasRecoveryKey ? (
                 <button

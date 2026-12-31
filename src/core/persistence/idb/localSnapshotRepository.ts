@@ -5,6 +5,7 @@ import type {
   LocalWorkspaceSnapshot,
 } from "../types";
 import { getDB, STORES } from "./database";
+import { generateUUID } from "../../utils/uuid";
 
 const DEFAULT_MAX_SNAPSHOTS = 5;
 
@@ -29,7 +30,7 @@ export const idbLocalSnapshotRepository: ILocalSnapshotRepository = {
   ): Promise<LocalWorkspaceSnapshot> {
     const sanitized = sanitizeWorkspaceForSnapshot(workspace);
     const record: LocalWorkspaceSnapshot = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       workspaceId,
       workspaceName: workspace.name,
       reason,

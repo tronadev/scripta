@@ -22,6 +22,7 @@ import { useEditorStore } from "../../tabs/store";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import { generateUUID } from "../../../core/utils/uuid";
 import { isFSASupported as checkFSASupported } from "../utils/folderSyncSupport";
 
 /** Filename for the Scripta workspace metadata inside a linked folder */
@@ -99,7 +100,7 @@ export function buildWorkspaceFromZipBytes(
     }
   }
 
-  const freshTabId = () => crypto.randomUUID();
+  const freshTabId = () => generateUUID();
   const baseFolderName =
     zipFileName.replace(/\.zip$/i, "").trim() || "Imported Workspace";
   const manifestPrefix = manifestKey
@@ -187,7 +188,7 @@ export function buildWorkspaceFromZipBytes(
 
   const now = Date.now();
   return {
-    id: crypto.randomUUID(),
+    id: generateUUID(),
     name: manifest?.name || baseFolderName,
     description: manifest?.description,
     createdAt: manifest?.createdAt ?? now,
@@ -374,10 +375,10 @@ class WorkspaceFolderService {
       // No .workspace.scripta or invalid — will scan folder instead
     }
 
-    const freshTabId = () => crypto.randomUUID();
+    const freshTabId = () => generateUUID();
     let tabs: FileTab[] = [];
     let activeTabId: string | null = null;
-    let workspaceId = crypto.randomUUID();
+    let workspaceId = generateUUID();
     let workspaceName = dirHandle.name;
     let workspaceDescription: string | undefined;
     let createdAt = Date.now();

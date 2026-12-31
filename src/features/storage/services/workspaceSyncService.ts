@@ -1,6 +1,7 @@
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { localSnapshotRepository } from "../../../core/persistence";
 import { formatDateTime } from "../../../core/utils/dateUtils";
+import { generateUUID } from "../../../core/utils/uuid";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { workspaceKeyring } from "../../workspace/security/workspaceKeyring";
@@ -236,7 +237,7 @@ export class WorkspaceSyncService {
       }
 
       if (resolution === "copy") {
-        const copyId = crypto.randomUUID();
+        const copyId = generateUUID();
         if (result.dek && incoming.vault) {
           workspaceKeyring.setKey(copyId, result.dek);
         }
@@ -252,7 +253,7 @@ export class WorkspaceSyncService {
           lastSyncedProvider: undefined,
           tabs: incoming.vault
             ? []
-            : incoming.tabs.map((t) => ({ ...t, id: crypto.randomUUID() })),
+            : incoming.tabs.map((t) => ({ ...t, id: generateUUID() })),
         };
         if (!copyWorkspace.vault) {
           copyWorkspace.activeTabId = copyWorkspace.tabs[0]?.id || null;

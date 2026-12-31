@@ -1,5 +1,6 @@
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
 import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
+import { generateUUID } from "../../../core/utils/uuid";
 import {
   clearSessionTabs,
   saveSessionTabs,
@@ -13,7 +14,7 @@ export function createInitialTab(name = "welcome.md"): FileTab {
   const initialContent = name === "welcome.md" ? WELCOME_MD_CONTENT : "";
 
   return {
-    id: crypto.randomUUID(),
+    id: generateUUID(),
     name,
     content: initialContent,
     savedContent: initialContent,

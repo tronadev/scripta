@@ -5,6 +5,7 @@ import type {
   SupportedEncoding,
 } from "../../../core/types/file.types";
 import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import { generateUUID } from "../../../core/utils/uuid";
 import { decodeFileBytes, setRawBuffer } from "../../../core/encoding";
 import {
   openLocalFile,
@@ -128,7 +129,7 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
         }
       }
 
-      const tabId = crypto.randomUUID();
+      const tabId = generateUUID();
       const isImage =
         file.type.startsWith("image/") && !file.name.endsWith(".svg");
       let content = "";

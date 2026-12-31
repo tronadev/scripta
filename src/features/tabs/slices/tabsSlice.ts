@@ -23,6 +23,7 @@ import {
   stripLegacyRawBuffer,
 } from "../../../core/encoding";
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
+import { generateUUID } from "../../../core/utils/uuid";
 import { usePreviewSessionStore } from "../../preview/store/previewSessionStore";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
 import {
@@ -70,7 +71,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
     const detection = detectLanguageFromFilename(tabName);
 
     const newTab: FileTab = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: tabName,
       content,
       savedContent: content,
@@ -98,7 +99,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
 
   createTabGroup: (name, color, initialTabId) => {
     const { tabs, tabGroups, activeTabId } = get();
-    const groupId = crypto.randomUUID();
+    const groupId = generateUUID();
     const newGroup: TabGroup = {
       id: groupId,
       name: name.trim() || "Group",
@@ -272,7 +273,7 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       : detection.previewType;
 
     const newTab: FileTab = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: tabName,
       content,
       savedContent: content,

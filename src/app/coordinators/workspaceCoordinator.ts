@@ -1,4 +1,5 @@
 import { clearRawBuffers } from "../../core/encoding";
+import { generateUUID } from "../../core/utils/uuid";
 import type { WorkspaceSession } from "../../core/types/workspace.types";
 import type { FileTab, TabGroup } from "../../core/types/file.types";
 import {
@@ -272,7 +273,7 @@ export const workspaceCoordinator = {
       await workspaceCoordinator.saveCurrentWorkspaceState();
     }
 
-    const freshTabId = crypto.randomUUID();
+    const freshTabId = generateUUID();
     const initialTabs: FileTab[] = [
       {
         id: freshTabId,
@@ -289,7 +290,7 @@ export const workspaceCoordinator = {
     ];
 
     const newWs: WorkspaceSession = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: name.trim() || "Untitled Workspace",
       description: description?.trim() || "",
       createdAt: Date.now(),
@@ -344,7 +345,7 @@ export const workspaceCoordinator = {
     const targetWs: WorkspaceSession = isNewCopy
       ? {
           ...workspace,
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           name: `${workspace.name} (Cloud Copy)`,
           createdAt: Date.now(),
           updatedAt: Date.now(),
@@ -354,7 +355,7 @@ export const workspaceCoordinator = {
           lastSyncedProvider: undefined,
           tabs: workspace.vault
             ? []
-            : workspace.tabs.map((t) => ({ ...t, id: crypto.randomUUID() })),
+            : workspace.tabs.map((t) => ({ ...t, id: generateUUID() })),
         }
       : {
           ...workspace,

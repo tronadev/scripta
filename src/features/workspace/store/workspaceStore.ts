@@ -5,6 +5,7 @@ import type {
 } from "../../../core/types/workspace.types";
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
 import type { VaultEncryptedBlob } from "../../../core/utils/cryptoUtils";
+import { generateUUID } from "../../../core/utils/uuid";
 import {
   loadWorkspaces,
   saveWorkspace,
@@ -82,7 +83,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
 
       if (storedWorkspaces.length === 0) {
         const defaultWs: WorkspaceSession = {
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           name: "Default",
           description: "Default primary workspace",
           createdAt: Date.now(),
@@ -256,7 +257,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
 
     const duplicatedWs: WorkspaceSession = {
       ...sourceWs,
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: newName.trim() || `${sourceWs.name} (Copy)`,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -264,7 +265,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       syncMetaByProvider: undefined,
       lastSyncedAt: undefined,
       lastSyncedProvider: undefined,
-      tabs: sourceWs.tabs.map((t) => ({ ...t, id: crypto.randomUUID() })),
+      tabs: sourceWs.tabs.map((t) => ({ ...t, id: generateUUID() })),
     };
     duplicatedWs.activeTabId = duplicatedWs.tabs[0]?.id || null;
     if (!duplicatedWs.vault) {

@@ -1,5 +1,6 @@
 import type { FileTab } from "../../../core/types/file.types";
 import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import { generateUUID } from "../../../core/utils/uuid";
 import {
   decodeFileBytes,
   encodeText,
@@ -59,7 +60,7 @@ export async function createFileTabFromHandle(
     const isImage =
       file.type.startsWith("image/") && !file.name.endsWith(".svg");
 
-    const tabId = crypto.randomUUID();
+    const tabId = generateUUID();
     let content = "";
     let imageDataUrl: string | undefined;
     let detectedEncoding: SupportedEncoding = "UTF-8";
@@ -132,7 +133,7 @@ export async function openLocalFile(): Promise<FileTab | null> {
         return;
       }
 
-      const tabId = crypto.randomUUID();
+      const tabId = generateUUID();
       const isImage =
         file.type.startsWith("image/") && !file.name.endsWith(".svg");
       let content = "";

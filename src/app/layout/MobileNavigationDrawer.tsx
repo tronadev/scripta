@@ -1,31 +1,21 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Binary,
+  ChevronRight,
   Code2,
   Edit3,
   Eye,
   FileText,
-  Folder,
-  FolderCheck,
-  FolderGit2,
   Heart,
   HelpCircle,
-  Info,
   Keyboard,
-  Laptop,
-  Lock,
-  Moon,
   Settings as SettingsIcon,
-  ShieldCheck,
-  Sun,
   Terminal,
   X,
 } from "lucide-react";
-import { useEditorStore } from "../../features/tabs/store";
-import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../features/workspace/hooks/useWorkspaceVault";
-import { workspaceCoordinator } from "../coordinators/workspaceCoordinator";
 import { useUiStore } from "../store/uiStore";
 import { APP_TITLE } from "../../core/constants/app";
 import { SideDrawer } from "../../shared/components/SideDrawer";
@@ -37,9 +27,6 @@ import { ViewMenuItems } from "./menus/ViewMenu";
 import { ScriptsMenuItems } from "./menus/ScriptsMenu";
 import { EncodingMenuItems } from "../../features/tabs/components/EncodingMenuItems";
 import { LanguageMenuItems } from "./menus/LanguageMenuItems";
-import { WorkspaceMenuItems } from "../../features/workspace/components/WorkspaceMenuItems";
-import { WorkspaceFolderSyncMenuItems } from "../../features/workspace/components/WorkspaceFolderSyncMenuItems";
-import { ThemeMenuItems } from "../../features/settings/components/ThemeMenuItems";
 import { HelpMenuItems } from "./menus/HelpMenuItems";
 import { DonateMenuItems } from "./DonateMenuItems";
 
@@ -50,9 +37,27 @@ export interface MobileNavigationDrawerProps {
   onClose: () => void;
 }
 
+type DrillDownSectionId =
+  | "file"
+  | "edit"
+  | "view"
+  | "scripts"
+  | "encoding"
+  | "syntax";
+
+interface DrillDownSection {
+  id: DrillDownSectionId;
+  label: string;
+  icon: React.ReactNode;
+  alignGutter?: boolean;
+  disabled?: boolean;
+  render: () => React.ReactNode;
+}
+
 /**
  * Left Navigation Drawer for mobile viewports (`< 768px`).
  * Lazy-loaded from `App.tsx`; reuses 100% of desktop `*MenuItems` through `DropdownMenu.Surface`.
+ * Primary menus use in-drawer drill-down (`← Back`); short utility groups use inline exclusive accordions.
  */
 export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   isOpen,
@@ -60,96 +65,161 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
 }) => {
   const editorCmds = useEditorCommands();
   const openModal = useUiStore((s) => s.openModal);
-  const tabsCount = useEditorStore((s) => s.tabs.length);
-  const theme = useSettingsStore((s) => s.settings.theme);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
-  const isFolderLinked = Boolean(
-    activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
-  );
-  const isEncryptedUnlocked =
-    Boolean(activeWorkspace?.vault) && !isWorkspaceLocked;
 
-  const openAndCloseDrawer = (id: "workspaceInfo" | "preferences" | "shortcutMapper") => {
+  const [activeSectionId, setActiveSectionId] =
+    useState<DrillDownSectionId | null>(null);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setActiveSectionId(null);
+    }
+  }
+
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [activeSectionId]);
+
+  const sections: DrillDownSection[] = [
+    {
+      id: "file",
+      label: "File",
+      icon: <FileText className="w-4 h-4 text-[var(--accent)]" />,
+      alignGutter: true,
+      render: () => <FileMenuItems editorCmds={editorCmds} />,
+    },
+    {
+      id: "edit",
+      label: "Edit",
+      icon: <Edit3 className="w-4 h-4 text-[var(--accent-blue)]" />,
+      disabled: isWorkspaceLocked,
+      render: () => <EditMenuItems editorCmds={editorCmds} />,
+    },
+    {
+      id: "view",
+      label: "View",
+      icon: <Eye className="w-4 h-4 text-[var(--accent-purple)]" />,
+      alignGutter: true,
+      disabled: isWorkspaceLocked,
+      render: () => <ViewMenuItems editorCmds={editorCmds} hideTabBarToggle />,
+    },
+    {
+      id: "scripts",
+      label: "Scripts",
+      icon: <Terminal className="w-4 h-4 text-[var(--accent-yellow)]" />,
+      disabled: isWorkspaceLocked,
+      render: () => <ScriptsMenuItems />,
+    },
+    {
+      id: "encoding",
+      label: "Encoding",
+      icon: <Binary className="w-4 h-4 text-[var(--text-muted)]" />,
+      alignGutter: true,
+      disabled: isWorkspaceLocked,
+      render: () => <EncodingMenuItems />,
+    },
+    {
+      id: "syntax",
+      label: "Syntax",
+      icon: <Code2 className="w-4 h-4 text-[var(--accent-blue)]" />,
+      disabled: isWorkspaceLocked,
+      render: () => <LanguageMenuItems />,
+    },
+  ];
+
+  const activeSection = activeSectionId
+    ? sections.find((s) => s.id === activeSectionId) ?? null
+    : null;
+
+  const handleClose = () => {
+    setActiveSectionId(null);
     onClose();
-    openModal(id);
   };
+
+  const renderDrillDownTrigger = (section: DrillDownSection) => (
+    <button
+      key={section.id}
+      type="button"
+      role="menuitem"
+      aria-haspopup="menu"
+      disabled={section.disabled}
+      onClick={() => {
+        if (!section.disabled) setActiveSectionId(section.id);
+      }}
+      className={`w-full flex items-center justify-between px-4 py-2.5 min-h-[40px] text-[0.8125rem] text-left transition-colors select-none border-l-2 border-transparent ${
+        section.disabled
+          ? "opacity-40 cursor-not-allowed text-[var(--text-muted)]"
+          : "text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] active:bg-[var(--bg-tab-hover)] cursor-pointer"
+      }`}
+    >
+      <div className="flex items-center gap-2.5 truncate">
+        <span className="w-4 h-4 flex items-center justify-center shrink-0">
+          {section.icon}
+        </span>
+        <span className="truncate font-medium">{section.label}</span>
+      </div>
+      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+    </button>
+  );
 
   const header = (
     <div className="bg-[var(--bg-surface)] border-b border-[var(--border-color)]">
-      <div className="flex items-center justify-between px-3.5 h-12">
-        <div className="flex items-center gap-2 min-w-0">
-          <img
-            src="/icon.svg"
-            alt=""
-            aria-hidden="true"
-            className="w-5 h-5 shrink-0"
-          />
-          <span className="font-semibold text-sm text-[var(--text-highlight)] truncate">
-            {APP_TITLE}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-2 px-3.5 h-12">
+        {activeSection ? (
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setActiveSectionId(null)}
+              aria-label="Back to menu"
+              className="w-8 h-8 -ml-1 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <span className="w-4 h-4 flex items-center justify-center shrink-0">
+              {activeSection.icon}
+            </span>
+            <span className="font-semibold text-sm text-[var(--text-highlight)] truncate">
+              {activeSection.label}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/icon.svg"
+              alt=""
+              aria-hidden="true"
+              className="w-5 h-5 shrink-0"
+            />
+            <span className="font-semibold text-sm text-[var(--text-highlight)] truncate">
+              {APP_TITLE}
+            </span>
+          </div>
+        )}
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close navigation menu"
           className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
-
-      {activeWorkspace && (
-        <div className="flex items-center justify-between gap-2 px-3.5 pb-2.5">
-          <button
-            type="button"
-            onClick={() => openAndCloseDrawer("workspaceInfo")}
-            className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-app)]/70 border border-[var(--border-subtle)] hover:border-[var(--border-color)] text-left transition-colors cursor-pointer"
-          >
-            {isWorkspaceLocked ? (
-              <Lock className="w-3.5 h-3.5 text-[var(--status-warning-text)] shrink-0" />
-            ) : isEncryptedUnlocked ? (
-              <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-            ) : isFolderLinked ? (
-              <FolderCheck className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-            ) : (
-              <Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)] shrink-0" />
-            )}
-            <span className="flex-1 min-w-0 truncate text-xs font-medium text-[var(--text-main)]">
-              {activeWorkspace.name}
-            </span>
-            <span className="text-[0.625rem] font-mono text-[var(--text-muted)] shrink-0">
-              {tabsCount}
-            </span>
-            <Info className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-          </button>
-
-          {isEncryptedUnlocked && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                void workspaceCoordinator.lockWorkspace(activeWorkspace.id);
-              }}
-              aria-label="Lock encrypted workspace"
-              title="Lock Encrypted Workspace (Vault)"
-              className="w-8 h-8 rounded-md flex items-center justify-center bg-[var(--bg-app)]/70 border border-[var(--border-subtle)] text-[var(--accent)] hover:bg-[var(--status-warning-bg)] hover:text-[var(--status-warning-text)] transition-colors cursor-pointer shrink-0"
-            >
-              <Lock className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 
   const footer = (
     <Suspense fallback={null}>
       <div className="px-3 py-2.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] empty:hidden">
-        <InstallAppButton variant="drawer" onAfterClick={onClose} />
+        <InstallAppButton variant="drawer" onAfterClick={handleClose} />
       </div>
     </Suspense>
   );
@@ -157,7 +227,7 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   return (
     <SideDrawer
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       side="left"
       ariaLabel="Navigation menu"
       header={header}
@@ -165,145 +235,62 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
       swipeContent={true}
     >
       <div
+        ref={scrollContainerRef}
         role="menu"
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-1.5 scrollbar-thin"
       >
-        <DropdownMenu.Surface onClose={onClose} alignGutter>
-          <DropdownMenu.Sub
-            label="File"
-            icon={<FileText className="w-4 h-4 text-[var(--accent)]" />}
-            alignGutter
-          >
-            <FileMenuItems
-              editorCmds={editorCmds}
-              includeWorkspaceSubmenus={false}
+        {activeSection ? (
+          <div key={activeSection.id} className="animate-fade-in">
+            <DropdownMenu.Surface
+              onClose={handleClose}
+              alignGutter={activeSection.alignGutter}
+            >
+              {activeSection.render()}
+            </DropdownMenu.Surface>
+          </div>
+        ) : (
+          <DropdownMenu.Surface onClose={handleClose} alignGutter>
+            {sections.slice(0, 4).map(renderDrillDownTrigger)}
+
+            <DropdownMenu.Separator />
+
+            {sections.slice(4).map(renderDrillDownTrigger)}
+
+            <DropdownMenu.Separator />
+
+            <DropdownMenu.Item
+              label="Preferences..."
+              icon={<SettingsIcon className="w-4 h-4 text-[var(--accent)]" />}
+              commandId="settings.preferences"
+              onSelect={() => openModal("preferences")}
             />
-          </DropdownMenu.Sub>
 
-          <DropdownMenu.Sub
-            label="Edit"
-            icon={<Edit3 className="w-4 h-4 text-[var(--accent-blue)]" />}
-            disabled={isWorkspaceLocked}
-          >
-            <EditMenuItems editorCmds={editorCmds} />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Sub
-            label="View"
-            icon={<Eye className="w-4 h-4 text-[var(--accent-purple)]" />}
-            disabled={isWorkspaceLocked}
-            alignGutter
-          >
-            <ViewMenuItems
-              editorCmds={editorCmds}
-              includeAppearanceSubmenu={false}
-              hideTabBarToggle
+            <DropdownMenu.Item
+              label="Shortcut Mapper..."
+              icon={<Keyboard className="w-4 h-4 text-[var(--accent-blue)]" />}
+              commandId="settings.shortcutMapper"
+              onSelect={() => openModal("shortcutMapper")}
             />
-          </DropdownMenu.Sub>
 
-          <DropdownMenu.Sub
-            label="Scripts"
-            icon={<Terminal className="w-4 h-4 text-[var(--accent-yellow)]" />}
-            disabled={isWorkspaceLocked}
-          >
-            <ScriptsMenuItems />
-          </DropdownMenu.Sub>
+            <DropdownMenu.Sub
+              label="Help & About"
+              icon={<HelpCircle className="w-4 h-4 text-[var(--accent)]" />}
+              alignGutter
+            >
+              <HelpMenuItems />
+            </DropdownMenu.Sub>
 
-          <DropdownMenu.Separator />
-
-          <DropdownMenu.Sub
-            label="Encoding"
-            icon={<Binary className="w-4 h-4 text-[var(--text-muted)]" />}
-            disabled={isWorkspaceLocked}
-            alignGutter
-          >
-            <EncodingMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Sub
-            label="Syntax"
-            icon={<Code2 className="w-4 h-4 text-[var(--accent-blue)]" />}
-            disabled={isWorkspaceLocked}
-          >
-            <LanguageMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Separator />
-
-          <DropdownMenu.Sub
-            label="Workspace"
-            icon={
-              <Folder
-                className={`w-4 h-4 ${
-                  activeWorkspace?.lastSyncedAt
-                    ? "text-[var(--accent-blue)]"
-                    : "text-[var(--accent-yellow)]"
-                }`}
-              />
-            }
-            alignGutter
-          >
-            <WorkspaceMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Sub
-            label="Folder & Cloud Sync"
-            icon={<FolderGit2 className="w-4 h-4 text-[var(--accent-blue)]" />}
-            alignGutter
-          >
-            <WorkspaceFolderSyncMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Sub
-            label="Appearance"
-            icon={
-              theme === "dark" ? (
-                <Moon className="w-4 h-4 text-[var(--accent-purple)]" />
-              ) : theme === "light" ? (
-                <Sun className="w-4 h-4 text-[var(--accent-yellow)]" />
-              ) : (
-                <Laptop className="w-4 h-4 text-[var(--accent-blue)]" />
-              )
-            }
-            alignGutter
-          >
-            <ThemeMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Separator />
-
-          <DropdownMenu.Item
-            label="Preferences..."
-            icon={<SettingsIcon className="w-4 h-4 text-[var(--accent)]" />}
-            commandId="settings.preferences"
-            onSelect={() => openModal("preferences")}
-          />
-
-          <DropdownMenu.Item
-            label="Shortcut Mapper..."
-            icon={<Keyboard className="w-4 h-4 text-[var(--accent-blue)]" />}
-            commandId="settings.shortcutMapper"
-            onSelect={() => openModal("shortcutMapper")}
-          />
-
-          <DropdownMenu.Sub
-            label="Help & About"
-            icon={<HelpCircle className="w-4 h-4 text-[var(--accent)]" />}
-            alignGutter
-          >
-            <HelpMenuItems />
-          </DropdownMenu.Sub>
-
-          <DropdownMenu.Sub
-            label="Donate"
-            icon={
-              <Heart className="w-4 h-4 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
-            }
-            alignGutter
-          >
-            <DonateMenuItems />
-          </DropdownMenu.Sub>
-        </DropdownMenu.Surface>
+            <DropdownMenu.Sub
+              label="Donate"
+              icon={
+                <Heart className="w-4 h-4 text-[var(--accent-red)] fill-[var(--accent-red)]/20" />
+              }
+              alignGutter
+            >
+              <DonateMenuItems />
+            </DropdownMenu.Sub>
+          </DropdownMenu.Surface>
+        )}
       </div>
     </SideDrawer>
   );

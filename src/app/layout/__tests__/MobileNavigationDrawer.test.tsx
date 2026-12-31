@@ -76,7 +76,7 @@ describe("MobileNavigationDrawer", () => {
     });
   });
 
-  it("renders exclusive accordion sections and closes drawer when selecting an action item", () => {
+  it("drills down for primary sections, keeps inline accordion for short sections, and closes drawer on action", () => {
     const onClose = vi.fn();
     render(
       <EditorViewProvider>
@@ -84,20 +84,39 @@ describe("MobileNavigationDrawer", () => {
       </EditorViewProvider>,
     );
 
-    const fileBtn = screen.getByRole("menuitem", { name: "File" });
-    const viewBtn = screen.getByRole("menuitem", { name: "View" });
-
-    fireEvent.click(fileBtn);
-    expect(fileBtn).toHaveAttribute("aria-expanded", "true");
-    // Top-level Workspace submenu is not duplicated inside File accordion
-    expect(screen.getAllByRole("menuitem", { name: "Workspace" })).toHaveLength(1);
+    // Workspace, Folder & Cloud Sync, and Appearance are moved back inside File / View (matching desktop)
+    expect(screen.queryByRole("menuitem", { name: "Workspace" })).not.toBeInTheDocument();
     expect(
-      screen.getAllByRole("menuitem", { name: "Folder & Cloud Sync" }),
-    ).toHaveLength(1);
+      screen.queryByRole("menuitem", { name: "Folder & Cloud Sync" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Appearance" })).not.toBeInTheDocument();
 
-    fireEvent.click(viewBtn);
-    expect(viewBtn).toHaveAttribute("aria-expanded", "true");
-    expect(fileBtn).toHaveAttribute("aria-expanded", "false");
+    // Drill-down into File shows Workspace & Folder & Cloud Sync inside File
+    fireEvent.click(screen.getByRole("menuitem", { name: "File" }));
+    expect(screen.getByRole("button", { name: "Back to menu" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "New" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Workspace" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Folder & Cloud Sync" }),
+    ).toBeInTheDocument();
+
+    // Return to root menu
+    fireEvent.click(screen.getByRole("button", { name: "Back to menu" }));
+    expect(screen.queryByRole("button", { name: "Back to menu" })).not.toBeInTheDocument();
+
+    // Drill-down into Scripts
+    fireEvent.click(screen.getByRole("menuitem", { name: "Scripts" }));
+    expect(screen.getByRole("button", { name: "Back to menu" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back to menu" }));
+
+    // Inline exclusive accordion still works for short utility groups
+    const helpBtn = screen.getByRole("menuitem", { name: "Help & About" });
+    const donateBtn = screen.getByRole("menuitem", { name: "Donate" });
+    fireEvent.click(helpBtn);
+    expect(helpBtn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(donateBtn);
+    expect(donateBtn).toHaveAttribute("aria-expanded", "true");
+    expect(helpBtn).toHaveAttribute("aria-expanded", "false");
 
     // Selecting Preferences closes the drawer and opens Preferences modal
     fireEvent.click(screen.getByRole("menuitem", { name: "Preferences..." }));
@@ -140,6 +159,6 @@ describe("MobileNavigationDrawer", () => {
     expect(screen.getByRole("menuitem", { name: "Scripts" })).toBeDisabled();
     expect(screen.getByRole("menuitem", { name: "Encoding" })).toBeDisabled();
     expect(screen.getByRole("menuitem", { name: "Syntax" })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: "Workspace" })).not.toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "File" })).not.toBeDisabled();
   });
 });

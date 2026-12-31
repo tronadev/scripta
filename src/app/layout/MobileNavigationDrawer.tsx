@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Binary,
@@ -9,6 +10,7 @@ import {
   FileText,
   Heart,
   HelpCircle,
+  Info,
   Keyboard,
   Settings as SettingsIcon,
   Terminal,
@@ -17,9 +19,11 @@ import {
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../features/workspace/hooks/useWorkspaceVault";
 import { useUiStore } from "../store/uiStore";
-import { APP_TITLE } from "../../core/constants/app";
+import { APP_NAME, APP_TITLE } from "../../core/constants/app";
 import { SideDrawer } from "../../shared/components/SideDrawer";
 import { DropdownMenu } from "../../shared/components/DropdownMenu";
+import { MobilePopupSurface } from "../../shared/components/dropdown/MobilePopupSurface";
+import { SampleFilesMenuItems } from "../../features/tabs/components/SampleFilesMenuItems";
 import { useEditorCommands } from "../../features/editor/hooks/useEditorCommands";
 import { FileMenuItems } from "./menus/FileMenu";
 import { EditMenuItems } from "./menus/EditMenu";
@@ -73,6 +77,7 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
 
   const [activeSectionId, setActiveSectionId] =
     useState<DrillDownSectionId | null>(null);
+  const [isSampleFilesOpen, setIsSampleFilesOpen] = useState(false);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -225,15 +230,16 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   );
 
   return (
-    <SideDrawer
-      isOpen={isOpen}
-      onClose={handleClose}
-      side="left"
-      ariaLabel="Navigation menu"
-      header={header}
-      footer={footer}
-      swipeContent={true}
-    >
+    <>
+      <SideDrawer
+        isOpen={isOpen}
+        onClose={handleClose}
+        side="left"
+        ariaLabel="Navigation menu"
+        header={header}
+        footer={footer}
+        swipeContent={true}
+      >
       <div
         ref={scrollContainerRef}
         role="menu"
@@ -272,13 +278,13 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
               onSelect={() => openModal("shortcutMapper")}
             />
 
-            <DropdownMenu.Sub
-              label="Help & About"
-              icon={<HelpCircle className="w-4 h-4 text-[var(--accent)]" />}
-              alignGutter
-            >
-              <HelpMenuItems />
-            </DropdownMenu.Sub>
+            <DropdownMenu.Separator />
+
+            <DropdownMenu.Item
+              label={`About ${APP_NAME}...`}
+              icon={<Info className="w-4 h-4 text-[var(--accent)]" />}
+              onSelect={() => openModal("about")}
+            />
 
             <DropdownMenu.Sub
               label="Donate"
@@ -289,10 +295,40 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
             >
               <DonateMenuItems />
             </DropdownMenu.Sub>
+
+            <DropdownMenu.Sub
+              label="Help"
+              icon={<HelpCircle className="w-4 h-4 text-[var(--accent)]" />}
+              alignGutter
+            >
+              <HelpMenuItems
+                includeAbout={false}
+                onOpenSampleFiles={() => setIsSampleFilesOpen(true)}
+              />
+            </DropdownMenu.Sub>
           </DropdownMenu.Surface>
         )}
       </div>
-    </SideDrawer>
+
+      </SideDrawer>
+
+      {isSampleFilesOpen &&
+        createPortal(
+          <MobilePopupSurface
+            variant="sheet"
+            title="Sample Files"
+            onClose={() => setIsSampleFilesOpen(false)}
+          >
+            <DropdownMenu.Surface
+              onClose={() => setIsSampleFilesOpen(false)}
+              alignGutter
+            >
+              <SampleFilesMenuItems />
+            </DropdownMenu.Surface>
+          </MobilePopupSurface>,
+          document.body,
+        )}
+    </>
   );
 };
 

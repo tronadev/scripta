@@ -109,14 +109,17 @@ describe("MobileNavigationDrawer", () => {
     expect(screen.getByRole("button", { name: "Back to menu" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to menu" }));
 
-    // Inline exclusive accordion still works for short utility groups
-    const helpBtn = screen.getByRole("menuitem", { name: "Help & About" });
+    // Inline exclusive accordion still works for short utility groups (About, Donate, Help)
+    expect(
+      screen.getByRole("menuitem", { name: "About Scripta..." }),
+    ).toBeInTheDocument();
     const donateBtn = screen.getByRole("menuitem", { name: "Donate" });
-    fireEvent.click(helpBtn);
-    expect(helpBtn).toHaveAttribute("aria-expanded", "true");
+    const helpBtn = screen.getByRole("menuitem", { name: "Help" });
     fireEvent.click(donateBtn);
     expect(donateBtn).toHaveAttribute("aria-expanded", "true");
-    expect(helpBtn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(helpBtn);
+    expect(helpBtn).toHaveAttribute("aria-expanded", "true");
+    expect(donateBtn).toHaveAttribute("aria-expanded", "false");
 
     // Selecting Preferences closes the drawer and opens Preferences modal
     fireEvent.click(screen.getByRole("menuitem", { name: "Preferences..." }));

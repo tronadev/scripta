@@ -19,7 +19,17 @@ import {
 } from "../../../core/constants/app";
 import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
 
-export const HelpMenuItems: React.FC = () => {
+export interface HelpMenuItemsProps {
+  /** When false, omits the trailing About item (e.g. when placed at top level in MobileNavigationDrawer). */
+  includeAbout?: boolean;
+  /** When provided, renders Sample Files as an action item that delegates to an external sheet/dialog instead of an inline submenu. */
+  onOpenSampleFiles?: () => void;
+}
+
+export const HelpMenuItems: React.FC<HelpMenuItemsProps> = ({
+  includeAbout = true,
+  onOpenSampleFiles,
+}) => {
   const tabs = useEditorStore((s) => s.tabs);
   const createTab = useEditorStore((s) => s.createTab);
   const openModal = useUiStore((s) => s.openModal);
@@ -35,13 +45,21 @@ export const HelpMenuItems: React.FC = () => {
           else createTab("welcome.md", WELCOME_MD_CONTENT, "markdown");
         }}
       />
-      <DropdownMenu.Sub
-        label="Sample Files"
-        icon={<FileText className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
-        alignGutter
-      >
-        <SampleFilesMenuItems />
-      </DropdownMenu.Sub>
+      {onOpenSampleFiles ? (
+        <DropdownMenu.Item
+          label="Sample Files"
+          icon={<FileText className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+          onSelect={onOpenSampleFiles}
+        />
+      ) : (
+        <DropdownMenu.Sub
+          label="Sample Files"
+          icon={<FileText className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+          alignGutter
+        >
+          <SampleFilesMenuItems />
+        </DropdownMenu.Sub>
+      )}
       <DropdownMenu.Item
         label="Install App..."
         icon={<Download className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />}
@@ -74,12 +92,16 @@ export const HelpMenuItems: React.FC = () => {
           window.open(LEGAL_LINKS.PRIVACY, "_blank", "noopener,noreferrer")
         }
       />
-      <DropdownMenu.Separator />
-      <DropdownMenu.Item
-        label={`About ${APP_NAME}...`}
-        icon={<Info className="w-3.5 h-3.5 text-[var(--accent)]" />}
-        onSelect={() => openModal("about")}
-      />
+      {includeAbout && (
+        <>
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item
+            label={`About ${APP_NAME}...`}
+            icon={<Info className="w-3.5 h-3.5 text-[var(--accent)]" />}
+            onSelect={() => openModal("about")}
+          />
+        </>
+      )}
     </>
   );
 };

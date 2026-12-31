@@ -50,7 +50,7 @@ function stripLegacyKatexFontsPlugin(): Plugin {
 }
 
 const MERMAID_RUNTIME_REGEX =
-  /\/assets\/(?:.*Diagram-|.*diagram-|mermaid|elk-|cytoscape|cose-bilkent|dagre|graphlib|rough\.esm|chunk-|.*-definition-|swimlanes|railroad|wardley|treemap|treeView|radar|packet|pie-|gitGraph-|info-|architecture-|eventmodeling|MermaidAdapter-|MermaidExportMenu-|mermaidExportService-)/i;
+  /\/assets\/(?:.*Diagram-|.*diagram-|mermaid|elk-|cytoscape|cose-bilkent|dagre|graphlib|rough\.esm|chunk-|.*-definition-|swimlanes|railroad|wardley|treemap|treeView|radar|packet|pie-|gitGraph-|info-|architecture-|eventmodeling|sizeCapture-|cynefin-|MermaidAdapter-|MermaidExportMenu-|mermaidExportService-)/i;
 const LATEX_RUNTIME_REGEX = /\/assets\/(?:katex|KaTeX_|LatexAdapter-)/i;
 const CODEMIRROR_LANG_RUNTIME_REGEX = /\/assets\/(?:lang-|stex-)/i;
 const OPTIONAL_ASSET_RUNTIME_REGEX =
@@ -97,11 +97,19 @@ export default defineConfig({
           ) {
             return "codemirror-vendor";
           }
-          if (
-            id.includes("node_modules/lucide-react/") ||
-            id.includes("node_modules/@dnd-kit/")
-          ) {
+          if (id.includes("node_modules/@dnd-kit/")) {
             return "ui-vendor";
+          }
+          if (
+            id.includes("node_modules/dayjs/") ||
+            id.includes("node_modules/d3-") ||
+            id.includes("node_modules/khroma/") ||
+            id.includes("node_modules/stylis/") ||
+            id.includes("node_modules/dagre-d3-es/") ||
+            id.includes("node_modules/langium/") ||
+            id.includes("node_modules/chevrotain/")
+          ) {
+            return "mermaid-deps";
           }
           return undefined;
         },
@@ -161,9 +169,12 @@ export default defineConfig({
           "**/assets/info-*.js",
           "**/assets/architecture-*.js",
           "**/assets/eventmodeling*.js",
+          "**/assets/sizeCapture-*.js",
+          "**/assets/cynefin-*.js",
           "**/assets/MermaidAdapter-*.js",
           "**/assets/MermaidExportMenu-*.js",
           "**/assets/mermaidExportService-*.js",
+          "**/og-preview.svg",
           "**/assets/katex*.{js,css}",
           "**/assets/LatexAdapter-*.{js,css}",
           "**/assets/KaTeX_*.woff2",

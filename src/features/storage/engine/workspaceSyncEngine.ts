@@ -2,6 +2,7 @@ import type {
   WorkspaceProviderSyncMeta,
   WorkspaceSession,
 } from "../../../core/types/workspace.types";
+import { stripLegacyRawBuffer } from "../../../core/encoding";
 import { encryptWithDek, sha256Hex } from "../../../core/utils/cryptoUtils";
 import {
   CloudStorageError,
@@ -107,7 +108,7 @@ export interface ComputedSyncStatus {
 function sanitizeTabs(tabs: WorkspaceSession["tabs"]) {
   return tabs.map((tab) => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { fileHandle, ...rest } = tab;
+    const { fileHandle, ...rest } = stripLegacyRawBuffer(tab);
     return rest;
   });
 }

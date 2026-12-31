@@ -115,7 +115,16 @@ describe("WorkspaceSyncEngine", () => {
     expect(adapter.deleteCalls).toEqual([]);
 
     // Successful write -> canonical created, exact legacy deleted, unrelated untouched
-    const res = await engine.uploadWorkspace(adapter, makeWs());
+    const legacyTab = {
+      ...makeWs().tabs[0],
+      rawBuffer: new Uint8Array([65, 66]),
+    } as unknown as WorkspaceSession["tabs"][number];
+    const res = await engine.uploadWorkspace(
+      adapter,
+      makeWs({ tabs: [legacyTab] }),
+    );
+    const uploaded = JSON.parse(adapter.files.get(res.remotePath)!.content);
+    expect("rawBuffer" in uploaded.payload.tabs[0]).toBe(false);
     expect(res.remotePath).toBe(getCanonicalWorkspacePath("ws-alpha"));
     expect(adapter.files.has(res.remotePath)).toBe(true);
     expect(adapter.files.has(legacyPath)).toBe(false);

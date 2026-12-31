@@ -60,6 +60,7 @@ describe("payloadMigrator", () => {
           isModified: false,
           encoding: "UTF-8",
           lineEnding: "LF",
+          rawBuffer: { 0: 72, 1: 73 },
         },
       ],
     };
@@ -69,6 +70,7 @@ describe("payloadMigrator", () => {
     const extRaw = await extractWorkspaceFromParsed(parsedRaw);
     expect(extRaw.schemaVersion).toBe(1);
     expect(extRaw.workspace.id).toBe("ws-raw");
+    expect("rawBuffer" in extRaw.workspace.tabs[0]).toBe(false);
 
     const encPayload = await encryptData(JSON.stringify(rawWs), "legacy-pass");
     const parsedEnc = parseCloudPayload(JSON.stringify(encPayload));

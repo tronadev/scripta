@@ -1,3 +1,4 @@
+import { clearRawBuffers } from "../../core/encoding";
 import type { WorkspaceSession } from "../../core/types/workspace.types";
 import type { FileTab, TabGroup } from "../../core/types/file.types";
 import {
@@ -41,6 +42,7 @@ function captureEditorSnapshot() {
 
 function wipeEditorTabsInMemory(): void {
   cancelPendingSessionSave();
+  clearRawBuffers();
   useEditorStore.setState({
     tabs: [],
     tabGroups: [],

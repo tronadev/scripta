@@ -1,3 +1,4 @@
+import { stripLegacyRawBuffer } from "../../../core/encoding";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import {
   decryptData,
@@ -176,6 +177,7 @@ export async function extractWorkspaceFromParsed(
     return {
       workspace: {
         ...parsed.workspace,
+        tabs: parsed.workspace.tabs.map((t) => stripLegacyRawBuffer(t)),
         localRevision: parsed.workspace.localRevision ?? 1,
         tabCount: parsed.workspace.tabs.length,
       },
@@ -203,6 +205,7 @@ export async function extractWorkspaceFromParsed(
     return {
       workspace: {
         ...workspaceData,
+        tabs: workspaceData.tabs.map((t) => stripLegacyRawBuffer(t)),
         localRevision: workspaceData.localRevision ?? 1,
         tabCount: workspaceData.tabs.length,
       },
@@ -228,7 +231,7 @@ export async function extractWorkspaceFromParsed(
         updatedAt: envelope.updatedAt,
         localRevision: envelope.localRevision ?? 1,
         activeTabId: content.activeTabId,
-        tabs: content.tabs,
+        tabs: content.tabs.map((t) => stripLegacyRawBuffer(t)),
         tabGroups: content.tabGroups ?? [],
         tabCount: content.tabs.length,
       },

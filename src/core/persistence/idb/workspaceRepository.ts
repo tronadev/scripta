@@ -1,14 +1,24 @@
+import { stripLegacyRawBuffer } from "../../encoding";
 import type { WorkspaceSession } from "../../types/workspace.types";
 import type { IWorkspaceRepository } from "../types";
 import { getDB, STORES } from "./database";
 
 const ACTIVE_WORKSPACE_KEY = "active-workspace-id";
 
+function sanitizeWorkspace(ws: WorkspaceSession): WorkspaceSession {
+  if (!Array.isArray(ws.tabs)) return ws;
+  return {
+    ...ws,
+    tabs: ws.tabs.map((t) => stripLegacyRawBuffer(t)),
+  };
+}
+
 export const idbWorkspaceRepository: IWorkspaceRepository = {
   async loadAll(): Promise<WorkspaceSession[]> {
     try {
       const db = await getDB();
-      return await db.getAll(STORES.WORKSPACES);
+      const list = (await db.getAll(STORES.WORKSPACES)) as WorkspaceSession[];
+      return list.map(sanitizeWorkspace);
     } catch (error) {
       console.warn("Failed to load workspaces from IndexedDB", error);
       return [];
@@ -18,7 +28,7 @@ export const idbWorkspaceRepository: IWorkspaceRepository = {
   async save(ws: WorkspaceSession) {
     try {
       const db = await getDB();
-      await db.put(STORES.WORKSPACES, ws);
+      await db.put(STORES.WORKSPACES, sanitizeWorkspace(ws));
     } catch (error) {
       console.warn("Failed to save workspace to IndexedDB", error);
     }

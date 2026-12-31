@@ -1,3 +1,4 @@
+import { stripLegacyRawBuffer } from "../../encoding";
 import type { ISessionRepository, SessionRecord } from "../types";
 import { getDB, STORES } from "./database";
 
@@ -6,15 +7,16 @@ const CURRENT_SESSION_KEY = "current_session";
 export const idbSessionRepository: ISessionRepository = {
   async save(tabs, activeTabId, tabGroups) {
     try {
+      const cleanTabs = tabs.map((t) => stripLegacyRawBuffer(t));
       const db = await getDB();
       try {
         await db.put(
           STORES.SESSION,
-          { tabs, activeTabId, tabGroups },
+          { tabs: cleanTabs, activeTabId, tabGroups },
           CURRENT_SESSION_KEY,
         );
       } catch {
-        const sanitizedTabs = tabs.map((t) => {
+        const sanitizedTabs = cleanTabs.map((t) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { fileHandle, ...rest } = t;
           return rest;
@@ -34,7 +36,15 @@ export const idbSessionRepository: ISessionRepository = {
     try {
       const db = await getDB();
       const data = await db.get(STORES.SESSION, CURRENT_SESSION_KEY);
-      return data || null;
+      if (!data) return null;
+      return {
+        ...data,
+        tabs: Array.isArray(data.tabs)
+          ? data.tabs.map((t: SessionRecord["tabs"][number]) =>
+              stripLegacyRawBuffer(t),
+            )
+          : [],
+      };
     } catch (error) {
       console.warn("Failed to load tabs session from IndexedDB", error);
       return null;

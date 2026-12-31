@@ -110,6 +110,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       csvSemanticHighlight: true,
       tableDefaultRowNumbers: true,
       tableDefaultPageSize: 50,
+      findReplaceMode: "dialog",
       markdownHangingIndent: true,
       markdownCodeBlockHighlight: true,
       markdownScrollSync: "bidirectional",

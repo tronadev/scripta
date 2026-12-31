@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef } from "react";
 import { ArrowLeftRight, X } from "lucide-react";
 import type { FileTab } from "../../../core/types/file.types";
 import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorView } from "../context/useEditorView";
 import { DEFAULT_EDITOR_PANE_ID } from "../bridge/types";
 import {
@@ -10,6 +11,12 @@ import {
   useSplitEditorStore,
 } from "../store/splitEditorStore";
 import { CodeEditor } from "./CodeEditor";
+
+const CompactFindReplaceBar = lazy(() =>
+  import("./CompactFindReplaceBar").then((m) => ({
+    default: m.CompactFindReplaceBar,
+  })),
+);
 
 interface SplitEditorWorkspaceProps {
   activeTab: FileTab;
@@ -20,6 +27,10 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
 }) => {
   const tabs = useEditorStore((s) => s.tabs);
   const setActiveTab = useEditorStore((s) => s.setActiveTab);
+  const isSearching = useEditorStore((s) => s.isSearching);
+  const findReplaceMode = useSettingsStore(
+    (s) => s.settings.findReplaceMode ?? "dialog",
+  );
 
   const isSplitEditorOpen = useSplitEditorStore((s) => s.isSplitEditorOpen);
   const secondaryTabId = useSplitEditorStore((s) => s.secondaryTabId);
@@ -36,6 +47,8 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   const isDraggingRef = useRef(false);
 
   const isMobile = useIsMobileViewport();
+  const showCompactSearch =
+    isSearching && (isMobile || findReplaceMode === "compact");
 
   // Resolve secondary tab; fallback gracefully if it was closed
   const secondaryTab =
@@ -103,14 +116,23 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   // Single-pane fast path (also used on narrow mobile screens)
   if (!isSplitEditorOpen || isMobile) {
     return (
-      <CodeEditor
-        key={`primary-${activeTab.id}`}
-        paneId={DEFAULT_EDITOR_PANE_ID}
-        tabId={activeTab.id}
-        initialContent={activeTab.content}
-        content={activeTab.content}
-        language={activeTab.language}
-      />
+      <div className="h-full w-full flex flex-col overflow-hidden">
+        {showCompactSearch && (
+          <Suspense fallback={null}>
+            <CompactFindReplaceBar />
+          </Suspense>
+        )}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <CodeEditor
+            key={`primary-${activeTab.id}`}
+            paneId={DEFAULT_EDITOR_PANE_ID}
+            tabId={activeTab.id}
+            initialContent={activeTab.content}
+            content={activeTab.content}
+            language={activeTab.language}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -118,10 +140,16 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   const isSecondaryFocused = activePaneId === SECONDARY_EDITOR_PANE_ID;
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full w-full flex overflow-hidden relative bg-[var(--bg-app)]"
-    >
+    <div className="h-full w-full flex flex-col overflow-hidden relative bg-[var(--bg-app)]">
+      {showCompactSearch && (
+        <Suspense fallback={null}>
+          <CompactFindReplaceBar />
+        </Suspense>
+      )}
+      <div
+        ref={containerRef}
+        className="flex-1 min-h-0 w-full flex overflow-hidden relative bg-[var(--bg-app)]"
+      >
       {/* Left / Primary Editor Pane */}
       <div
         style={{ width: `${splitRatio * 100}%` }}
@@ -253,6 +281,7 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
             language={secondaryTab.language}
           />
         </div>
+      </div>
       </div>
     </div>
   );

@@ -11,6 +11,11 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 
 import { FindReplaceModal } from "../FindReplaceModal";
 import { useEditorStore } from "../../../tabs/store";
+import { useSettingsStore } from "../../../settings/store/settingsStore";
+import {
+  DEFAULT_SEARCH_OPTIONS,
+  useSearchSessionStore,
+} from "../../store/searchSessionStore";
 import { EditorViewContext } from "../../context/EditorViewContextInstance";
 import type { FileTab } from "../../../../core/types/file.types";
 import type { EditorViewContextType } from "../../context/EditorViewContextInstance";
@@ -61,6 +66,25 @@ describe("FindReplaceModal", () => {
       activeTabId: "t1",
       recentTabIds: ["t1"],
       tabGroups: [],
+    });
+    useSettingsStore.setState((s) => ({
+      settings: {
+        ...s.settings,
+        findReplaceMode: "dialog",
+      },
+    }));
+    useSearchSessionStore.setState({
+      activeTab: "find",
+      options: { ...DEFAULT_SEARCH_OPTIONS },
+      showReplaceRow: false,
+      statusMessage: "",
+      matchIndex: 0,
+      matchTotal: 0,
+      hasInvalidRegex: false,
+      markedLines: [],
+      markedCount: 0,
+      workspaceResults: [],
+      preloadedForOpen: false,
     });
   });
 
@@ -157,5 +181,21 @@ describe("FindReplaceModal", () => {
     expect(screen.getByPlaceholderText("Text to replace...")).toHaveValue(
       "hello",
     );
+  });
+
+  it("switches to compact mode via header toggle while preserving query", async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    const findInput = screen.getByPlaceholderText("Enter text to find...");
+    await user.type(findInput, "scripta");
+
+    await user.click(
+      screen.getByRole("button", { name: "Switch to Compact Bar" }),
+    );
+    expect(useSettingsStore.getState().settings.findReplaceMode).toBe(
+      "compact",
+    );
+    expect(useSearchSessionStore.getState().options.findText).toBe("scripta");
   });
 });

@@ -34,6 +34,7 @@ import { useFileDrop } from "./features/editor/hooks/useFileDrop";
 import { FileDropOverlay } from "./features/editor/components/FileDropOverlay";
 import { useUiStore } from "./app/store/uiStore";
 import { useAppCommands } from "./app/commands/useAppCommands";
+import { useIsMobileViewport } from "./shared/hooks/useViewportMode";
 
 const MobileNavigationDrawer = lazy(() =>
   import("./app/layout/MobileNavigationDrawer").then((m) => ({
@@ -132,8 +133,13 @@ export const App: React.FC = () => {
   const previewMode = useEditorStore((s) => s.previewMode);
   const createTab = useEditorStore((s) => s.createTab);
   const isSearching = useEditorStore((s) => s.isSearching);
+  const isMobile = useIsMobileViewport();
+  const findReplaceMode = useSettingsStore(
+    (s) => s.settings.findReplaceMode ?? "dialog",
+  );
+  const shouldMountFindDialog = !isMobile && findReplaceMode === "dialog";
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
-  if (isSearching && !hasOpenedSearch) {
+  if (isSearching && shouldMountFindDialog && !hasOpenedSearch) {
     setHasOpenedSearch(true);
   }
   const hasActiveDialog = useDialogStore((s) => s.currentDialog !== null);
@@ -512,7 +518,7 @@ export const App: React.FC = () => {
       )}
 
       <Suspense fallback={null}>
-        {hasOpenedSearch && <FindReplaceModal />}
+        {hasOpenedSearch && shouldMountFindDialog && <FindReplaceModal />}
         {hasOpenedDialog && <GlobalDialogHost />}
         {openModals.mobileNavDrawer && (
           <MobileNavigationDrawer

@@ -5,61 +5,50 @@ import {
   FolderSearch,
   Bookmark,
   X,
-  GripHorizontal,
+  Minimize2,
 } from "lucide-react";
-import { useEditorStore } from "../../tabs/store";
-import { useEditorView } from "../context/useEditorView";
 import { Z_INDEX } from "../../../core/constants/zIndex";
-import type {
-  SearchTabType,
-  SearchOptions,
-  WorkspaceMatchResult,
-} from "../services/searchService";
-import {
-  buildSearchRegex,
-  clearAllMarksInEditor,
-  findAllMatchesInText,
-  findInEditor,
-  markAllInEditor,
-  matchesFileFilters,
-  replaceAllInEditor,
-  replaceInEditor,
-  unescapeExtended,
-} from "../services/searchService";
+import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
+import { useSettingsStore } from "../../settings/store/settingsStore";
+import { useFindReplace } from "../hooks/useFindReplace";
 import { FindTab } from "./search/FindTab";
 import { ReplaceTab } from "./search/ReplaceTab";
 import { WorkspaceSearchTab } from "./search/WorkspaceSearchTab";
 import { MarkTab } from "./search/MarkTab";
 
-const DEFAULT_OPTIONS: SearchOptions = {
-  findText: "",
-  replaceText: "",
-  matchCase: false,
-  matchWholeWord: false,
-  wrapAround: true,
-  searchMode: "normal",
-  inSelection: false,
-  tabFilters: "",
-  excludeFilters: "",
-};
-
 export const FindReplaceModal: React.FC = () => {
-  const isSearching = useEditorStore((s) => s.isSearching);
-  const toggleSearch = useEditorStore((s) => s.toggleSearch);
-  const tabs = useEditorStore((s) => s.tabs);
-  const activeTabId = useEditorStore((s) => s.activeTabId);
-  const setActiveTab = useEditorStore((s) => s.setActiveTab);
-  const updateTabContent = useEditorStore((s) => s.updateTabContent);
-  const { viewRef } = useEditorView();
+  const isMobile = useIsMobileViewport();
+  const findReplaceMode = useSettingsStore(
+    (s) => s.settings.findReplaceMode ?? "dialog",
+  );
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
 
-  const [activeTab, setActiveTabType] = useState<SearchTabType>("find");
-  const [options, setOptions] = useState<SearchOptions>(DEFAULT_OPTIONS);
-  const [statusMessage, setStatusMessage] = useState<string>("");
-  const [markedLines, setMarkedLines] = useState<string[]>([]);
-  const [markedCount, setMarkedCount] = useState<number>(0);
-  const [workspaceResults, setWorkspaceResults] = useState<
-    WorkspaceMatchResult[]
-  >([]);
+  const {
+    isSearching,
+    tabs,
+    activeTab,
+    options,
+    statusMessage,
+    markedCount,
+    workspaceResults,
+    setActiveTabType,
+    setOptions,
+    handleClose,
+    handleFindNext,
+    handleFindPrev,
+    handleCount,
+    handleFindAllInCurrent,
+    handleFindAllInOpen,
+    handleSearchWorkspace,
+    handleClearWorkspaceResults,
+    handleReplaceOnce,
+    handleReplaceAll,
+    handleReplaceAllInOpenDocs,
+    handleMarkAll,
+    handleClearMarks,
+    handleCopyMarkedText,
+    handleSelectWorkspaceResult,
+  } = useFindReplace();
 
   // Draggable positioning state
   const [position, setPosition] = useState<{ x: number; y: number }>({
@@ -74,28 +63,8 @@ export const FindReplaceModal: React.FC = () => {
 
   const modalRef = useRef<HTMLDivElement>(null);
 
-  // Focus and select input on open
-  useEffect(() => {
-    if (isSearching) {
-      queueMicrotask(() => {
-        setStatusMessage("");
-        // Preload selected text from editor if any
-        if (viewRef.current) {
-          const sel = viewRef.current.state.selection.main;
-          if (!sel.empty) {
-            const selText = viewRef.current.state.sliceDoc(sel.from, sel.to);
-            if (selText && selText.length <= 100 && !selText.includes("\n")) {
-              setOptions((prev) => ({ ...prev, findText: selText }));
-            }
-          }
-        }
-      });
-    }
-  }, [isSearching, viewRef]);
-
   // Drag listeners
   const handleMouseDown = (e: React.MouseEvent) => {
-    // Only drag on title bar
     if (e.button !== 0) return;
     setIsDragging(true);
     setDragOffset({
@@ -135,226 +104,7 @@ export const FindReplaceModal: React.FC = () => {
     }
   }, [isDragging, handleMouseMove, handleMouseUp]);
 
-  // Close on Escape when modal is open
-  useEffect(() => {
-    if (!isSearching) return;
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        toggleSearch(false);
-      }
-    };
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [isSearching, toggleSearch]);
-
-  if (!isSearching) return null;
-
-  // ---------------------------------------------------------------------------
-  // Action Handlers
-  // ---------------------------------------------------------------------------
-
-  const handleFindNext = () => {
-    if (!viewRef.current || !options.findText) return;
-    const res = findInEditor(viewRef.current, options.findText, {
-      ...options,
-      backward: false,
-    });
-    if (res.found) {
-      setStatusMessage(`Match ${res.index} of ${res.total}`);
-    } else {
-      setStatusMessage("No matches found.");
-    }
-  };
-
-  const handleFindPrev = () => {
-    if (!viewRef.current || !options.findText) return;
-    const res = findInEditor(viewRef.current, options.findText, {
-      ...options,
-      backward: true,
-    });
-    if (res.found) {
-      setStatusMessage(`Match ${res.index} of ${res.total}`);
-    } else {
-      setStatusMessage("No matches found.");
-    }
-  };
-
-  const handleCount = () => {
-    if (!viewRef.current || !options.findText) return;
-    const doc = viewRef.current.state.doc.toString();
-    const matches = findAllMatchesInText(doc, options.findText, options);
-    setStatusMessage(`Found ${matches.length} occurrence(s).`);
-  };
-
-  const handleFindAllInCurrent = () => {
-    if (!viewRef.current || !options.findText) return;
-    const doc = viewRef.current.state.doc.toString();
-    const matches = findAllMatchesInText(doc, options.findText, options);
-    const currTab = tabs.find((t) => t.id === activeTabId);
-    if (currTab) {
-      setWorkspaceResults([
-        {
-          tabId: currTab.id,
-          tabName: currTab.name,
-          matches,
-        },
-      ]);
-      setActiveTabType("workspace");
-      setStatusMessage(`Found ${matches.length} matches in current file.`);
-    }
-  };
-
-  const runMultiTabSearch = (applyFilters: boolean) => {
-    if (!options.findText) return;
-    const results: WorkspaceMatchResult[] = [];
-    let total = 0;
-
-    for (const t of tabs) {
-      if (
-        applyFilters &&
-        !matchesFileFilters(t.name, options.tabFilters, options.excludeFilters)
-      ) {
-        continue;
-      }
-      const matches = findAllMatchesInText(t.content, options.findText, options);
-      if (matches.length > 0) {
-        results.push({
-          tabId: t.id,
-          tabName: t.name,
-          matches,
-        });
-        total += matches.length;
-      }
-    }
-
-    setWorkspaceResults(results);
-    setActiveTabType("workspace");
-    if (total === 0) {
-      setStatusMessage("No matches found across matching open tabs.");
-    } else {
-      setStatusMessage(
-        `Found ${total} match(es) across ${results.length} tab(s).`,
-      );
-    }
-  };
-
-  const handleFindAllInOpen = () => runMultiTabSearch(false);
-
-  const handleSearchWorkspace = () => runMultiTabSearch(true);
-
-  const handleClearWorkspaceResults = () => {
-    setWorkspaceResults([]);
-    setStatusMessage("Search results cleared.");
-  };
-
-  const handleReplaceOnce = () => {
-    if (!viewRef.current || !options.findText) return;
-    const success = replaceInEditor(
-      viewRef.current,
-      options.findText,
-      options.replaceText,
-      options,
-    );
-    if (success) {
-      setStatusMessage("Replaced 1 occurrence.");
-    } else {
-      setStatusMessage("No match to replace.");
-    }
-  };
-
-  const handleReplaceAll = () => {
-    if (!viewRef.current || !options.findText) return;
-    const count = replaceAllInEditor(
-      viewRef.current,
-      options.findText,
-      options.replaceText,
-      options,
-    );
-    setStatusMessage(
-      count > 0 ? `Replaced ${count} occurrences.` : "No matches found.",
-    );
-  };
-
-  const handleReplaceAllInOpenDocs = () => {
-    if (!options.findText) return;
-    const regex = buildSearchRegex(options.findText, {
-      ...options,
-      global: true,
-    });
-    if (!regex) {
-      setStatusMessage("Invalid search pattern.");
-      return;
-    }
-
-    const finalReplacement =
-      options.searchMode === "extended"
-        ? unescapeExtended(options.replaceText)
-        : options.replaceText;
-
-    let totalReplaced = 0;
-    let docsModified = 0;
-
-    for (const t of tabs) {
-      const matches = findAllMatchesInText(t.content, options.findText, options);
-      if (matches.length > 0) {
-        regex.lastIndex = 0;
-        const newContent = t.content.replace(regex, finalReplacement);
-        updateTabContent(t.id, newContent);
-        totalReplaced += matches.length;
-        docsModified++;
-      }
-    }
-
-    setStatusMessage(
-      totalReplaced > 0
-        ? `Replaced ${totalReplaced} occurrence(s) across ${docsModified} document(s).`
-        : "No matches found across open tabs.",
-    );
-  };
-
-  const handleMarkAll = () => {
-    if (!viewRef.current || !options.findText) return;
-    const result = markAllInEditor(viewRef.current, options.findText, options);
-    setMarkedCount(result.count);
-    setMarkedLines(result.matchedLines);
-    setStatusMessage(`Marked ${result.count} occurrence(s).`);
-  };
-
-  const handleClearMarks = () => {
-    if (viewRef.current) {
-      clearAllMarksInEditor(viewRef.current);
-    }
-    setMarkedCount(0);
-    setMarkedLines([]);
-    setStatusMessage("All marks cleared.");
-  };
-
-  const handleCopyMarkedText = () => {
-    if (markedLines.length === 0) {
-      setStatusMessage("No marked text to copy.");
-      return;
-    }
-    navigator.clipboard.writeText(markedLines.join("\n"));
-    setStatusMessage(`Copied ${markedLines.length} marked lines to clipboard.`);
-  };
-
-  const handleSelectWorkspaceResult = (
-    tabId: string,
-    _line: number,
-    from: number,
-    to: number,
-  ) => {
-    setActiveTab(tabId);
-    setTimeout(() => {
-      if (viewRef.current) {
-        viewRef.current.dispatch({
-          selection: { anchor: from, head: to },
-          scrollIntoView: true,
-        });
-        viewRef.current.focus();
-      }
-    }, 50);
-  };
+  if (!isSearching || isMobile || findReplaceMode === "compact") return null;
 
   return (
     <div
@@ -373,26 +123,39 @@ export const FindReplaceModal: React.FC = () => {
         className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-color)] flex items-center justify-between cursor-move text-xs select-none"
       >
         <div className="flex items-center gap-2 font-semibold text-[var(--text-highlight)]">
-          <GripHorizontal className="w-4 h-4 text-[var(--text-muted)]" />
           <span>Find &amp; Replace</span>
         </div>
-        <button
-          onClick={() => toggleSearch(false)}
-          className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors p-0.5 rounded cursor-pointer"
-          title="Close (Esc)"
-          aria-label="Close"
+
+        <div
+          className="flex items-center gap-1"
+          onMouseDown={(e) => e.stopPropagation()}
         >
-          <X className="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ findReplaceMode: "compact" })}
+            className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors p-1 rounded cursor-pointer"
+            title="Switch to Compact Bar"
+            aria-label="Switch to Compact Bar"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleClose}
+            className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors p-0.5 rounded cursor-pointer"
+            title="Close (Esc)"
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* 2. Top Tabs (Find, Replace, Find in Workspace, Mark) */}
       <div className="flex items-center px-2 pt-2 border-b border-[var(--border-color)] bg-[var(--bg-toolbar)] gap-1 overflow-x-auto scrollbar-none">
         <button
-          onClick={() => {
-            setActiveTabType("find");
-            setStatusMessage("");
-          }}
+          onClick={() => setActiveTabType("find")}
           className={`px-3 py-1.5 rounded-t-sm text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
             activeTab === "find"
               ? "border-[var(--accent)] text-[var(--text-highlight)] bg-[var(--bg-surface)]"
@@ -404,10 +167,7 @@ export const FindReplaceModal: React.FC = () => {
         </button>
 
         <button
-          onClick={() => {
-            setActiveTabType("replace");
-            setStatusMessage("");
-          }}
+          onClick={() => setActiveTabType("replace")}
           className={`px-3 py-1.5 rounded-t-sm text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
             activeTab === "replace"
               ? "border-[var(--accent-blue)] text-[var(--text-highlight)] bg-[var(--bg-surface)]"
@@ -419,10 +179,7 @@ export const FindReplaceModal: React.FC = () => {
         </button>
 
         <button
-          onClick={() => {
-            setActiveTabType("workspace");
-            setStatusMessage("");
-          }}
+          onClick={() => setActiveTabType("workspace")}
           className={`px-3 py-1.5 rounded-t-sm text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
             activeTab === "workspace"
               ? "border-[var(--accent-purple)] text-[var(--text-highlight)] bg-[var(--bg-surface)]"
@@ -434,10 +191,7 @@ export const FindReplaceModal: React.FC = () => {
         </button>
 
         <button
-          onClick={() => {
-            setActiveTabType("mark");
-            setStatusMessage("");
-          }}
+          onClick={() => setActiveTabType("mark")}
           className={`px-3 py-1.5 rounded-t-sm text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border-b-2 ${
             activeTab === "mark"
               ? "border-[var(--accent-hover)] text-[var(--text-highlight)] bg-[var(--bg-surface)]"
@@ -455,8 +209,8 @@ export const FindReplaceModal: React.FC = () => {
           <FindTab
             options={options}
             onChangeOptions={setOptions}
-            onFindNext={handleFindNext}
-            onFindPrev={handleFindPrev}
+            onFindNext={() => handleFindNext()}
+            onFindPrev={() => handleFindPrev()}
             onCount={handleCount}
             onFindAllInCurrent={handleFindAllInCurrent}
             onFindAllInOpen={handleFindAllInOpen}
@@ -467,9 +221,9 @@ export const FindReplaceModal: React.FC = () => {
           <ReplaceTab
             options={options}
             onChangeOptions={setOptions}
-            onFindNext={handleFindNext}
-            onFindPrev={handleFindPrev}
-            onReplaceOnce={handleReplaceOnce}
+            onFindNext={() => handleFindNext()}
+            onFindPrev={() => handleFindPrev()}
+            onReplaceOnce={() => handleReplaceOnce()}
             onReplaceAll={handleReplaceAll}
             onReplaceAllInOpenDocs={handleReplaceAllInOpenDocs}
           />
@@ -481,10 +235,7 @@ export const FindReplaceModal: React.FC = () => {
             onChangeOptions={setOptions}
             onSearchWorkspace={handleSearchWorkspace}
             onClearResults={handleClearWorkspaceResults}
-            onSwitchToReplace={() => {
-              setActiveTabType("replace");
-              setStatusMessage("");
-            }}
+            onSwitchToReplace={() => setActiveTabType("replace")}
             results={workspaceResults}
             openTabCount={tabs.length}
             onSelectResult={handleSelectWorkspaceResult}

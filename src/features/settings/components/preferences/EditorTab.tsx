@@ -1,5 +1,8 @@
 import React from "react";
-import type { AutocompleteMode } from "../../../../core/types/file.types";
+import type {
+  AutocompleteMode,
+  FindReplaceMode,
+} from "../../../../core/types/file.types";
 import { useSettingsStore } from "../../store/settingsStore";
 import { NumberStepper } from "../../../../shared/components/NumberStepper";
 import {
@@ -36,6 +39,20 @@ const autocompleteModeOptions: readonly SegmentedControlOption<AutocompleteMode>
       value: "off",
       label: "Off",
       title: AUTOCOMPLETE_DESCRIPTIONS.off,
+    },
+  ];
+
+const findReplaceModeOptions: readonly SegmentedControlOption<FindReplaceMode>[] =
+  [
+    {
+      value: "dialog",
+      label: "Dialog",
+      title: "Floating full dialog with Workspace Search and Mark tabs",
+    },
+    {
+      value: "compact",
+      label: "Compact",
+      title: "Inline Zed-style bar docked at the top of the editor",
     },
   ];
 
@@ -116,6 +133,26 @@ export const EditorTab: React.FC = () => {
             value={settings.autocompleteMode ?? "smart"}
             onChange={(autocompleteMode: AutocompleteMode) =>
               updateSettings({ autocompleteMode })
+            }
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 py-2.5 px-1 select-none group">
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-medium text-[var(--text-main)] group-hover:text-[var(--text-highlight)] transition-colors">
+              Find &amp; Replace Style
+            </span>
+            <span className="text-[0.6875rem] text-[var(--text-muted)] leading-normal mt-0.5">
+              Desktop presentation (mobile always uses the Compact bar).
+            </span>
+          </div>
+
+          <SegmentedControl<FindReplaceMode>
+            ariaLabel="Find and Replace Style"
+            options={findReplaceModeOptions}
+            value={settings.findReplaceMode ?? "dialog"}
+            onChange={(findReplaceMode: FindReplaceMode) =>
+              updateSettings({ findReplaceMode })
             }
           />
         </div>

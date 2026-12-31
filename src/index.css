@@ -534,6 +534,15 @@
   animation: sheetSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.animate-fade-out {
+  animation: fadeOut 0.18s ease-out forwards;
+}
+
 @keyframes drawerSlideInLeft {
   from { opacity: 0.8; transform: translateX(-100%); }
   to { opacity: 1; transform: translateX(0); }
@@ -541,6 +550,15 @@
 
 .animate-drawer-left {
   animation: drawerSlideInLeft 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes drawerSlideOutLeft {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.8; transform: translateX(-100%); }
+}
+
+.animate-drawer-out-left {
+  animation: drawerSlideOutLeft 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @keyframes drawerSlideInRight {
@@ -552,11 +570,23 @@
   animation: drawerSlideInRight 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes drawerSlideOutRight {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.8; transform: translateX(100%); }
+}
+
+.animate-drawer-out-right {
+  animation: drawerSlideOutRight 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
+  .animate-fade-out,
   .animate-sheet-up,
   .animate-drawer-left,
-  .animate-drawer-right {
+  .animate-drawer-out-left,
+  .animate-drawer-right,
+  .animate-drawer-out-right {
     animation-duration: 0.01ms !important;
   }
 }

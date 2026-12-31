@@ -22,7 +22,10 @@ export const Z_INDEX = {
   // Floating widgets & dialogs inside workspace (e.g. Drag overlay, Find & Replace, status toast)
   WORKSPACE_FLOATING: 50,
 
-  // Standard Modals (Preferences, ShortcutMapper, ScriptManager, InsertCharacter)
+  // Mobile navigation & tab drawers — above workspace chrome, strictly below standard modals
+  DRAWER: 900,
+
+  // Standard Modals (Preferences, ShortcutMapper, ScriptManager, CloudSync, InsertCharacter)
   MODAL_BASE: 1000,
   MODAL_CONTENT: 1010,
 

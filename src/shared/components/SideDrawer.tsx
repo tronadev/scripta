@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { Z_INDEX } from "../../core/constants/zIndex";
@@ -44,6 +44,21 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
   className = "",
 }) => {
   const isMobile = useIsMobileViewport();
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  const [isRendered, setIsRendered] = useState(isOpen);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      setIsRendered(true);
+    }
+  }
+  const isClosing = isRendered && !isOpen;
+
+  useEffect(() => {
+    if (!isClosing) return;
+    const timer = window.setTimeout(() => setIsRendered(false), 180);
+    return () => window.clearTimeout(timer);
+  }, [isClosing]);
 
   // Auto-close mobile-only drawers when resizing to desktop so scroll locks never orphan.
   useEffect(() => {
@@ -75,11 +90,11 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
     onDismiss: onClose,
   });
 
-  if (!isOpen) return null;
+  if (!isRendered) return null;
 
   const isLeft = side === "left";
   const dragStyle: React.CSSProperties = {
-    zIndex: Z_INDEX.MODAL_BASE + 1,
+    zIndex: Z_INDEX.DRAWER + 1,
     transform: swipe.offsetX !== 0 ? `translateX(${swipe.offsetX}px)` : undefined,
     transition:
       swipe.isDragging || swipe.prefersReducedMotion
@@ -91,15 +106,17 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
     <div
       className={`fixed inset-0 flex select-none ${
         isLeft ? "justify-start" : "justify-end"
-      } ${mobileOnly ? "md:hidden" : ""}`}
-      style={{ zIndex: Z_INDEX.MODAL_BASE }}
+      } ${mobileOnly ? "md:hidden" : ""} ${isClosing ? "pointer-events-none" : ""}`}
+      style={{ zIndex: Z_INDEX.DRAWER }}
     >
       {/* Backdrop */}
       <div
         aria-hidden="true"
         data-side-drawer-backdrop="true"
         onClick={onClose}
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] animate-fade-in"
+        className={`fixed inset-0 bg-black/50 backdrop-blur-[2px] ${
+          isClosing ? "animate-fade-out" : "animate-fade-in"
+        }`}
       />
 
       {/* Drawer Panel */}
@@ -111,8 +128,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         style={dragStyle}
         className={`relative h-full ${widthClassName} bg-[var(--bg-toolbar)] ${
           isLeft
-            ? "border-r animate-drawer-left"
-            : "border-l animate-drawer-right"
+            ? `border-r ${isClosing ? "animate-drawer-out-left" : "animate-drawer-left"}`
+            : `border-l ${isClosing ? "animate-drawer-out-right" : "animate-drawer-right"}`
         } border-[var(--border-color)] flex flex-col shadow-2xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${className}`}
       >
         {header && (

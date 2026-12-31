@@ -1,3 +1,4 @@
+import type { SampleLanguage } from "../../constants/languages";
 import type { SampleDocument } from "./types";
 
 export const DATA_SAMPLES = {
@@ -149,6 +150,7 @@ export const DATA_SAMPLES = {
 `,
   },
 
+  // @TODO: May support in the future (live preview)
   xml: {
     filename: "sample.xml",
     content: `<?xml version="1.0" encoding="UTF-8"?>
@@ -163,6 +165,7 @@ export const DATA_SAMPLES = {
 `,
   },
 
+  // @TODO: May support in the future (syntax highlighting & live preview)
   yaml: {
     filename: "sample.yaml",
     content: `# Scripta YAML Sample
@@ -178,4 +181,4 @@ features:
   - latex
 `,
   },
-} satisfies Record<string, SampleDocument>;
+} satisfies Partial<Record<SampleLanguage, SampleDocument>>;

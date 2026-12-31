@@ -11,7 +11,7 @@ import {
 import { useEditorStore } from "../../../features/tabs/store";
 import { useUiStore } from "../../store/uiStore";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { SampleFilesMenuItems } from "../../../features/editor/components/SampleFilesMenuItems";
+import { SampleFilesMenuItems } from "../../../features/tabs/components/SampleFilesMenuItems";
 import {
   APP_CHANGELOG_URL,
   APP_NAME,

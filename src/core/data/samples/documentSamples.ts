@@ -1,3 +1,4 @@
+import type { SampleLanguage } from "../../constants/languages";
 import type { SampleDocument } from "./types";
 
 export const DOCUMENT_SAMPLES = {
@@ -315,4 +316,4 @@ TRY IT YOURSELF
 [ ] Save a copy to disk with Ctrl+S, or keep drafting locally in Scripta.
 `,
   },
-} satisfies Record<string, SampleDocument>;
+} satisfies Partial<Record<SampleLanguage, SampleDocument>>;

@@ -1,3 +1,4 @@
+import type { SampleLanguage } from "../../constants/languages";
 import type { SampleDocument } from "./types";
 
 export const WEB_SAMPLES = {
@@ -728,4 +729,4 @@ export const WEB_SAMPLES = {
 %% gantt, pie, mindmap, timeline, xychart-beta, gitGraph, quadrantChart
 `,
   },
-} satisfies Record<string, SampleDocument>;
+} satisfies Partial<Record<SampleLanguage, SampleDocument>>;

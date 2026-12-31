@@ -26,7 +26,7 @@ import {
   useTabBarDnd,
 } from "../hooks/useTabBarDnd";
 import { ContextMenu } from "../../../shared/components/ContextMenu";
-import { SampleFilesMenuItems } from "../../editor/components/SampleFilesMenuItems";
+import { SampleFilesMenuItems } from "./SampleFilesMenuItems";
 import { MdiIcon } from "../../../shared/components/MdiIcon";
 import {
   getFileIconConfig,

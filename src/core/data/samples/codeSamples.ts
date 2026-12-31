@@ -1,3 +1,4 @@
+import type { SampleLanguage } from "../../constants/languages";
 import type { SampleDocument } from "./types";
 
 export const CODE_SAMPLES = {
@@ -214,6 +215,7 @@ if __name__ == "__main__":
 `,
   },
 
+  // @TODO: May support in the future (syntax highlighting & live preview)
   sql: {
     filename: "sample.sql",
     content: `-- Scripta SQL Sample
@@ -228,4 +230,4 @@ WHERE active = TRUE
 ORDER BY score DESC;
 `,
   },
-} satisfies Record<string, SampleDocument>;
+} satisfies Partial<Record<SampleLanguage, SampleDocument>>;

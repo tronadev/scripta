@@ -157,11 +157,27 @@ describe("fileSystemApi", () => {
 
   it("falls back to Blob download when FSA is unavailable", async () => {
     delete (window as unknown as Record<string, unknown>).showOpenFilePicker;
+    delete (window as unknown as Record<string, unknown>).showSaveFilePicker;
     const api = await import("../fileSystemApi");
 
+    expect(api.canUseSaveFilePicker()).toBe(false);
     const updated = await api.saveFileAs(makeTab({ name: "export.md" }));
     expect(triggerFileDownload).toHaveBeenCalledTimes(1);
     expect(updated.isModified).toBe(false);
     expect(updated.savedContent).toBe("# Hello");
+  });
+
+  it("detects showSaveFilePicker capability independently", async () => {
+    const win = window as unknown as Record<string, unknown>;
+    delete win.showOpenFilePicker;
+    win.showSaveFilePicker = vi
+      .fn()
+      .mockRejectedValue(new DOMException("Aborted", "AbortError"));
+    const api = await import("../fileSystemApi");
+
+    expect(api.canUseSaveFilePicker()).toBe(true);
+    const original = makeTab();
+    expect(await api.saveFileAs(original)).toBe(original);
+    expect(triggerFileDownload).not.toHaveBeenCalled();
   });
 });

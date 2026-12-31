@@ -40,6 +40,13 @@ function isAbortError(err: unknown): boolean {
 export const isFileSystemAccessSupported =
   typeof window !== "undefined" && "showOpenFilePicker" in window;
 
+// @TODO: Revisit the single Download File fallback in Toolbar/FileMenu once more
+// browsers (e.g. Firefox, Safari) support the native File System Access API
+// (`showSaveFilePicker`).
+export function canUseSaveFilePicker(): boolean {
+  return typeof window !== "undefined" && "showSaveFilePicker" in window;
+}
+
 export async function createFileTabFromHandle(
   handle: FileSystemFileHandle,
 ): Promise<FileTab | null> {
@@ -219,7 +226,7 @@ export async function saveExistingFile(tab: FileTab): Promise<FileTab> {
 export async function saveFileAs(tab: FileTab): Promise<FileTab> {
   const encodedBytes = encodeString(tab.content, tab.encoding || "UTF-8");
 
-  if (isFileSystemAccessSupported) {
+  if (canUseSaveFilePicker()) {
     try {
       const pickerWindow = window as WindowWithFilePicker;
       if (pickerWindow.showSaveFilePicker) {

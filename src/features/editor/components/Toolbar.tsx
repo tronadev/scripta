@@ -46,6 +46,10 @@ import { detectLanguageFromContent } from "../../../core/utils/fileDetection";
 import { getFileIconConfig } from "../../../core/constants/fileTypeIcons";
 import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorCommands } from "../hooks/useEditorCommands";
+import { canUseSaveFilePicker } from "../../file-system/data/fileSystemApi";
+import { COMMANDS, keybindingToString } from "../../../core/commands/registry";
+import { useKeybindingStore } from "../../../core/commands/keybindingStore";
+import type { CommandId } from "../../../core/commands/types";
 import { Z_INDEX } from "../../../core/constants/zIndex";
 import {
   shareDocument,
@@ -153,6 +157,18 @@ export const Toolbar: React.FC = () => {
   const openFileAction = useEditorStore((s) => s.openFileAction);
   const saveCurrentTab = useEditorStore((s) => s.saveCurrentTab);
   const saveCurrentTabAs = useEditorStore((s) => s.saveCurrentTabAs);
+  const isSaveFilePickerSupported = canUseSaveFilePicker();
+  const keybindingOverrides = useKeybindingStore((s) => s.overrides);
+  const formatCommandTitle = (label: string, commandId: CommandId): string => {
+    const kb = Object.prototype.hasOwnProperty.call(
+      keybindingOverrides,
+      commandId,
+    )
+      ? keybindingOverrides[commandId]
+      : COMMANDS[commandId]?.defaultKeybinding;
+    const shortcut = keybindingToString(kb);
+    return shortcut ? `${label} (${shortcut})` : label;
+  };
   const toggleLockTab = useEditorStore((s) => s.toggleLockTab);
   const toggleSearch = useEditorStore((s) => s.toggleSearch);
   const setFontSize = useSettingsStore((s) => s.setFontSize);
@@ -241,7 +257,7 @@ export const Toolbar: React.FC = () => {
           title={
             isWorkspaceLocked
               ? "Unlock workspace to create tabs"
-              : "New File (Alt+N)"
+              : formatCommandTitle("New File", "file.new")
           }
         >
           <FilePlus className="w-4 h-4 text-[var(--accent)]" />
@@ -254,29 +270,41 @@ export const Toolbar: React.FC = () => {
           title={
             isWorkspaceLocked
               ? "Unlock workspace to open files"
-              : "Open File (Alt+O)"
+              : formatCommandTitle("Open File", "file.open")
           }
         >
           <FolderOpen className="w-4 h-4 text-[var(--accent-yellow)]" />
         </button>
 
+        {/* @TODO: Revisit the single Download File fallback once more browsers
+            (e.g. Firefox, Safari) support the native File System Access API
+            (`showSaveFilePicker`). */}
         <button
           onClick={() => saveCurrentTab()}
           disabled={isWorkspaceLocked}
           className="toolbar-btn disabled:cursor-not-allowed"
-          title="Save File (Alt+S)"
+          title={formatCommandTitle(
+            isSaveFilePickerSupported ? "Save File" : "Download File",
+            "file.save",
+          )}
         >
-          <Save className="w-4 h-4 text-[var(--accent-blue)]" />
+          {isSaveFilePickerSupported ? (
+            <Save className="w-4 h-4 text-[var(--accent-blue)]" />
+          ) : (
+            <FileDown className="w-4 h-4 text-[var(--accent-blue)]" />
+          )}
         </button>
 
-        <button
-          onClick={() => saveCurrentTabAs()}
-          disabled={isWorkspaceLocked}
-          className="toolbar-btn hidden sm:flex disabled:cursor-not-allowed"
-          title="Save As... (Alt+Shift+S)"
-        >
-          <FileDown className="w-4 h-4 text-[var(--text-muted)]" />
-        </button>
+        {isSaveFilePickerSupported && (
+          <button
+            onClick={() => saveCurrentTabAs()}
+            disabled={isWorkspaceLocked}
+            className="toolbar-btn hidden sm:flex disabled:cursor-not-allowed"
+            title={formatCommandTitle("Save As...", "file.saveAs")}
+          >
+            <FileDown className="w-4 h-4 text-[var(--text-muted)]" />
+          </button>
+        )}
 
         <div className="w-[1px] h-5 bg-[var(--border-color)] mx-1" />
 

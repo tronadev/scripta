@@ -2,6 +2,7 @@ import React from "react";
 import {
   Bookmark,
   Clock,
+  FileDown,
   FileText,
   Folder,
   FolderGit2,
@@ -21,6 +22,10 @@ import { workspaceCoordinator } from "../../coordinators/workspaceCoordinator";
 import { WorkspaceMenuItems } from "../../../features/workspace/components/WorkspaceMenuItems";
 import { WorkspaceFolderSyncMenuItems } from "../../../features/workspace/components/WorkspaceFolderSyncMenuItems";
 import { BookmarkMenuItems } from "../../../features/editor/components/BookmarkMenuItems";
+import {
+  canUseSaveFilePicker,
+  isFileSystemAccessSupported,
+} from "../../../features/file-system/data/fileSystemApi";
 import { RenameTabMenuItem } from "../../../features/tabs/components/RenameTabMenuItem";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import type { useEditorCommands } from "../../../features/editor/hooks/useEditorCommands";
@@ -44,6 +49,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   const clearRecentFiles = useEditorStore((s) => s.clearRecentFiles);
   const saveCurrentTab = useEditorStore((s) => s.saveCurrentTab);
   const saveCurrentTabAs = useEditorStore((s) => s.saveCurrentTabAs);
+  const isSaveFilePickerSupported = canUseSaveFilePicker();
   const closeTab = useEditorStore((s) => s.closeTab);
   const closeOtherTabs = useEditorStore((s) => s.closeOtherTabs);
   const closeToRightTabs = useEditorStore((s) => s.closeToRightTabs);
@@ -79,50 +85,69 @@ export const FileMenu: React.FC<FileMenuProps> = ({
         disabled={isWorkspaceLocked}
         onSelect={() => void openFileAction()}
       />
-      <DropdownMenu.Sub
-        label="Open Recent"
-        icon={<Clock className="w-3.5 h-3.5" />}
-      >
+      {/* @TODO: Revisit hiding Open Recent once more browsers (e.g. Firefox,
+          Safari) support the native File System Access API (`showOpenFilePicker`)
+          and persisted file handles, or decouple Reopen Closed File from handles. */}
+      {isFileSystemAccessSupported && (
+        <DropdownMenu.Sub
+          label="Open Recent"
+          icon={<Clock className="w-3.5 h-3.5" />}
+        >
+          <DropdownMenu.Item
+            label="Reopen Closed File"
+            commandId="file.reopenClosed"
+            disabled={closedFilesStack.length === 0}
+            onSelect={() => void reopenClosedFile()}
+          />
+          <DropdownMenu.Separator />
+          {recentFiles.length === 0 ? (
+            <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-subtle)] italic select-none">
+              No Recent Files
+            </div>
+          ) : (
+            recentFiles.map((entry) => (
+              <DropdownMenu.Item
+                key={entry.name}
+                label={entry.name}
+                icon={<FileText className="w-3.5 h-3.5" />}
+                onSelect={() => void openRecentFile(entry)}
+              />
+            ))
+          )}
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item
+            label="Clear Recently Opened"
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            disabled={recentFiles.length === 0}
+            danger
+            onSelect={() => void clearRecentFiles()}
+          />
+        </DropdownMenu.Sub>
+      )}
+      {/* @TODO: Revisit the single Download File fallback once more browsers
+          (e.g. Firefox, Safari) support the native File System Access API
+          (`showSaveFilePicker`). */}
+      {isSaveFilePickerSupported ? (
+        <>
+          <DropdownMenu.Item
+            label="Save"
+            commandId="file.save"
+            onSelect={() => void saveCurrentTab()}
+          />
+          <DropdownMenu.Item
+            label="Save As..."
+            commandId="file.saveAs"
+            onSelect={() => void saveCurrentTabAs()}
+          />
+        </>
+      ) : (
         <DropdownMenu.Item
-          label="Reopen Closed File"
-          commandId="file.reopenClosed"
-          disabled={closedFilesStack.length === 0}
-          onSelect={() => void reopenClosedFile()}
+          label="Download File"
+          icon={<FileDown className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+          commandId="file.save"
+          onSelect={() => void saveCurrentTab()}
         />
-        <DropdownMenu.Separator />
-        {recentFiles.length === 0 ? (
-          <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-subtle)] italic select-none">
-            No Recent Files
-          </div>
-        ) : (
-          recentFiles.map((entry) => (
-            <DropdownMenu.Item
-              key={entry.name}
-              label={entry.name}
-              icon={<FileText className="w-3.5 h-3.5" />}
-              onSelect={() => void openRecentFile(entry)}
-            />
-          ))
-        )}
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item
-          label="Clear Recently Opened"
-          icon={<Trash2 className="w-3.5 h-3.5" />}
-          disabled={recentFiles.length === 0}
-          danger
-          onSelect={() => void clearRecentFiles()}
-        />
-      </DropdownMenu.Sub>
-      <DropdownMenu.Item
-        label="Save"
-        commandId="file.save"
-        onSelect={() => void saveCurrentTab()}
-      />
-      <DropdownMenu.Item
-        label="Save As..."
-        commandId="file.saveAs"
-        onSelect={() => void saveCurrentTabAs()}
-      />
+      )}
       <DropdownMenu.Separator />
 
       {activeTab && (

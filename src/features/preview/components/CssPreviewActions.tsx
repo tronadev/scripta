@@ -118,6 +118,7 @@ export const CssPreviewActions: React.FC<CssPreviewActionsProps> = ({
                 <SlidersVertical className="w-3.5 h-3.5 text-[var(--accent)]" />
               }
               checked={showHtmlEditor}
+              closeOnSelect={false}
               onSelect={onToggleHtmlEditor}
             />
             <DropdownMenu.Sub
@@ -130,6 +131,7 @@ export const CssPreviewActions: React.FC<CssPreviewActionsProps> = ({
                   key={tmpl.id}
                   label={tmpl.name}
                   checked={selectedTemplateId === tmpl.id}
+                  closeOnSelect={false}
                   onSelect={() => onSelectTemplate(tmpl.id)}
                 />
               ))}
@@ -158,6 +160,7 @@ export const CssPreviewActions: React.FC<CssPreviewActionsProps> = ({
               key={opt.id}
               label={opt.label}
               checked={canvasTheme === opt.id}
+              closeOnSelect={false}
               onSelect={() => onSelectCanvasTheme(opt.id)}
             />
           ))}

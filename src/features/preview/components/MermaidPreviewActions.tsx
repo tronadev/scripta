@@ -74,6 +74,7 @@ export const MermaidPreviewActions: React.FC<MermaidPreviewActionsProps> = ({
             key={opt.value}
             label={opt.label}
             checked={mermaidTheme === opt.value}
+            closeOnSelect={false}
             onSelect={() => onChangeTheme(opt.value)}
           />
         ))}
@@ -89,6 +90,7 @@ export const MermaidPreviewActions: React.FC<MermaidPreviewActionsProps> = ({
             key={opt.value}
             label={opt.label}
             checked={mermaidLook === opt.value}
+            closeOnSelect={false}
             onSelect={() => onChangeLook(opt.value)}
           />
         ))}
@@ -104,6 +106,7 @@ export const MermaidPreviewActions: React.FC<MermaidPreviewActionsProps> = ({
             key={opt.value}
             label={opt.label}
             checked={mermaidFlowchartCurve === opt.value}
+            closeOnSelect={false}
             onSelect={() => onChangeCurve(opt.value)}
           />
         ))}

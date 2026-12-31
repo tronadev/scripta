@@ -47,6 +47,8 @@ import {
   toggleBookmarkEffect,
   clearBookmarksEffect,
   getBookmarkLineNumbers,
+  areBookmarkArraysEqual,
+  normalizeBookmarkLines,
 } from "../services/bookmarkExtension";
 import { buildEditorAutocompleteExtension } from "../services/editorCompletionSources";
 
@@ -107,6 +109,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     null,
   );
   const lastSyncedContentRef = useRef<string>(initialContent);
+  const lastSyncedBookmarksRef = useRef<number[]>([]);
   const { registerPane, unregisterPane, setActivePane } = useEditorView();
 
   const flushDoc = () => {
@@ -229,10 +232,19 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       if (
         hasBookmarkEffects ||
         (update.docChanged &&
-          update.state.field(bookmarkStateField, false)?.size)
+          (update.state.field(bookmarkStateField, false)?.size ||
+            lastSyncedBookmarksRef.current.length > 0))
       ) {
         const currentBookmarkLines = getBookmarkLineNumbers(update.state);
-        updateTabBookmarks(tabId, currentBookmarkLines);
+        if (
+          !areBookmarkArraysEqual(
+            lastSyncedBookmarksRef.current,
+            currentBookmarkLines,
+          )
+        ) {
+          lastSyncedBookmarksRef.current = currentBookmarkLines;
+          updateTabBookmarks(tabId, currentBookmarkLines);
+        }
       }
     });
 
@@ -311,9 +323,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     });
 
     // Restore bookmarks if tab has bookmarks from session
-    if (activeTab?.bookmarks && activeTab.bookmarks.length > 0) {
+    const initialBookmarks = normalizeBookmarkLines(activeTab?.bookmarks);
+    lastSyncedBookmarksRef.current = initialBookmarks;
+    if (initialBookmarks.length > 0) {
       view.dispatch({
-        effects: setBookmarksEffect.of(activeTab.bookmarks),
+        effects: setBookmarksEffect.of(initialBookmarks),
       });
     }
 
@@ -351,6 +365,21 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   }, [compartments, isLocked]);
 
+  // Sync external bookmark changes (e.g. another Split Editor pane or preview-only Clear)
+  const storeBookmarks = activeTab?.bookmarks;
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const normalizedStore = normalizeBookmarkLines(storeBookmarks);
+    const currentLines = getBookmarkLineNumbers(view.state);
+    if (!areBookmarkArraysEqual(currentLines, normalizedStore)) {
+      lastSyncedBookmarksRef.current = normalizedStore;
+      view.dispatch({
+        effects: setBookmarksEffect.of(normalizedStore),
+      });
+    }
+  }, [storeBookmarks]);
+
   // Sync external content changes (e.g. Find & Replace, external reloads, direct store updates)
   useEffect(() => {
     if (content !== undefined && viewRef.current) {
@@ -358,8 +387,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         lastSyncedContentRef.current = content;
         const currentDoc = viewRef.current.state.doc.toString();
         if (content !== currentDoc) {
+          const prevLines = getBookmarkLineNumbers(viewRef.current.state);
           viewRef.current.dispatch({
             changes: { from: 0, to: currentDoc.length, insert: content },
+            effects:
+              prevLines.length > 0 ? [setBookmarksEffect.of(prevLines)] : [],
           });
         }
       }

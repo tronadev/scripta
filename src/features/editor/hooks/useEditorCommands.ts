@@ -3,7 +3,7 @@ import { useEditorView } from "../context/useEditorView";
 import { useEditorStore } from "../../tabs/store";
 import type { EditorPaneId } from "../bridge/types";
 import * as cmd from "../../../core/utils/editorCommands";
-import * as bookmarkOps from "../services/bookmarkExtension";
+import { getBookmarksFromContent } from "../../../core/utils/bookmarkUtils";
 
 export function useEditorCommands(paneId?: EditorPaneId) {
   const { getPaneBridge } = useEditorView();
@@ -95,26 +95,53 @@ export function useEditorCommands(paneId?: EditorPaneId) {
     foldAll: () => runWithView(cmd.cmFoldAll),
     unfoldAll: () => runWithView(cmd.cmUnfoldAll),
 
-    // Line Bookmarking
+    // Line Bookmarking (routed through IEditorBridge with preview-only store fallback)
     toggleBookmark: (line?: number) => {
-      runWithView((v) => bookmarkOps.toggleBookmarkAtCursor(v, line));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.toggleBookmark(line);
+        return;
+      }
+      if (line === undefined || !activeTabId) return;
+      const { tabs, updateTabBookmarks } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab) return;
+      const current = tab.bookmarks ?? [];
+      const next = current.includes(line)
+        ? current.filter((n) => n !== line)
+        : [...current, line];
+      updateTabBookmarks(activeTabId, next);
     },
     nextBookmark: () => {
-      runWithView((v) => bookmarkOps.jumpToNextBookmark(v));
+      return getPaneBridge(paneId)?.nextBookmark() ?? false;
     },
     prevBookmark: () => {
-      runWithView((v) => bookmarkOps.jumpToPrevBookmark(v));
+      return getPaneBridge(paneId)?.prevBookmark() ?? false;
     },
     clearBookmarks: () => {
-      runWithView((v) => bookmarkOps.clearAllBookmarks(v));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.clearBookmarks();
+        return;
+      }
+      if (activeTabId) {
+        useEditorStore.getState().updateTabBookmarks(activeTabId, []);
+      }
     },
     jumpToBookmark: (line: number) => {
-      runWithView((v) => bookmarkOps.jumpToLine(v, line));
+      getPaneBridge(paneId)?.jumpToBookmark(line);
     },
     getBookmarks: () => {
-      const view = getPaneBridge(paneId)?.getRawView();
-      if (!view) return [];
-      return bookmarkOps.getBookmarkedLines(view);
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        return bridge.getBookmarks();
+      }
+      if (!activeTabId) return [];
+      const tab = useEditorStore
+        .getState()
+        .tabs.find((t) => t.id === activeTabId);
+      if (!tab) return [];
+      return getBookmarksFromContent(tab.content, tab.bookmarks);
     },
 
     // Navigation / Go to

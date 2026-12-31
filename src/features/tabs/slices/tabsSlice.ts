@@ -20,6 +20,10 @@ import { RecentFilesService } from "../../file-system/services/recentFilesServic
 import { usePreviewSessionStore } from "../../preview/store/previewSessionStore";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
 import {
+  areBookmarkArraysEqual,
+  normalizeBookmarkLines,
+} from "../../../core/utils/bookmarkUtils";
+import {
   canMutateTabs,
   createInitialTab,
   debouncedSaveSession,
@@ -629,10 +633,20 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
   },
 
   updateTabBookmarks: (id: string, bookmarks: number[]) => {
-    const { tabs, activeTabId } = get();
-    const nextTabs = tabs.map((t) => (t.id === id ? { ...t, bookmarks } : t));
+    const { tabs, activeTabId, tabGroups } = get();
+    const targetTab = tabs.find((t) => t.id === id);
+    if (!targetTab) return;
+
+    const normalized = normalizeBookmarkLines(bookmarks);
+    if (areBookmarkArraysEqual(targetTab.bookmarks, normalized)) {
+      return;
+    }
+
+    const nextTabs = tabs.map((t) =>
+      t.id === id ? { ...t, bookmarks: normalized } : t,
+    );
     set({ tabs: nextTabs });
-    debouncedSaveSession(nextTabs, activeTabId);
+    debouncedSaveSession(nextTabs, activeTabId, tabGroups);
   },
 
   reorderTabs: (fromIdx: number, toIdx: number) => {

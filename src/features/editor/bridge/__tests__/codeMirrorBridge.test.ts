@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { history, undo } from "@codemirror/commands";
+import { bookmarkStateField } from "../../services/bookmarkExtension";
 import { createCodeMirrorBridge } from "../codeMirrorBridge";
 
 describe("createCodeMirrorBridge", () => {
@@ -11,7 +12,10 @@ describe("createCodeMirrorBridge", () => {
     const parent = document.createElement("div");
     document.body.appendChild(parent);
     const view = new EditorView({
-      state: EditorState.create({ doc, extensions: [history()] }),
+      state: EditorState.create({
+        doc,
+        extensions: [history(), bookmarkStateField],
+      }),
       parent,
     });
     views.push(view);
@@ -125,5 +129,28 @@ describe("createCodeMirrorBridge", () => {
 
     const unsubscribe = bridge.onScroll(() => {});
     unsubscribe();
+  });
+
+  it("manages bookmarks through the bridge without exposing EditorView", () => {
+    const view = mountView("first\nsecond\nthird");
+    const bridge = createCodeMirrorBridge("primary", view);
+
+    expect(bridge.getBookmarks()).toEqual([]);
+    expect(bridge.nextBookmark()).toBe(false);
+    expect(bridge.prevBookmark()).toBe(false);
+
+    bridge.toggleBookmark(1);
+    bridge.toggleBookmark(3);
+    expect(bridge.getBookmarks().map((b) => b.line)).toEqual([1, 3]);
+
+    bridge.jumpToBookmark(1);
+    expect(bridge.nextBookmark()).toBe(true);
+    expect(bridge.getCursorSnapshot().line).toBe(3);
+
+    expect(bridge.prevBookmark()).toBe(true);
+    expect(bridge.getCursorSnapshot().line).toBe(1);
+
+    bridge.clearBookmarks();
+    expect(bridge.getBookmarks()).toEqual([]);
   });
 });

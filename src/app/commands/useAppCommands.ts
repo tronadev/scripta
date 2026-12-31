@@ -32,8 +32,12 @@ export function useAppCommands(
       "file.reopenClosed": () =>
         void useEditorStore.getState().reopenClosedFile(),
       "file.toggleBookmark": () => editorCmds.toggleBookmark(),
-      "file.nextBookmark": () => editorCmds.nextBookmark(),
-      "file.prevBookmark": () => editorCmds.prevBookmark(),
+      "file.nextBookmark": () => {
+        editorCmds.nextBookmark();
+      },
+      "file.prevBookmark": () => {
+        editorCmds.prevBookmark();
+      },
       "file.clearBookmarks": () => editorCmds.clearBookmarks(),
       "file.tabInfo": () => useUiStore.getState().openModal("tabInfo"),
       "file.closeTab": () => void tabLifecycleCoordinator.closeActiveTabWithConfirm(),

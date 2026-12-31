@@ -1,5 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import * as cmd from "../../../core/utils/editorCommands";
+import * as bookmarkOps from "../services/bookmarkExtension";
 import type { EditorPaneId, IEditorBridge } from "./types";
 
 export function createCodeMirrorBridge(
@@ -87,6 +88,32 @@ export function createCodeMirrorBridge(
     runCommand(fn) {
       fn(view);
       view.focus();
+    },
+
+    toggleBookmark(line) {
+      bookmarkOps.toggleBookmarkAtCursor(view, line);
+      view.focus();
+    },
+
+    nextBookmark() {
+      return bookmarkOps.jumpToNextBookmark(view);
+    },
+
+    prevBookmark() {
+      return bookmarkOps.jumpToPrevBookmark(view);
+    },
+
+    clearBookmarks() {
+      bookmarkOps.clearAllBookmarks(view);
+      view.focus();
+    },
+
+    jumpToBookmark(line) {
+      bookmarkOps.jumpToLine(view, line);
+    },
+
+    getBookmarks() {
+      return bookmarkOps.getBookmarkedLines(view);
     },
 
     getTopVisibleLine() {

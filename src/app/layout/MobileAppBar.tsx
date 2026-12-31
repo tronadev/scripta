@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { FolderCheck, Lock, Menu, PanelRight, ShieldCheck } from "lucide-react";
+import { FolderCheck, Lock, Menu, ShieldCheck } from "lucide-react";
 import { useEditorStore } from "../../features/tabs/store";
 import { promptRenameTab } from "../../features/tabs/services/promptRenameTab";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
@@ -256,23 +256,29 @@ export const MobileAppBar: React.FC = () => {
         )}
       </button>
 
-      {/* Trailing: Right Tab Drawer trigger (hidden while workspace vault is locked) */}
-      {isWorkspaceLocked ? (
-        <div className="w-10 shrink-0" aria-hidden="true" />
-      ) : (
-        <button
-          type="button"
-          onClick={() => openModal("mobileTabDrawer")}
-          aria-label={`Open tabs drawer (${tabs.length})`}
-          aria-expanded={isTabsOpen}
-          className="min-w-[44px] h-9 px-2 rounded-md flex items-center justify-center gap-1 bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] active:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-xs text-[var(--text-main)] shrink-0 transition-colors cursor-pointer"
-        >
-          <PanelRight className="w-4 h-4 text-[var(--accent)] shrink-0" />
-          <span className="font-mono text-[0.6875rem] font-medium">
-            {tabs.length}
+      {/* Trailing: Right Tab Drawer trigger (Chrome-style tab counter, remains visible when locked) */}
+      <button
+        type="button"
+        onClick={() => openModal("mobileTabDrawer")}
+        aria-label={
+          isWorkspaceLocked
+            ? "Open tabs drawer (locked)"
+            : `Open tabs drawer (${tabs.length})`
+        }
+        aria-expanded={isTabsOpen}
+        className="w-10 h-9 rounded-md flex items-center justify-center text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)] active:bg-[var(--bg-tab-hover)] transition-colors shrink-0 cursor-pointer"
+      >
+        {isWorkspaceLocked ? (
+          <Lock className="w-4 h-4 text-[var(--status-warning-text)] shrink-0" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="w-5 h-5 rounded-[5px] border-[1.75px] border-current flex items-center justify-center font-mono font-bold leading-none tabular-nums text-[0.625rem]"
+          >
+            {tabs.length > 99 ? "99+" : tabs.length}
           </span>
-        </button>
-      )}
+        )}
+      </button>
     </header>
   );
 };

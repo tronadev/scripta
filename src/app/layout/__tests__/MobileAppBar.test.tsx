@@ -85,7 +85,7 @@ describe("MobileAppBar", () => {
     expect(useUiStore.getState().openModals.workspaceInfo).toBe(true);
   });
 
-  it("hides right tab drawer button and opens workspaceInfo when workspace is vault-locked", () => {
+  it("keeps right tab drawer button visible (locked) and opens workspaceInfo when workspace is vault-locked", () => {
     useWorkspaceStore.setState({
       workspaces: [
         {
@@ -113,7 +113,9 @@ describe("MobileAppBar", () => {
 
     expect(screen.getByText("Secret Vault")).toBeInTheDocument();
     expect(screen.getByText("Locked Workspace")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Open tabs drawer/i })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Open tabs drawer (locked)" }),
+    ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Workspace information: Secret Vault/i }),

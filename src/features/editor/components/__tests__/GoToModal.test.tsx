@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { useKeybindingStore } from "../../../../core/commands/keybindingStore";
 import { GoToModal } from "../GoToModal";
 import type { GoToNavigator } from "../../services/goToTarget";
 
@@ -109,20 +110,33 @@ describe("GoToModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("hides Press Enter to jump and disables Go on empty Bookmark tab", () => {
-    render(
-      <GoToModal
-        isOpen={true}
-        onClose={vi.fn()}
-        navigator={makeNavigator({ getBookmarks: () => [] })}
-      />,
-    );
+  it("hides Press Enter to jump, disables Go, and renders dynamic toggle shortcut on empty Bookmark tab", () => {
+    useKeybindingStore.getState().setKeybinding("file.toggleBookmark", {
+      key: "KeyB",
+      ctrl: false,
+      alt: true,
+      shift: false,
+      meta: false,
+    });
 
-    fireEvent.click(screen.getByRole("tab", { name: "Bookmark" }));
-    expect(screen.getByText("No Bookmarks Found")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
-    expect(screen.queryByText(/Press/i)).not.toBeInTheDocument();
+    try {
+      render(
+        <GoToModal
+          isOpen={true}
+          onClose={vi.fn()}
+          navigator={makeNavigator({ getBookmarks: () => [] })}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("tab", { name: "Bookmark" }));
+      expect(screen.getByText("No Bookmarks Found")).toBeInTheDocument();
+      expect(screen.getByText("Alt+B")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
+      expect(screen.queryByText(/Press/i)).not.toBeInTheDocument();
+    } finally {
+      useKeybindingStore.getState().resetKeybinding("file.toggleBookmark");
+    }
   });
 
   it("uses listbox semantics, text-on-accent highlight, and arrow navigation on Bookmark tab", () => {
@@ -139,14 +153,12 @@ describe("GoToModal", () => {
             {
               line: 5,
               pos: 40,
-              text: "First heading",
-              fullText: "# First heading",
+              text: "# First heading",
             },
             {
               line: 12,
               pos: 120,
-              text: "Second heading",
-              fullText: "## Second heading",
+              text: "## Second heading",
             },
           ],
         })}

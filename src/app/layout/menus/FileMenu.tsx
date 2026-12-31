@@ -198,12 +198,14 @@ export const FileMenu: React.FC<FileMenuProps> = ({
         </DropdownMenu.Sub>
       )}
 
-      <DropdownMenu.Sub
-        label="Line Bookmarks"
-        icon={<Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />}
-      >
-        <BookmarkMenuItems editorCmds={editorCmds} />
-      </DropdownMenu.Sub>
+      {activeTab && activeTab.previewType !== "image" && (
+        <DropdownMenu.Sub
+          label="Line Bookmarks"
+          icon={<Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />}
+        >
+          <BookmarkMenuItems controller={editorCmds} />
+        </DropdownMenu.Sub>
+      )}
 
       <DropdownMenu.Separator />
 

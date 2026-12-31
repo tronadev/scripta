@@ -7,6 +7,8 @@ import React, {
 } from "react";
 import { CornerDownRight, Bookmark, Hash, Navigation } from "lucide-react";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
+import { keybindingToString } from "../../../core/commands/registry";
+import { useKeybindingStore } from "../../../core/commands/keybindingStore";
 import {
   parseLineTarget,
   parseOffsetTarget,
@@ -64,6 +66,10 @@ export const GoToModal: React.FC<GoToModalProps> = ({
   const [lineInput, setLineInput] = useState("");
   const [offsetInput, setOffsetInput] = useState("");
   const [selectedBookmarkIndex, setSelectedBookmarkIndex] = useState(0);
+  const toggleBookmarkShortcut = useKeybindingStore((s) => {
+    const kb = s.getKeybinding("file.toggleBookmark");
+    return kb ? keybindingToString(kb) : null;
+  });
 
   const lineInputRef = useRef<HTMLInputElement>(null);
   const offsetInputRef = useRef<HTMLInputElement>(null);
@@ -298,8 +304,14 @@ export const GoToModal: React.FC<GoToModalProps> = ({
                   No Bookmarks Found
                 </span>
                 <span className="text-[0.6875rem] max-w-xs text-[var(--text-muted)]">
-                  Use <b>Ctrl+F2</b> in the editor to toggle bookmarks on any
-                  line.
+                  {toggleBookmarkShortcut ? (
+                    <>
+                      Use <b>{toggleBookmarkShortcut}</b> in the editor to
+                      toggle bookmarks on any line.
+                    </>
+                  ) : (
+                    "Click the editor gutter or use Line Bookmarks menu to toggle bookmarks on any line."
+                  )}
                 </span>
               </div>
             ) : (
@@ -335,6 +347,7 @@ export const GoToModal: React.FC<GoToModalProps> = ({
                       }}
                       role="option"
                       aria-selected={isSelected}
+                      title={`Line ${bm.line}: ${bm.text}`}
                       onClick={() => {
                         setSelectedBookmarkIndex(index);
                         handleGoBookmark(bm.line);

@@ -15,7 +15,7 @@ export const KeybindingHint: React.FC<KeybindingHintProps> = ({ commandId, class
   if (!kb) return null;
 
   return (
-    <kbd className={className ?? 'text-[0.625rem] text-[var(--text-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] font-mono ml-auto'}>
+    <kbd className={className ?? 'text-[0.625rem] text-[var(--text-muted)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-color)] font-mono ml-auto'}>
       {keybindingToString(kb)}
     </kbd>
   );

@@ -77,6 +77,8 @@ export const Toolbar: React.FC = () => {
   const tabs = useEditorStore((s) => s.tabs);
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const activeTab = tabs.find((t) => t.id === activeTabId);
+  const canUseBookmarks = Boolean(activeTab && activeTab.previewType !== "image");
+  const bookmarkCount = canUseBookmarks ? (activeTab?.bookmarks?.length ?? 0) : 0;
   const setLanguageForActiveTab = useEditorStore(
     (s) => s.setLanguageForActiveTab,
   );
@@ -474,7 +476,7 @@ export const Toolbar: React.FC = () => {
         <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
 
         {/* Bookmarks Dropdown Button (Desktop) */}
-        {activeTab && (
+        {canUseBookmarks && (
           <DropdownMenu
             align="right"
             trigger={
@@ -483,16 +485,16 @@ export const Toolbar: React.FC = () => {
                 title="Line Bookmarks"
               >
                 <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
-                {editorCmds.getBookmarks().length > 0 && (
-                  <span className="text-[0.625rem] font-bold px-1 py-0.2 rounded-full bg-[var(--accent)] text-[var(--bg-app)] leading-tight">
-                    {editorCmds.getBookmarks().length}
+                {bookmarkCount > 0 && (
+                  <span className="min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[0.625rem] font-bold rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] leading-none tabular-nums">
+                    {bookmarkCount}
                   </span>
                 )}
                 <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
               </button>
             }
           >
-            <BookmarkMenuItems editorCmds={editorCmds} />
+            <BookmarkMenuItems controller={editorCmds} />
           </DropdownMenu>
         )}
 
@@ -758,12 +760,14 @@ export const Toolbar: React.FC = () => {
             </DropdownMenu.Sub>
 
             {/* Bookmarks Submenu (Mobile) */}
-            <DropdownMenu.Sub
-              label={`Bookmarks${editorCmds.getBookmarks().length > 0 ? ` (${editorCmds.getBookmarks().length})` : ""}`}
-              icon={<Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />}
-            >
-              <BookmarkMenuItems editorCmds={editorCmds} />
-            </DropdownMenu.Sub>
+            {canUseBookmarks && (
+              <DropdownMenu.Sub
+                label={`Bookmarks${bookmarkCount > 0 ? ` (${bookmarkCount})` : ""}`}
+                icon={<Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />}
+              >
+                <BookmarkMenuItems controller={editorCmds} />
+              </DropdownMenu.Sub>
+            )}
 
             <DropdownMenu.Separator />
 

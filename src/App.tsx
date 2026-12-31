@@ -24,6 +24,10 @@ import { FileCode2 } from "lucide-react";
 import { useDialogStore } from "./shared/dialog/dialogStore";
 import { EmptyState } from "./shared/components/EmptyState";
 import { InlineBanner } from "./shared/components/InlineBanner";
+import {
+  ModalFrame,
+  ModalLoadingBody,
+} from "./shared/components/ModalLoadingFallback";
 import { useEditorCommands } from "./features/editor/hooks/useEditorCommands";
 import { useGlobalShortcuts } from "./features/editor/hooks/useGlobalShortcuts";
 import { useFileDrop } from "./features/editor/hooks/useFileDrop";
@@ -344,23 +348,53 @@ export const App: React.FC = () => {
             )}
 
             {openModals.shortcutMapper && (
-              <ShortcutMapperModal
-                isOpen={true}
+              <ModalFrame
                 onClose={() => closeModal("shortcutMapper")}
-              />
+                maxWidthClass="max-w-3xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title="Shortcut Mapper"
+                      variant="list"
+                      onClose={() => closeModal("shortcutMapper")}
+                    />
+                  }
+                >
+                  <ShortcutMapperModal
+                    isOpen={true}
+                    onClose={() => closeModal("shortcutMapper")}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
             {openModals.preferences && (
-              <PreferencesModal
-                isOpen={true}
+              <ModalFrame
                 onClose={() => closeModal("preferences")}
-                initialCategory={preferencesCategory}
-                onOpenShortcutMapper={() => {
-                  closeModal("preferences");
-                  openModal("shortcutMapper");
-                }}
-                onOpenUpdateModal={() => openModal("appUpdate")}
-              />
+                maxWidthClass="max-w-3xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title="Preferences"
+                      variant="sidebar"
+                      onClose={() => closeModal("preferences")}
+                    />
+                  }
+                >
+                  <PreferencesModal
+                    isOpen={true}
+                    onClose={() => closeModal("preferences")}
+                    initialCategory={preferencesCategory}
+                    onOpenShortcutMapper={() => {
+                      closeModal("preferences");
+                      openModal("shortcutMapper");
+                    }}
+                    onOpenUpdateModal={() => openModal("appUpdate")}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
             {openModals.appUpdate && (

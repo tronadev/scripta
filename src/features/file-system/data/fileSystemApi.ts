@@ -1,15 +1,14 @@
 import type { FileTab } from "../../../core/types/file.types";
+import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
 import {
-  detectLanguageFromFilename,
-  detectLineEnding,
-} from "../../../core/utils/fileDetection";
-import {
-  detectEncodingFromBuffer,
-  decodeBuffer,
-  encodeString,
-} from "../../../core/utils/encodingUtils";
-import type { SupportedEncoding } from "../../../core/utils/encodingUtils";
+  decodeFileBytes,
+  encodeText,
+  getEncodingDescriptor,
+  setRawBuffer,
+} from "../../../core/encoding";
+import type { SupportedEncoding } from "../../../core/types/file.types";
 import { triggerFileDownload } from "../../../core/utils/downloadUtils";
+import { dialog } from "../../../shared/dialog/dialogStore";
 
 type FileSystemFileHandleWithPermissions = FileSystemFileHandle & {
   queryPermission: (options: {
@@ -60,26 +59,28 @@ export async function createFileTabFromHandle(
     const isImage =
       file.type.startsWith("image/") && !file.name.endsWith(".svg");
 
+    const tabId = crypto.randomUUID();
     let content = "";
     let imageDataUrl: string | undefined;
-    let rawBuffer: Uint8Array | undefined;
     let detectedEncoding: SupportedEncoding = "UTF-8";
+    let lineEnding: "LF" | "CRLF" = "LF";
 
     if (isImage) {
       imageDataUrl = await readFileAsDataURL(file);
       content = `/* Image viewer: ${file.name} (${file.type}) */`;
     } else {
       const arrayBuf = await file.arrayBuffer();
-      rawBuffer = new Uint8Array(arrayBuf);
-      const det = detectEncodingFromBuffer(rawBuffer);
-      detectedEncoding = det.encoding;
-      content = decodeBuffer(rawBuffer, detectedEncoding);
+      const decoded = decodeFileBytes(new Uint8Array(arrayBuf));
+      detectedEncoding = decoded.encoding;
+      content = decoded.content;
+      lineEnding = decoded.lineEnding;
+      setRawBuffer(tabId, decoded.rawBytes);
     }
 
     const { language, previewType } = detectLanguageFromFilename(file.name);
 
     return {
-      id: crypto.randomUUID(),
+      id: tabId,
       name: file.name,
       content,
       savedContent: content,
@@ -87,8 +88,8 @@ export async function createFileTabFromHandle(
       fileHandle: handle,
       isModified: false,
       encoding: detectedEncoding,
-      rawBuffer,
-      lineEnding: detectLineEnding(content),
+      savedEncoding: detectedEncoding,
+      lineEnding,
       previewType: isImage ? "image" : previewType,
       imageDataUrl,
       fileLastModified: file.lastModified,
@@ -131,31 +132,41 @@ export async function openLocalFile(): Promise<FileTab | null> {
         return;
       }
 
+      const tabId = crypto.randomUUID();
       const isImage =
         file.type.startsWith("image/") && !file.name.endsWith(".svg");
       let content = "";
       let imageDataUrl: string | undefined;
+      let detectedEncoding: SupportedEncoding = "UTF-8";
+      let lineEnding: "LF" | "CRLF" = "LF";
 
       if (isImage) {
         imageDataUrl = await readFileAsDataURL(file);
         content = `/* Image viewer: ${file.name} (${file.type}) */`;
       } else {
-        content = await file.text();
+        const arrayBuf = await file.arrayBuffer();
+        const decoded = decodeFileBytes(new Uint8Array(arrayBuf));
+        content = decoded.content;
+        detectedEncoding = decoded.encoding;
+        lineEnding = decoded.lineEnding;
+        setRawBuffer(tabId, decoded.rawBytes);
       }
 
       const { language, previewType } = detectLanguageFromFilename(file.name);
 
       resolve({
-        id: crypto.randomUUID(),
+        id: tabId,
         name: file.name,
         content,
         savedContent: content,
         language,
         isModified: false,
-        encoding: "UTF-8",
-        lineEnding: detectLineEnding(content),
+        encoding: detectedEncoding,
+        savedEncoding: detectedEncoding,
+        lineEnding,
         previewType: isImage ? "image" : previewType,
         imageDataUrl,
+        fileLastModified: file.lastModified,
       });
       document.body.removeChild(input);
     };
@@ -190,8 +201,33 @@ async function verifyPermission(
   return false;
 }
 
+async function resolveEncodingForSave(
+  tab: FileTab,
+): Promise<{ encoding: SupportedEncoding; bytes: Uint8Array } | null> {
+  const requested = tab.encoding || "UTF-8";
+  const desc = getEncodingDescriptor(requested);
+
+  if (!desc.canEncode) {
+    const confirmed = await dialog.confirm({
+      title: "Save as UTF-8?",
+      message: `Saving in "${desc.label}" is not supported by the browser. Save "${tab.name}" as UTF-8 instead?`,
+      confirmText: "Save as UTF-8",
+      cancelText: "Cancel",
+      variant: "warning",
+    });
+    if (!confirmed) return null;
+    const encoded = encodeText(tab.content, "UTF-8");
+    return { encoding: "UTF-8", bytes: encoded.bytes };
+  }
+
+  const encoded = encodeText(tab.content, desc.id);
+  return { encoding: desc.id, bytes: encoded.bytes };
+}
+
 export async function saveExistingFile(tab: FileTab): Promise<FileTab> {
-  const encodedBytes = encodeString(tab.content, tab.encoding || "UTF-8");
+  const resolved = await resolveEncodingForSave(tab);
+  if (!resolved) return tab;
+  const { encoding: targetEncoding, bytes: encodedBytes } = resolved;
 
   if (tab.fileHandle && isFileSystemAccessSupported) {
     try {
@@ -201,10 +237,12 @@ export async function saveExistingFile(tab: FileTab): Promise<FileTab> {
         await writable.write(new Uint8Array(encodedBytes));
         await writable.close();
 
+        setRawBuffer(tab.id, encodedBytes);
         const now = Date.now();
         return {
           ...tab,
-          rawBuffer: encodedBytes,
+          encoding: targetEncoding,
+          savedEncoding: targetEncoding,
           savedContent: tab.content,
           isModified: false,
           lastSavedAt: now,
@@ -220,33 +258,37 @@ export async function saveExistingFile(tab: FileTab): Promise<FileTab> {
     }
   }
 
-  return saveFileAs(tab);
+  return writeFileAsWithResolvedEncoding(tab, targetEncoding, encodedBytes);
 }
 
-export async function saveFileAs(tab: FileTab): Promise<FileTab> {
-  const encodedBytes = encodeString(tab.content, tab.encoding || "UTF-8");
-
+async function writeFileAsWithResolvedEncoding(
+  originalTab: FileTab,
+  targetEncoding: SupportedEncoding,
+  encodedBytes: Uint8Array,
+): Promise<FileTab> {
   if (canUseSaveFilePicker()) {
     try {
       const pickerWindow = window as WindowWithFilePicker;
       if (pickerWindow.showSaveFilePicker) {
         const handle = await pickerWindow.showSaveFilePicker({
-          suggestedName: tab.name,
+          suggestedName: originalTab.name,
         });
 
         const writable = await handle.createWritable();
         await writable.write(new Uint8Array(encodedBytes));
         await writable.close();
 
-        const newName = handle.name || tab.name;
+        setRawBuffer(originalTab.id, encodedBytes);
+        const newName = handle.name || originalTab.name;
         const { language, previewType } = detectLanguageFromFilename(newName);
         const now = Date.now();
 
         return {
-          ...tab,
+          ...originalTab,
           name: newName,
-          rawBuffer: encodedBytes,
-          savedContent: tab.content,
+          encoding: targetEncoding,
+          savedEncoding: targetEncoding,
+          savedContent: originalTab.content,
           fileHandle: handle,
           isModified: false,
           language,
@@ -256,7 +298,7 @@ export async function saveFileAs(tab: FileTab): Promise<FileTab> {
         };
       }
     } catch (err: unknown) {
-      if (isAbortError(err)) return tab;
+      if (isAbortError(err)) return originalTab;
       console.error("Save As error:", err);
     }
   }
@@ -265,17 +307,25 @@ export async function saveFileAs(tab: FileTab): Promise<FileTab> {
   const blob = new Blob([new Uint8Array(encodedBytes)], {
     type: "text/plain",
   });
-  triggerFileDownload(blob, tab.name);
+  triggerFileDownload(blob, originalTab.name);
 
+  setRawBuffer(originalTab.id, encodedBytes);
   const now = Date.now();
   return {
-    ...tab,
-    rawBuffer: encodedBytes,
-    savedContent: tab.content,
+    ...originalTab,
+    encoding: targetEncoding,
+    savedEncoding: targetEncoding,
+    savedContent: originalTab.content,
     isModified: false,
     lastSavedAt: now,
     fileLastModified: now,
   };
+}
+
+export async function saveFileAs(tab: FileTab): Promise<FileTab> {
+  const resolved = await resolveEncodingForSave(tab);
+  if (!resolved) return tab;
+  return writeFileAsWithResolvedEncoding(tab, resolved.encoding, resolved.bytes);
 }
 
 export function readFileAsDataURL(file: File): Promise<string> {

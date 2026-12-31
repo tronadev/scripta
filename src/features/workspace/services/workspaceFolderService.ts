@@ -1,6 +1,16 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
-import type { FileTab, SupportedLanguage } from "../../../core/types/file.types";
+import type {
+  FileTab,
+  SupportedEncoding,
+  SupportedLanguage,
+} from "../../../core/types/file.types";
+import {
+  decodeFileBytes,
+  encodeText,
+  getEncodingDescriptor,
+  setRawBuffer,
+} from "../../../core/encoding";
 import {
   saveFolderHandle,
   loadFolderHandle,
@@ -120,17 +130,19 @@ export function buildWorkspaceFromZipBytes(
       const data = extracted[targetKey] ?? extracted[entry.file];
       if (!data) continue;
       checkLimits(data);
-      const content = strFromU8(data);
       const tabId = freshTabId();
+      const decoded = decodeFileBytes(data, entry.encoding);
+      setRawBuffer(tabId, decoded.rawBytes);
       tabs.push({
         id: tabId,
         name: entry.file,
-        content,
-        savedContent: content,
+        content: decoded.content,
+        savedContent: decoded.content,
         language:
           entry.language ?? detectLanguageFromFilename(entry.file).language,
-        encoding: (entry.encoding as FileTab["encoding"]) ?? "UTF-8",
-        lineEnding: entry.lineEnding ?? (content.includes("\r\n") ? "CRLF" : "LF"),
+        encoding: decoded.encoding,
+        savedEncoding: decoded.encoding,
+        lineEnding: entry.lineEnding ?? decoded.lineEnding,
         isModified: false,
         isPinned: entry.isPinned,
         isLocked: entry.isLocked,
@@ -151,17 +163,19 @@ export function buildWorkspaceFromZipBytes(
     for (const name of fileNames) {
       const data = extracted[name];
       checkLimits(data);
-      const content = strFromU8(data);
       const displayName = name.split("/").pop() || name;
       const tabId = freshTabId();
+      const decoded = decodeFileBytes(data);
+      setRawBuffer(tabId, decoded.rawBytes);
       tabs.push({
         id: tabId,
         name: displayName,
-        content,
-        savedContent: content,
+        content: decoded.content,
+        savedContent: decoded.content,
         language: detectLanguageFromFilename(displayName).language,
-        encoding: "UTF-8",
-        lineEnding: content.includes("\r\n") ? "CRLF" : "LF",
+        encoding: decoded.encoding,
+        savedEncoding: decoded.encoding,
+        lineEnding: decoded.lineEnding,
         isModified: false,
       });
     }
@@ -242,6 +256,7 @@ function resolveUniqueName(desiredName: string, usedNames: Set<string>): string 
 function buildManifest(
   workspace: WorkspaceSession,
   tabFileNames: Map<string, string>, // tabId → resolved filename
+  encodingOverrides?: Map<string, SupportedEncoding>,
 ): WorkspaceFolderManifest {
   const activeTab = workspace.tabs.find((t) => t.id === workspace.activeTabId);
   const activeTabFileName = activeTab ? (tabFileNames.get(activeTab.id) ?? activeTab.name) : null;
@@ -258,7 +273,7 @@ function buildManifest(
     tabs: workspace.tabs.map((tab) => ({
       file: tabFileNames.get(tab.id) ?? tab.name,
       language: tab.language,
-      encoding: tab.encoding,
+      encoding: encodingOverrides?.get(tab.id) ?? tab.encoding,
       lineEnding: tab.lineEnding,
       isPinned: tab.isPinned,
       isLocked: tab.isLocked,
@@ -378,16 +393,19 @@ class WorkspaceFolderService {
         try {
           const fileHandle = await dirHandle.getFileHandle(entry.file);
           const file = await fileHandle.getFile();
-          const content = await file.text();
+          const buf = new Uint8Array(await file.arrayBuffer());
+          const decoded = decodeFileBytes(buf, entry.encoding);
           const tabId = freshTabId();
+          setRawBuffer(tabId, decoded.rawBytes);
           tabs.push({
             id: tabId,
             name: entry.file,
-            content,
-            savedContent: content,
+            content: decoded.content,
+            savedContent: decoded.content,
             language: entry.language ?? detectLanguageFromFilename(entry.file).language,
-            encoding: (entry.encoding as FileTab["encoding"]) ?? "UTF-8",
-            lineEnding: entry.lineEnding ?? "LF",
+            encoding: decoded.encoding,
+            savedEncoding: decoded.encoding,
+            lineEnding: entry.lineEnding ?? decoded.lineEnding,
             isModified: false,
             isPinned: entry.isPinned,
             isLocked: entry.isLocked,
@@ -430,16 +448,19 @@ class WorkspaceFolderService {
 
       for (const fileHandle of entries) {
         const file = await fileHandle.getFile();
-        const content = await file.text();
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const decoded = decodeFileBytes(buf);
         const tabId = freshTabId();
+        setRawBuffer(tabId, decoded.rawBytes);
         tabs.push({
           id: tabId,
           name: fileHandle.name,
-          content,
-          savedContent: content,
+          content: decoded.content,
+          savedContent: decoded.content,
           language: detectLanguageFromFilename(fileHandle.name).language,
-          encoding: "UTF-8",
-          lineEnding: content.includes("\r\n") ? "CRLF" : "LF",
+          encoding: decoded.encoding,
+          savedEncoding: decoded.encoding,
+          lineEnding: decoded.lineEnding,
           isModified: false,
           fileHandle,
         });
@@ -457,6 +478,7 @@ class WorkspaceFolderService {
             savedContent: `# ${dirHandle.name}\n\nStart writing or open files here...`,
             language: "markdown",
             encoding: "UTF-8",
+            savedEncoding: "UTF-8",
             lineEnding: "LF",
             isModified: false,
           },
@@ -515,12 +537,20 @@ class WorkspaceFolderService {
       throw err;
     }
 
-    await this._writeWorkspaceToDir(workspace, dirHandle);
+    const encodingOverrides = await this._writeWorkspaceToDir(workspace, dirHandle);
+    const syncedTabs = workspace.tabs.map((tab) => {
+      const override = encodingOverrides.get(tab.id);
+      if (override && override !== tab.encoding) {
+        return { ...tab, encoding: override, savedEncoding: override };
+      }
+      return tab;
+    });
 
     // Link folder to workspace
     await saveFolderHandle(workspace.id, dirHandle);
     const updatedWs: WorkspaceSession = {
       ...workspace,
+      tabs: syncedTabs,
       folderLinkedAt: Date.now(),
       folderName: dirHandle.name,
       updatedAt: Date.now(),
@@ -531,6 +561,20 @@ class WorkspaceFolderService {
         w.id === workspace.id ? updatedWs : w,
       ),
     }));
+    if (
+      useWorkspaceStore.getState().activeWorkspaceId === workspace.id &&
+      encodingOverrides.size > 0
+    ) {
+      useEditorStore.setState((state) => ({
+        tabs: state.tabs.map((tab) => {
+          const override = encodingOverrides.get(tab.id);
+          if (override && override !== tab.encoding) {
+            return { ...tab, encoding: override, savedEncoding: override };
+          }
+          return tab;
+        }),
+      }));
+    }
   }
 
   /**
@@ -569,10 +613,18 @@ class WorkspaceFolderService {
     const activeTabId = useEditorStore.getState().activeTabId;
     const fullWs: WorkspaceSession = { ...ws, tabs: editorTabs, activeTabId };
 
-    await this._writeWorkspaceToDir(fullWs, handle);
+    const encodingOverrides = await this._writeWorkspaceToDir(fullWs, handle);
+    const syncedTabs = editorTabs.map((tab) => {
+      const override = encodingOverrides.get(tab.id);
+      if (override && override !== tab.encoding) {
+        return { ...tab, encoding: override, savedEncoding: override };
+      }
+      return tab;
+    });
 
     const updatedWs: WorkspaceSession = {
       ...fullWs,
+      tabs: syncedTabs,
       updatedAt: Date.now(),
     };
     await saveWorkspace(updatedWs);
@@ -581,27 +633,52 @@ class WorkspaceFolderService {
         w.id === workspaceId ? updatedWs : w,
       ),
     }));
+    if (
+      useWorkspaceStore.getState().activeWorkspaceId === workspaceId &&
+      encodingOverrides.size > 0
+    ) {
+      useEditorStore.setState((state) => ({
+        tabs: state.tabs.map((tab) => {
+          const override = encodingOverrides.get(tab.id);
+          if (override && override !== tab.encoding) {
+            return { ...tab, encoding: override, savedEncoding: override };
+          }
+          return tab;
+        }),
+      }));
+    }
 
     return "saved";
   }
 
   /**
    * Core write routine: write each tab as a file + .workspace.scripta into dirHandle.
+   * Returns a map of tab IDs whose persisted encoding fell back to UTF-8.
    */
   private async _writeWorkspaceToDir(
     workspace: WorkspaceSession,
     dirHandle: FileSystemDirectoryHandle,
-  ): Promise<void> {
+  ): Promise<Map<string, SupportedEncoding>> {
     const tabFileNames = buildTabFileNames(workspace.tabs);
+    const encodingOverrides = new Map<string, SupportedEncoding>();
 
-    // Write each tab's content as a real file
+    // Write each tab's content as a real file using its effective encoding
     for (const tab of workspace.tabs) {
       if (tab.imageDataUrl) continue; // Skip image tabs
       const fileName = tabFileNames.get(tab.id) ?? tab.name;
+      const desc = getEncodingDescriptor(tab.encoding);
+      const effectiveEncoding: SupportedEncoding = desc.canEncode
+        ? desc.id
+        : "UTF-8";
+      if (effectiveEncoding !== tab.encoding) {
+        encodingOverrides.set(tab.id, effectiveEncoding);
+      }
+      const { bytes } = encodeText(tab.content, effectiveEncoding);
+
       try {
         const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
         const writable = await fileHandle.createWritable();
-        await writable.write(tab.content);
+        await writable.write(new Uint8Array(bytes));
         await writable.close();
       } catch (err) {
         console.warn(`Failed to write file "${fileName}" to folder`, err);
@@ -609,7 +686,7 @@ class WorkspaceFolderService {
     }
 
     // Write .workspace.scripta metadata
-    const manifest = buildManifest(workspace, tabFileNames);
+    const manifest = buildManifest(workspace, tabFileNames, encodingOverrides);
     const metaContent = JSON.stringify(manifest, null, 2);
     try {
       const metaHandle = await dirHandle.getFileHandle(SCRIPTA_METADATA_FILENAME, {
@@ -621,6 +698,8 @@ class WorkspaceFolderService {
     } catch (err) {
       console.warn("Failed to write .workspace.scripta", err);
     }
+
+    return encodingOverrides;
   }
 
   /**
@@ -629,15 +708,21 @@ class WorkspaceFolderService {
    */
   async downloadWorkspaceAsZip(workspace: WorkspaceSession): Promise<void> {
     const tabFileNames = buildTabFileNames(workspace.tabs);
-    const manifest = buildManifest(workspace, tabFileNames);
+    const encodingOverrides = new Map<string, SupportedEncoding>();
 
     const files: Record<string, Uint8Array> = {};
 
     for (const tab of workspace.tabs) {
       if (tab.imageDataUrl) continue;
       const fileName = tabFileNames.get(tab.id) ?? tab.name;
-      files[fileName] = strToU8(tab.content);
+      const desc = getEncodingDescriptor(tab.encoding);
+      const effectiveEncoding: SupportedEncoding = desc.canEncode
+        ? desc.id
+        : "UTF-8";
+      encodingOverrides.set(tab.id, effectiveEncoding);
+      files[fileName] = encodeText(tab.content, effectiveEncoding).bytes;
     }
+    const manifest = buildManifest(workspace, tabFileNames, encodingOverrides);
     files[SCRIPTA_METADATA_FILENAME] = strToU8(JSON.stringify(manifest, null, 2));
 
     const zipped = zipSync(files, { level: 6 });

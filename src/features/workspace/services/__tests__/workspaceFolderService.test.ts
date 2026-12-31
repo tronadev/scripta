@@ -41,6 +41,13 @@ function createMockDirHandle(
   permission: PermissionState = "granted",
 ) {
   const written = new Map<string, string>();
+  const writtenBytes = new Map<string, Uint8Array>();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const makeFileObj = (content: string) => ({
+    text: async () => content,
+    arrayBuffer: async () => encoder.encode(content).buffer.slice(0),
+  });
   const getFileHandle = vi.fn(
     async (fileName: string, options?: { create?: boolean }) => {
       if (!(fileName in files) && !options?.create) {
@@ -50,10 +57,15 @@ function createMockDirHandle(
       return {
         kind: "file" as const,
         name: fileName,
-        getFile: async () => ({ text: async () => content }),
+        getFile: async () => makeFileObj(content),
         createWritable: async () => ({
-          write: async (data: string) => {
-            written.set(fileName, data);
+          write: async (data: string | Uint8Array) => {
+            if (typeof data === "string") {
+              written.set(fileName, data);
+            } else {
+              writtenBytes.set(fileName, data);
+              written.set(fileName, decoder.decode(data));
+            }
           },
           close: async () => {},
         }),
@@ -74,14 +86,14 @@ function createMockDirHandle(
           {
             kind: "file" as const,
             name: k,
-            getFile: async () => ({ text: async () => v }),
+            getFile: async () => makeFileObj(v),
           },
         ];
       }
     },
   } as unknown as FileSystemDirectoryHandle;
 
-  return { handle, written, getFileHandle };
+  return { handle, written, writtenBytes, getFileHandle };
 }
 
 function makeWorkspace(overrides: Partial<WorkspaceSession> = {}): WorkspaceSession {
@@ -313,5 +325,62 @@ describe("workspaceFolderService", () => {
     expect(() => buildWorkspaceFromZipBytes(zipBytes, "empty.zip")).toThrow(
       /No importable text files/i,
     );
+  });
+
+  it("decodes BOM-encoded files accurately when importing a ZIP archive", async () => {
+    const { encodeString } = await import("../../../../core/encoding");
+    const zipBytes = zipSync({
+      "utf16.txt": encodeString("Xin chào", "UTF-16 LE BOM"),
+    });
+
+    const ws = buildWorkspaceFromZipBytes(zipBytes, "encoded.zip");
+    expect(ws.tabs[0].encoding).toBe("UTF-16 LE BOM");
+    expect(ws.tabs[0].savedEncoding).toBe("UTF-16 LE BOM");
+    expect(ws.tabs[0].content).toBe("Xin chào");
+  });
+
+  it("writes real BOM bytes when saving workspace folder tabs", async () => {
+    const ws = makeWorkspace({
+      tabs: [
+        {
+          id: "t1",
+          name: "bom.txt",
+          content: "Xin chào",
+          savedContent: "Xin chào",
+          language: "plaintext",
+          isModified: false,
+          encoding: "UTF-8-BOM",
+          savedEncoding: "UTF-8-BOM",
+          lineEnding: "LF",
+        },
+        {
+          id: "t2",
+          name: "utf16.txt",
+          content: "Hi",
+          savedContent: "Hi",
+          language: "plaintext",
+          isModified: false,
+          encoding: "UTF-16 LE BOM",
+          savedEncoding: "UTF-16 LE BOM",
+          lineEnding: "LF",
+        },
+      ],
+    });
+    useWorkspaceStore.setState({ workspaces: [ws], activeWorkspaceId: ws.id });
+    useEditorStore.setState({ tabs: ws.tabs, activeTabId: "t1" });
+
+    const { handle, writtenBytes } = createMockDirHandle("bom-dir");
+    (window as unknown as Record<string, unknown>).showDirectoryPicker = vi
+      .fn()
+      .mockResolvedValue(handle);
+    idbMocks.loadFolderHandle.mockResolvedValue(handle);
+
+    expect(await workspaceFolderService.saveWorkspace(ws.id)).toBe("saved");
+    expect(Array.from(writtenBytes.get("bom.txt")?.slice(0, 3) ?? [])).toEqual([
+      0xef, 0xbb, 0xbf,
+    ]);
+    expect(Array.from(writtenBytes.get("utf16.txt")?.slice(0, 2) ?? [])).toEqual([
+      0xff, 0xfe,
+    ]);
   });
 });

@@ -110,8 +110,9 @@ describe("fileSystemApi", () => {
     expect(await api.openLocalFile()).toBeNull();
   });
 
-  it("falls back to <input type=file> when File System Access API is unavailable", async () => {
+  it("falls back to <input type=file> when File System Access API is unavailable and detects BOM", async () => {
     delete (window as unknown as Record<string, unknown>).showOpenFilePicker;
+    const { encodeString, getRawBuffer } = await import("../../../../core/encoding");
     const api = await import("../fileSystemApi");
     expect(api.isFileSystemAccessSupported).toBe(false);
 
@@ -119,7 +120,8 @@ describe("fileSystemApi", () => {
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     expect(input).not.toBeNull();
 
-    const mockFile = new File(["hello fallback"], "fallback.txt", {
+    const utf16Bytes = encodeString("hello fallback", "UTF-16 LE BOM");
+    const mockFile = new File([new Uint8Array(utf16Bytes)], "fallback.txt", {
       type: "text/plain",
     });
     Object.defineProperty(input, "files", { value: [mockFile] });
@@ -127,7 +129,55 @@ describe("fileSystemApi", () => {
 
     const tab = await openPromise;
     expect(tab?.name).toBe("fallback.txt");
+    expect(tab?.encoding).toBe("UTF-16 LE BOM");
     expect(tab?.content).toBe("hello fallback");
+    expect(tab ? getRawBuffer(tab.id) : undefined).toBeDefined();
+  });
+
+  it("prompts to save as UTF-8 when saving a decode-only encoding tab", async () => {
+    const { dialog } = await import("../../../../shared/dialog/dialogStore");
+    const confirmSpy = vi
+      .spyOn(dialog, "confirm")
+      .mockResolvedValueOnce(false as never);
+    delete (window as unknown as Record<string, unknown>).showSaveFilePicker;
+    const api = await import("../fileSystemApi");
+
+    const shiftJisTab = makeTab({ encoding: "Shift_JIS", savedEncoding: "Shift_JIS" });
+    const cancelled = await api.saveFileAs(shiftJisTab);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(cancelled).toBe(shiftJisTab);
+    expect(triggerFileDownload).not.toHaveBeenCalled();
+
+    confirmSpy.mockResolvedValueOnce(true as never);
+    const saved = await api.saveFileAs(shiftJisTab);
+    expect(saved.encoding).toBe("UTF-8");
+    expect(saved.savedEncoding).toBe("UTF-8");
+    expect(triggerFileDownload).toHaveBeenCalledTimes(1);
+    confirmSpy.mockRestore();
+  });
+
+  it("prompts only once and preserves original encoding when saveExistingFile falls back and user cancels picker", async () => {
+    const { dialog } = await import("../../../../shared/dialog/dialogStore");
+    const confirmSpy = vi
+      .spyOn(dialog, "confirm")
+      .mockResolvedValueOnce(true as never);
+    const win = window as unknown as Record<string, unknown>;
+    delete win.showOpenFilePicker;
+    win.showSaveFilePicker = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException("Aborted", "AbortError"));
+    const api = await import("../fileSystemApi");
+
+    const shiftJisTab = makeTab({
+      encoding: "Shift_JIS",
+      savedEncoding: "Shift_JIS",
+    });
+    const result = await api.saveExistingFile(shiftJisTab);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(result).toBe(shiftJisTab);
+    expect(result.encoding).toBe("Shift_JIS");
+    expect(triggerFileDownload).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   it("saves directly via fileHandle when FSA is supported", async () => {

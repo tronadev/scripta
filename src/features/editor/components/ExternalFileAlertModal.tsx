@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, FileX, RefreshCw, FileEdit } from "lucide-react";
+import type { SupportedEncoding } from "../../../core/types/file.types";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 
 export interface ExternalAlertData {
@@ -8,6 +9,8 @@ export interface ExternalAlertData {
   type: "DELETED" | "MODIFIED_EXTERNALLY";
   newContent?: string;
   diskLastModified?: number;
+  newEncoding?: SupportedEncoding;
+  newRawBytes?: Uint8Array;
 }
 
 interface ExternalFileAlertModalProps {
@@ -19,6 +22,8 @@ interface ExternalFileAlertModalProps {
     tabId: string,
     newContent: string,
     diskLastModified: number,
+    newEncoding?: SupportedEncoding,
+    newRawBytes?: Uint8Array,
   ) => void;
   onKeepMyChanges: (tabId: string) => void;
 }
@@ -99,6 +104,8 @@ export const ExternalFileAlertModal: React.FC<ExternalFileAlertModalProps> = ({
                       alert.tabId,
                       alert.newContent,
                       alert.diskLastModified,
+                      alert.newEncoding,
+                      alert.newRawBytes,
                     );
                   }
                 }}

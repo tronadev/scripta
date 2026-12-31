@@ -40,7 +40,16 @@ export interface CursorPosition {
   charsCount?: number;
 }
 
-import type { SupportedEncoding } from "../utils/encodingUtils";
+export type SupportedEncoding =
+  | "UTF-8"
+  | "UTF-8-BOM"
+  | "UTF-16 LE BOM"
+  | "UTF-16 BE BOM"
+  | "ANSI"
+  | "windows-1258"
+  | "Shift_JIS"
+  | "GBK"
+  | "ISO-8859-1";
 
 export type TabGroupColor =
   | "emerald"
@@ -67,7 +76,7 @@ export interface FileTab {
   cursorPos?: CursorPosition;
   isModified: boolean;
   encoding: SupportedEncoding;
-  rawBuffer?: Uint8Array;
+  savedEncoding?: SupportedEncoding;
   lineEnding: "LF" | "CRLF";
   lastSavedAt?: number;
   fileLastModified?: number; // Timestamp sửa đổi cuối trên ổ cứng để so sánh

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { DropdownMenu } from "./DropdownMenu";
+import { useIsMobileViewport } from "../hooks/useViewportMode";
 
 export interface ContinuousSectionItem<T extends string = string> {
   id: T;
@@ -34,6 +35,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
   onSelectDesktopId,
   className = "",
 }: ContinuousSectionModalLayoutProps<T>) {
+  const isMobile = useIsMobileViewport();
   const [mobileActiveId, setMobileActiveId] = useState<T>(
     sections[0]?.id ?? ("" as T),
   );
@@ -63,6 +65,7 @@ export function ContinuousSectionModalLayout<T extends string = string>({
 
   // Track active section on mobile using scroll position
   useEffect(() => {
+    if (!isMobile) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -94,63 +97,69 @@ export function ContinuousSectionModalLayout<T extends string = string>({
 
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
-  }, [sections]);
+  }, [sections, isMobile]);
 
   const activeMobileMeta =
     sections.find((s) => s.id === mobileActiveId) || sections[0];
 
-  return (
-    <div className={`flex-1 flex overflow-hidden ${className}`}>
-      {/* ------------------------------------------------------------- */}
-      {/* DESKTOP LAYOUT (md+)                                          */}
-      {/* ------------------------------------------------------------- */}
-      <div className="hidden md:flex w-full flex-1 overflow-hidden">
-        {/* Left Navigation Sidebar */}
-        <div className="w-44 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2 flex flex-col gap-0.5 shrink-0 overflow-y-auto">
-          {sections.map((sec, idx) => {
-            const isActive = activeDesktopId === sec.id;
-            const prevGroup = idx > 0 ? sections[idx - 1].group : undefined;
-            const showGroupHeader = Boolean(sec.group && sec.group !== prevGroup);
-            return (
-              <React.Fragment key={sec.id}>
-                {showGroupHeader && (
-                  <div
-                    className={`px-2.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none ${
-                      idx === 0 ? "pt-1" : "pt-3"
+  if (!isMobile) {
+    return (
+      <div className={`flex-1 flex overflow-hidden ${className}`}>
+        {/* ------------------------------------------------------------- */}
+        {/* DESKTOP LAYOUT (md+)                                          */}
+        {/* ------------------------------------------------------------- */}
+        <div className="flex w-full flex-1 overflow-hidden">
+          {/* Left Navigation Sidebar */}
+          <div className="w-44 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2 flex flex-col gap-0.5 shrink-0 overflow-y-auto">
+            {sections.map((sec, idx) => {
+              const isActive = activeDesktopId === sec.id;
+              const prevGroup = idx > 0 ? sections[idx - 1].group : undefined;
+              const showGroupHeader = Boolean(sec.group && sec.group !== prevGroup);
+              return (
+                <React.Fragment key={sec.id}>
+                  {showGroupHeader && (
+                    <div
+                      className={`px-2.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none ${
+                        idx === 0 ? "pt-1" : "pt-3"
+                      }`}
+                    >
+                      {sec.group}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onSelectDesktopId(sec.id)}
+                    className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
+                      isActive
+                        ? "bg-[var(--accent)]/12 text-[var(--accent)] border-l-2 border-[var(--accent)] pl-[calc(0.75rem-2px)]"
+                        : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
                     }`}
                   >
-                    {sec.group}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onSelectDesktopId(sec.id)}
-                  className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
-                    isActive
-                      ? "bg-[var(--accent)]/12 text-[var(--accent)] border-l-2 border-[var(--accent)] pl-[calc(0.75rem-2px)]"
-                      : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
-                  }`}
-                >
-                  {sec.icon && <span className="shrink-0">{sec.icon}</span>}
-                  <span className="truncate">{sec.label}</span>
-                </button>
-              </React.Fragment>
-            );
-          })}
-        </div>
+                    {sec.icon && <span className="shrink-0">{sec.icon}</span>}
+                    <span className="truncate">{sec.label}</span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </div>
 
-        {/* Right Active Content Pane */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--bg-modal-pane)]">
-          {sections.find((sec) => sec.id === activeDesktopId)?.content}
+          {/* Right Active Content Pane */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-6 bg-[var(--bg-modal-pane)]">
+            {sections.find((sec) => sec.id === activeDesktopId)?.content}
+          </div>
         </div>
       </div>
+    );
+  }
 
+  return (
+    <div className={`flex-1 flex overflow-hidden ${className}`}>
       {/* ------------------------------------------------------------- */}
       {/* MOBILE LAYOUT (<md) - Continuous Feed with Sticky Jump Bar     */}
       {/* ------------------------------------------------------------- */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto flex flex-col md:hidden relative scroll-smooth"
+        className="flex-1 overflow-y-auto flex flex-col relative scroll-smooth"
       >
         {/* Sticky Section Breadcrumb / Jump Navigation Trigger */}
         <div className="sticky top-0 z-30 bg-[var(--bg-toolbar)]/95 backdrop-blur-md border-b border-[var(--border-color)] px-4 py-2 flex items-center justify-between shadow-xs">

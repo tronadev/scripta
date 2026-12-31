@@ -48,6 +48,7 @@ import {
 } from "../services/scriptSchema";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import { SettingSelect } from "../../../shared/components/SettingSelect";
+import { TextInput } from "../../../shared/components/TextInput";
 import { ToggleSwitch } from "../../../shared/components/ToggleSwitch";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
@@ -939,19 +940,21 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                         key={idx}
                         className="flex flex-col gap-1.5 p-2 rounded-sm bg-[var(--bg-editor)] border border-[var(--border-subtle)]"
                       >
-                        <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
-                          <input
-                            type="text"
+                        <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-end">
+                          <TextInput
+                            size="sm"
+                            monospace
+                            label="Variable Name"
                             value={inp.name}
                             onChange={(e) =>
                               handleUpdateInput(idx, { name: e.target.value })
                             }
                             placeholder="varName"
                             aria-label={`Input ${idx + 1} variable name`}
-                            className="px-2 py-1 text-[0.6875rem] font-mono rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
                           />
-                          <input
-                            type="text"
+                          <TextInput
+                            size="sm"
+                            label="Display Label"
                             value={inp.label}
                             onChange={(e) =>
                               handleUpdateInput(idx, {
@@ -960,13 +963,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                             }
                             placeholder="Display Label"
                             aria-label={`Input ${idx + 1} label`}
-                            className="px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
                           />
                           <button
                             type="button"
                             onClick={() => handleRemoveInput(idx)}
                             aria-label={`Remove input ${inp.name}`}
-                            className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] cursor-pointer"
+                            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -981,7 +983,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                               handleUpdateInput(idx, { type: nextType })
                             }
                           />
-                          <label className="inline-flex items-center gap-1 text-[0.6875rem] text-[var(--text-muted)] cursor-pointer shrink-0">
+                          <label className="inline-flex items-center gap-1.5 text-[0.6875rem] text-[var(--text-muted)] cursor-pointer shrink-0">
                             <input
                               type="checkbox"
                               checked={Boolean(inp.required)}
@@ -992,13 +994,14 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                               }
                               className="accent-[var(--accent)]"
                             />
-                            <span>Req</span>
+                            <span>Required</span>
                           </label>
                         </div>
 
                         {inp.type === "dropdown" && (
-                          <input
-                            type="text"
+                          <TextInput
+                            size="sm"
+                            label="Options (comma-separated)"
                             value={
                               rawDropdownOptions[idx] ??
                               (inp.options ?? []).join(", ")
@@ -1017,7 +1020,6 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
                               });
                             }}
                             placeholder="Option A, Option B, Option C"
-                            className="w-full px-2 py-1 text-[0.6875rem] rounded-sm bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)]"
                           />
                         )}
                       </div>

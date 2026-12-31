@@ -357,6 +357,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                             }
                             onCommitEdit={handleCommitCell}
                             onCancelEdit={() => setEditingCell(null)}
+                            onToggleBoolean={
+                              !isReadOnly && onUpdateCell
+                                ? (nextValue) =>
+                                    onUpdateCell(originalIndex, col, nextValue)
+                                : undefined
+                            }
                           />
                         </td>
                       );

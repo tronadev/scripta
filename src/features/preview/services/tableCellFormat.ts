@@ -94,7 +94,7 @@ export function analyzeCellValue(
           kind: "boolean",
           raw: value,
           boolValue,
-          displayText: boolValue ? "true" : "false",
+          displayText: trimmed,
         };
       }
 
@@ -222,4 +222,33 @@ export function getNumericColumns(
   }
 
   return numericCols;
+}
+
+/**
+ * Toggles a boolean value or string literal while preserving its casing
+ * ("TRUE" -> "FALSE", "True" -> "False", "true" -> "false").
+ */
+export function toggleBooleanLiteral(raw: unknown): string {
+  if (typeof raw === "boolean") {
+    return raw ? "false" : "true";
+  }
+
+  const str = String(raw ?? "");
+  const match = str.match(/^(\s*)(true|false)(\s*)$/i);
+  if (!match) {
+    return "false";
+  }
+
+  const [, leading, token, trailing] = match;
+  const isTrue = token.toLowerCase() === "true";
+  const next = isTrue ? "false" : "true";
+
+  let formatted = next;
+  if (token === token.toUpperCase()) {
+    formatted = next.toUpperCase();
+  } else if (token[0] === token[0].toUpperCase()) {
+    formatted = next[0].toUpperCase() + next.slice(1);
+  }
+
+  return `${leading}${formatted}${trailing}`;
 }

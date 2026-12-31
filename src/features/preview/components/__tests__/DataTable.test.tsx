@@ -210,4 +210,51 @@ describe("DataTable", () => {
     expect(screen.queryByRole("columnheader", { name: "#" })).toBeNull();
     expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
   });
+
+  it("toggles hybrid boolean checkboxes while preserving original casing", async () => {
+    const user = userEvent.setup();
+    const onUpdateCell = vi.fn();
+
+    render(
+      <DataTable
+        tabId="dt-bool"
+        columns={["flag_lower", "flag_upper", "flag_title"]}
+        rows={[
+          { flag_lower: "true", flag_upper: "TRUE", flag_title: "False" },
+        ]}
+        inferCellTypes
+        onUpdateCell={onUpdateCell}
+      />,
+    );
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(3);
+    expect(checkboxes[0]).toHaveAttribute("aria-checked", "true");
+    expect(checkboxes[1]).toHaveAttribute("aria-checked", "true");
+    expect(checkboxes[2]).toHaveAttribute("aria-checked", "false");
+
+    await user.click(checkboxes[0]);
+    await user.click(checkboxes[1]);
+    await user.click(checkboxes[2]);
+
+    expect(onUpdateCell).toHaveBeenNthCalledWith(1, 0, "flag_lower", "false");
+    expect(onUpdateCell).toHaveBeenNthCalledWith(2, 0, "flag_upper", "FALSE");
+    expect(onUpdateCell).toHaveBeenNthCalledWith(3, 0, "flag_title", "True");
+  });
+
+  it("renders read-only hybrid boolean badges without checkbox interactivity", () => {
+    render(
+      <DataTable
+        tabId="dt-bool-ro"
+        columns={["active"]}
+        rows={[{ active: "true" }]}
+        inferCellTypes
+        isReadOnly
+        onUpdateCell={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("true")).toBeInTheDocument();
+  });
 });

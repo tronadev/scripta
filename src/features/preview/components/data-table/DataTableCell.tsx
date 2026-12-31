@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from "react";
+import { Check } from "lucide-react";
 import {
   analyzeCellValue,
   splitHighlightSegments,
+  toggleBooleanLiteral,
 } from "../../services/tableCellFormat";
 
 export interface DataTableCellProps {
@@ -13,6 +15,7 @@ export interface DataTableCellProps {
   onEditValueChange: (value: string) => void;
   onCommitEdit: () => void;
   onCancelEdit: () => void;
+  onToggleBoolean?: (nextValue: string) => void;
 }
 
 function renderHighlighted(text: string, query: string): React.ReactNode {
@@ -47,6 +50,7 @@ export const DataTableCell: React.FC<DataTableCellProps> = ({
   onEditValueChange,
   onCommitEdit,
   onCancelEdit,
+  onToggleBoolean,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -93,30 +97,70 @@ export const DataTableCell: React.FC<DataTableCellProps> = ({
         </span>
       );
 
-    case "boolean":
-      return (
+    case "boolean": {
+      const isChecked = Boolean(analyzed.boolValue);
+      const label = analyzed.displayText ?? (isChecked ? "true" : "false");
+      const textColorStyle = {
+        color: isChecked
+          ? "var(--status-success-text)"
+          : "var(--status-danger-text)",
+      };
+      const checkboxBox = (
         <span
+          aria-hidden="true"
           style={
-            analyzed.boolValue
+            isChecked
               ? {
-                  backgroundColor: "var(--status-success-bg)",
-                  borderColor: "var(--status-success-border)",
-                  color: "var(--status-success-text)",
+                  backgroundColor: "var(--status-success-text)",
+                  borderColor: "var(--status-success-text)",
+                  color: "var(--bg-surface)",
                 }
               : {
-                  backgroundColor: "var(--status-danger-bg)",
-                  borderColor: "var(--status-danger-border)",
-                  color: "var(--status-danger-text)",
+                  borderColor: "var(--status-danger-text)",
                 }
           }
-          className="inline-flex items-center px-1.5 py-0.5 rounded text-[0.6875rem] font-semibold border"
+          className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors"
         >
-          {renderHighlighted(
-            analyzed.displayText ?? (analyzed.boolValue ? "true" : "false"),
-            searchQuery,
-          )}
+          {isChecked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
         </span>
       );
+      const labelNode = (
+        <span className="font-semibold">
+          {renderHighlighted(label, searchQuery)}
+        </span>
+      );
+
+      if (onToggleBoolean) {
+        return (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={isChecked}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleBoolean(toggleBooleanLiteral(analyzed.raw));
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            style={textColorStyle}
+            className="inline-flex items-center gap-1.5 rounded px-1 py-0.5 -mx-1 -my-0.5 text-[0.6875rem] cursor-pointer transition-colors hover:bg-[var(--bg-surface-elevated)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            title="Click to toggle boolean"
+          >
+            {checkboxBox}
+            {labelNode}
+          </button>
+        );
+      }
+
+      return (
+        <span
+          style={textColorStyle}
+          className="inline-flex items-center gap-1.5 text-[0.6875rem]"
+        >
+          {checkboxBox}
+          {labelNode}
+        </span>
+      );
+    }
 
     case "number":
       return (

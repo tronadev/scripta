@@ -3,6 +3,7 @@ import {
   analyzeCellValue,
   getNumericColumns,
   splitHighlightSegments,
+  toggleBooleanLiteral,
 } from "../tableCellFormat";
 
 describe("tableCellFormat", () => {
@@ -53,7 +54,7 @@ describe("tableCellFormat", () => {
         kind: "boolean",
         raw: "True",
         boolValue: true,
-        displayText: "true",
+        displayText: "True",
       });
       expect(analyzeCellValue("false", { inferStringTypes: true })).toEqual({
         kind: "boolean",
@@ -142,6 +143,19 @@ describe("tableCellFormat", () => {
       expect(numeric.has("zip")).toBe(false);
       expect(numeric.has("name")).toBe(false);
       expect(numeric.has("mixed")).toBe(false);
+    });
+  });
+
+  describe("toggleBooleanLiteral", () => {
+    it("toggles native booleans and preserves string casing and whitespace", () => {
+      expect(toggleBooleanLiteral(true)).toBe("false");
+      expect(toggleBooleanLiteral(false)).toBe("true");
+      expect(toggleBooleanLiteral("true")).toBe("false");
+      expect(toggleBooleanLiteral("false")).toBe("true");
+      expect(toggleBooleanLiteral("TRUE")).toBe("FALSE");
+      expect(toggleBooleanLiteral("FALSE")).toBe("TRUE");
+      expect(toggleBooleanLiteral("True")).toBe("False");
+      expect(toggleBooleanLiteral(" False ")).toBe(" True ");
     });
   });
 });

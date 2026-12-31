@@ -104,6 +104,9 @@ export function useAppCommands(
       "edit.insertCharacter": () =>
         useUiStore.getState().openModal("insertCharacter"),
       "edit.toggleUnicodeHex": () => editorCmds.toggleUnicodeHex(),
+      "edit.formatJson": () => editorCmds.formatJson(),
+      "edit.minifyJson": () => editorCmds.minifyJson(),
+      "edit.sortJsonKeys": () => editorCmds.sortJsonKeys(),
 
       // --- View ---
       "view.splitMode": () => useEditorStore.getState().setPreviewMode("split"),

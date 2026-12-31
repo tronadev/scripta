@@ -147,6 +147,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const csvColumnTooltip = useSettingsStore(
     (s) => s.settings.csvColumnTooltip ?? true,
   );
+  const jsonSyntaxDiagnostics = useSettingsStore(
+    (s) => s.settings.jsonSyntaxDiagnostics ?? true,
+  );
+  const jsonPathTooltip = useSettingsStore(
+    (s) => s.settings.jsonPathTooltip ?? true,
+  );
   const markdownHangingIndentEnabled = useSettingsStore(
     (s) => s.settings.markdownHangingIndent ?? true,
   );
@@ -162,6 +168,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         rainbowColors: csvRainbowColors,
         columnTooltip: csvColumnTooltip,
       },
+      json: {
+        syntaxDiagnostics: jsonSyntaxDiagnostics,
+        pathTooltip: jsonPathTooltip,
+      },
       markdown: {
         hangingIndent: markdownHangingIndentEnabled,
         codeBlockHighlight: markdownCodeBlockHighlight,
@@ -172,6 +182,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     isConfigurableLanguage,
     csvRainbowColors,
     csvColumnTooltip,
+    jsonSyntaxDiagnostics,
+    jsonPathTooltip,
     markdownHangingIndentEnabled,
     markdownCodeBlockHighlight,
     lineWrapping,

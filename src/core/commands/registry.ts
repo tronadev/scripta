@@ -384,6 +384,24 @@ export const COMMANDS: Record<CommandId, Command> = {
     category: "Edit",
     defaultKeybinding: null,
   },
+  "edit.formatJson": {
+    id: "edit.formatJson",
+    label: "JSON: Format Document",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
+  "edit.minifyJson": {
+    id: "edit.minifyJson",
+    label: "JSON: Minify Document",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
+  "edit.sortJsonKeys": {
+    id: "edit.sortJsonKeys",
+    label: "JSON: Sort Keys (A → Z)",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
 
   // --- Edit (Blank Operations) ---
   "edit.trimTrailing": {

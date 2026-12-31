@@ -1,6 +1,7 @@
 import type { Extension } from "@codemirror/state";
 import type {
   CsvHighlightOptions,
+  JsonExtensionOptions,
   MarkdownExtensionOptions,
   PreviewType,
   SupportedLanguage,
@@ -8,6 +9,7 @@ import type {
 
 export interface LanguageExtensionOptions {
   csv?: CsvHighlightOptions;
+  json?: JsonExtensionOptions;
   markdown?: MarkdownExtensionOptions;
 }
 
@@ -128,9 +130,11 @@ export const LANGUAGE_REGISTRY: Record<SupportedLanguage, LanguageDescriptor> =
       defaultExtension: "json",
       defaultPreviewType: "json",
       showInMenu: true,
-      loadCodeMirrorExtension: async () => {
-        const { json } = await import("@codemirror/lang-json");
-        return json();
+      loadCodeMirrorExtensionFactory: async () => {
+        const { createJsonExtension } = await import(
+          "../../features/editor/services/jsonExtension"
+        );
+        return (options) => createJsonExtension(options?.json);
       },
     },
     python: {

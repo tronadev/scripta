@@ -1,9 +1,15 @@
 import { useCallback } from "react";
 import { useEditorView } from "../context/useEditorView";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import type { EditorPaneId } from "../bridge/types";
 import * as cmd from "../../../core/utils/editorCommands";
 import { getBookmarksFromContent } from "../../../core/utils/bookmarkUtils";
+import {
+  formatJsonContent,
+  minifyJsonContent,
+  sortJsonContentKeys,
+} from "../../preview/services/jsonTableOps";
 
 export function useEditorCommands(paneId?: EditorPaneId) {
   const { getPaneBridge } = useEditorView();
@@ -59,6 +65,40 @@ export function useEditorCommands(paneId?: EditorPaneId) {
 
     // Unicode conversions
     toggleUnicodeHex: () => runWithView(cmd.toggleUnicodeHex),
+
+    // JSON transforms (respects jsonIndent preference and locked tabs)
+    formatJson: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const indent = useSettingsStore.getState().settings.jsonIndent ?? 2;
+      const next = formatJsonContent(tab.content, indent);
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
+    minifyJson: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const next = minifyJsonContent(tab.content);
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
+    sortJsonKeys: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const indent = useSettingsStore.getState().settings.jsonIndent ?? 2;
+      const next = sortJsonContentKeys(tab.content, indent, "asc");
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
 
     // Document operations (Store level)
     convertLineEnding: (target: "CRLF" | "LF") => {

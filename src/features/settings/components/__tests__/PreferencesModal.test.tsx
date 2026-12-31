@@ -33,6 +33,14 @@ describe("PreferencesModal", () => {
         uiScale: 100,
         mermaidTheme: "auto",
         jsonTheme: "default",
+        jsonIndent: 2,
+        jsonDefaultExpandDepth: 2,
+        jsonDefaultView: "tree",
+        jsonShowArrayIndices: true,
+        jsonShowItemCounts: true,
+        jsonSmartTypeCast: true,
+        jsonSyntaxDiagnostics: true,
+        jsonPathTooltip: true,
         csvRainbowColors: true,
         csvColumnTooltip: true,
         csvSemanticHighlight: true,
@@ -324,5 +332,58 @@ describe("PreferencesModal", () => {
     expect(reset.markdownMathEnabled).toBe(true);
     expect(reset.markdownBreaks).toBe(false);
     expect(reset.markdownInteractiveCheckboxes).toBe(true);
+  });
+
+  it("updates JSON preferences and restores them on Reset All Settings", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(dialog, "confirm").mockResolvedValueOnce(
+      true as Awaited<ReturnType<typeof dialog.confirm>>,
+    );
+
+    render(<PreferencesModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "JSON Tree" }));
+    expect(screen.getAllByText("JSON Editor").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Formatting & Editing").length).toBeGreaterThan(
+      0,
+    );
+
+    await user.click(screen.getAllByText("Inline Syntax Diagnostics")[0]);
+    expect(useSettingsStore.getState().settings.jsonSyntaxDiagnostics).toBe(
+      false,
+    );
+
+    await user.click(screen.getAllByText("Cursor JSONPath Tooltip")[0]);
+    expect(useSettingsStore.getState().settings.jsonPathTooltip).toBe(false);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Default Expand Depth" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /Level 1/i }));
+    expect(useSettingsStore.getState().settings.jsonDefaultExpandDepth).toBe(1);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Indentation" })[0],
+    );
+    await user.click(screen.getByRole("menuitem", { name: /4 Spaces/i }));
+    expect(useSettingsStore.getState().settings.jsonIndent).toBe(4);
+
+    await user.click(screen.getAllByText("Show Array Indices")[0]);
+    expect(useSettingsStore.getState().settings.jsonShowArrayIndices).toBe(
+      false,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /Reset All Settings/i }),
+    );
+    const reset = useSettingsStore.getState().settings;
+    expect(reset.jsonSyntaxDiagnostics).toBe(true);
+    expect(reset.jsonPathTooltip).toBe(true);
+    expect(reset.jsonDefaultExpandDepth).toBe(2);
+    expect(reset.jsonDefaultView).toBe("tree");
+    expect(reset.jsonIndent).toBe(2);
+    expect(reset.jsonShowArrayIndices).toBe(true);
+    expect(reset.jsonShowItemCounts).toBe(true);
+    expect(reset.jsonSmartTypeCast).toBe(true);
   });
 });

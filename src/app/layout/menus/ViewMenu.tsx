@@ -20,14 +20,18 @@ import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useFullscreen } from "../../../shared/hooks/useFullscreen";
 import type { useEditorCommands } from "../../../features/editor/hooks/useEditorCommands";
 
-interface ViewMenuProps {
-  triggerClass: string;
+export interface ViewMenuItemsProps {
   editorCmds: ReturnType<typeof useEditorCommands>;
+  /** When false, omits Appearance submenu (e.g. when already placed at top level in MobileNavigationDrawer). */
+  includeAppearanceSubmenu?: boolean;
+  /** When true, hides the desktop Tab Bar toggle (mobile always uses the Right Tab Drawer). */
+  hideTabBarToggle?: boolean;
 }
 
-export const ViewMenu: React.FC<ViewMenuProps> = ({
-  triggerClass,
+export const ViewMenuItems: React.FC<ViewMenuItemsProps> = ({
   editorCmds,
+  includeAppearanceSubmenu = true,
+  hideTabBarToggle = false,
 }) => {
   const previewMode = useEditorStore((s) => s.previewMode);
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
@@ -44,12 +48,7 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
   const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   return (
-    <DropdownMenu
-      mobilePresentation="sheet"
-      mobileTitle="View"
-      alignGutter
-      trigger={<span className={triggerClass}>View</span>}
-    >
+    <>
       <DropdownMenu.Sub
         label="Panel Layout"
         icon={<Columns className="w-3.5 h-3.5" />}
@@ -115,12 +114,14 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
           checked={settings.showStatusBar}
           onSelect={toggleStatusBar}
         />
-        <DropdownMenu.Item
-          label="Tab Bar"
-          commandId="view.toggleTabBar"
-          checked={settings.showTabBar}
-          onSelect={toggleTabBar}
-        />
+        {!hideTabBarToggle && (
+          <DropdownMenu.Item
+            label="Tab Bar"
+            commandId="view.toggleTabBar"
+            checked={settings.showTabBar}
+            onSelect={toggleTabBar}
+          />
+        )}
         <DropdownMenu.Separator />
         <DropdownMenu.Item
           label="Line Numbers"
@@ -136,13 +137,15 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
         />
       </DropdownMenu.Sub>
 
-      <DropdownMenu.Sub
-        label="Appearance"
-        icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-        alignGutter
-      >
-        <ThemeMenuItems includeWordWrap />
-      </DropdownMenu.Sub>
+      {includeAppearanceSubmenu && (
+        <DropdownMenu.Sub
+          label="Appearance"
+          icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
+          alignGutter
+        >
+          <ThemeMenuItems includeWordWrap />
+        </DropdownMenu.Sub>
+      )}
 
       <DropdownMenu.Sub
         label="Code Folding"
@@ -194,6 +197,25 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
         closeOnSelect={true}
         onSelect={toggleFullscreen}
       />
-    </DropdownMenu>
+    </>
   );
 };
+
+interface ViewMenuProps {
+  triggerClass: string;
+  editorCmds: ReturnType<typeof useEditorCommands>;
+}
+
+export const ViewMenu: React.FC<ViewMenuProps> = ({
+  triggerClass,
+  editorCmds,
+}) => (
+  <DropdownMenu
+    mobilePresentation="sheet"
+    mobileTitle="View"
+    alignGutter
+    trigger={<span className={triggerClass}>View</span>}
+  >
+    <ViewMenuItems editorCmds={editorCmds} />
+  </DropdownMenu>
+);

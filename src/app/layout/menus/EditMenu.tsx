@@ -5,24 +5,18 @@ import { ConvertCaseMenuItems } from "../../../features/editor/components/Conver
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import type { useEditorCommands } from "../../../features/editor/hooks/useEditorCommands";
 
-interface EditMenuProps {
-  triggerClass: string;
+export interface EditMenuItemsProps {
   editorCmds: ReturnType<typeof useEditorCommands>;
 }
 
-export const EditMenu: React.FC<EditMenuProps> = ({
-  triggerClass,
+export const EditMenuItems: React.FC<EditMenuItemsProps> = ({
   editorCmds,
 }) => {
   const toggleSearch = useEditorStore((s) => s.toggleSearch);
   const openModal = useUiStore((s) => s.openModal);
 
   return (
-    <DropdownMenu
-      mobilePresentation="sheet"
-      mobileTitle="Edit"
-      trigger={<span className={triggerClass}>Edit</span>}
-    >
+    <>
       <DropdownMenu.Item
         label="Find & Replace..."
         commandId="edit.findReplace"
@@ -174,6 +168,24 @@ export const EditMenu: React.FC<EditMenuProps> = ({
           onSelect={editorCmds.toggleUnicodeHex}
         />
       </DropdownMenu.Sub>
-    </DropdownMenu>
+    </>
   );
 };
+
+interface EditMenuProps {
+  triggerClass: string;
+  editorCmds: ReturnType<typeof useEditorCommands>;
+}
+
+export const EditMenu: React.FC<EditMenuProps> = ({
+  triggerClass,
+  editorCmds,
+}) => (
+  <DropdownMenu
+    mobilePresentation="sheet"
+    mobileTitle="Edit"
+    trigger={<span className={triggerClass}>Edit</span>}
+  >
+    <EditMenuItems editorCmds={editorCmds} />
+  </DropdownMenu>
+);

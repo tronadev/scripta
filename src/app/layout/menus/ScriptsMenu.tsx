@@ -6,11 +6,7 @@ import { useUiStore } from "../../store/uiStore";
 import type { UserScript } from "../../../features/scripts/types/script.types";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 
-interface ScriptsMenuProps {
-  triggerClass: string;
-}
-
-export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => {
+export const ScriptsMenuItems: React.FC = () => {
   const scripts = useScriptStore((s) => s.scripts);
   const folders = useScriptStore((s) => s.folders);
   const openModal = useUiStore((s) => s.openModal);
@@ -56,11 +52,7 @@ export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => {
   };
 
   return (
-    <DropdownMenu
-      mobilePresentation="sheet"
-      mobileTitle="Scripts"
-      trigger={<span className={triggerClass}>Scripts</span>}
-    >
+    <>
       <DropdownMenu.Item
         label="Script Manager..."
         icon={<Code2 className="w-3.5 h-3.5" />}
@@ -121,6 +113,20 @@ export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => {
           ))}
         </>
       )}
-    </DropdownMenu>
+    </>
   );
 };
+
+interface ScriptsMenuProps {
+  triggerClass: string;
+}
+
+export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => (
+  <DropdownMenu
+    mobilePresentation="sheet"
+    mobileTitle="Scripts"
+    trigger={<span className={triggerClass}>Scripts</span>}
+  >
+    <ScriptsMenuItems />
+  </DropdownMenu>
+);

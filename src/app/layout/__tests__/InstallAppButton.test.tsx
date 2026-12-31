@@ -73,4 +73,16 @@ describe("InstallAppButton", () => {
     render(<InstallAppButton />);
     expect(screen.queryByRole("button", { name: /Install/i })).toBeNull();
   });
+
+  it("renders full-width drawer variant and calls onAfterClick before opening modal", () => {
+    mockPwaService.canTriggerNativePrompt.mockReturnValue(true);
+    const onAfterClick = vi.fn();
+
+    render(<InstallAppButton variant="drawer" onAfterClick={onAfterClick} />);
+    const btn = screen.getByRole("button", { name: /Install Scripta App/i });
+    fireEvent.click(btn);
+
+    expect(onAfterClick).toHaveBeenCalledTimes(1);
+    expect(mockOpenModal).toHaveBeenCalledWith("installApp");
+  });
 });

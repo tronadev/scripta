@@ -30,14 +30,15 @@ import { RenameTabMenuItem } from "../../../features/tabs/components/RenameTabMe
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import type { useEditorCommands } from "../../../features/editor/hooks/useEditorCommands";
 
-interface FileMenuProps {
-  triggerClass: string;
+export interface FileMenuItemsProps {
   editorCmds: ReturnType<typeof useEditorCommands>;
+  /** When false, omits top-level Workspace / Folder & Cloud Sync submenus (e.g. when already shown in the Mobile Navigation Drawer). */
+  includeWorkspaceSubmenus?: boolean;
 }
 
-export const FileMenu: React.FC<FileMenuProps> = ({
-  triggerClass,
+export const FileMenuItems: React.FC<FileMenuItemsProps> = ({
   editorCmds,
+  includeWorkspaceSubmenus = true,
 }) => {
   const openModal = useUiStore((s) => s.openModal);
   const createTab = useEditorStore((s) => s.createTab);
@@ -68,12 +69,7 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   const otherWorkspaces = workspaces.filter((w) => w.id !== activeWorkspaceId);
 
   return (
-    <DropdownMenu
-      mobilePresentation="sheet"
-      mobileTitle="File"
-      trigger={<span className={triggerClass}>File</span>}
-      alignGutter
-    >
+    <>
       <DropdownMenu.Item
         label="New"
         commandId="file.new"
@@ -233,23 +229,27 @@ export const FileMenu: React.FC<FileMenuProps> = ({
         </DropdownMenu.Sub>
       )}
 
-      <DropdownMenu.Separator />
+      {includeWorkspaceSubmenus && (
+        <>
+          <DropdownMenu.Separator />
 
-      <DropdownMenu.Sub
-        label="Workspace"
-        icon={<Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />}
-        alignGutter
-      >
-        <WorkspaceMenuItems />
-      </DropdownMenu.Sub>
+          <DropdownMenu.Sub
+            label="Workspace"
+            icon={<Folder className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />}
+            alignGutter
+          >
+            <WorkspaceMenuItems />
+          </DropdownMenu.Sub>
 
-      <DropdownMenu.Sub
-        label="Folder & Cloud Sync"
-        icon={<FolderGit2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
-        alignGutter
-      >
-        <WorkspaceFolderSyncMenuItems />
-      </DropdownMenu.Sub>
+          <DropdownMenu.Sub
+            label="Folder & Cloud Sync"
+            icon={<FolderGit2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+            alignGutter
+          >
+            <WorkspaceFolderSyncMenuItems />
+          </DropdownMenu.Sub>
+        </>
+      )}
 
       <DropdownMenu.Separator />
 
@@ -281,6 +281,25 @@ export const FileMenu: React.FC<FileMenuProps> = ({
         commandId="file.closeAll"
         onSelect={() => void closeAllTabsWithPrompt()}
       />
-    </DropdownMenu>
+    </>
   );
 };
+
+interface FileMenuProps {
+  triggerClass: string;
+  editorCmds: ReturnType<typeof useEditorCommands>;
+}
+
+export const FileMenu: React.FC<FileMenuProps> = ({
+  triggerClass,
+  editorCmds,
+}) => (
+  <DropdownMenu
+    mobilePresentation="sheet"
+    mobileTitle="File"
+    trigger={<span className={triggerClass}>File</span>}
+    alignGutter
+  >
+    <FileMenuItems editorCmds={editorCmds} />
+  </DropdownMenu>
+);

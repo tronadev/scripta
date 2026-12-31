@@ -39,6 +39,11 @@ export interface TabPreviewSession {
   latexPaperLayout?: LatexPaperLayout;
   latexFontFamily?: LatexFontFamily;
   latexScrollSync?: LatexScrollSyncMode;
+  /** JSON preview display state (per-tab). */
+  jsonViewMode?: "tree" | "table";
+  jsonSelectedTableId?: string;
+  jsonTreeFilterQuery?: string;
+  jsonSortKeysView?: boolean;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {

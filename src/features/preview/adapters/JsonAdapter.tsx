@@ -1,598 +1,388 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, Braces } from "lucide-react";
 import type { PreviewAdapterProps } from "./types";
-import {
-  ChevronRight,
-  ChevronDown,
-  Copy,
-  Check,
-  Maximize2,
-  Minimize2,
-  AlertCircle,
-  Braces,
-  Table as TableIcon,
-} from "lucide-react";
+import type { JsonTheme } from "../../../core/types/file.types";
+import { resolveJsonThemeColors } from "../../../core/constants/jsonThemes";
 import { EmptyState } from "../../../shared/components/EmptyState";
-
-import {
-  JSON_THEMES,
-  type JsonThemeColors,
-} from "../../../core/constants/jsonThemes";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
-import { analyzeJsonForTables } from "../services/jsonTableUtils";
-import { DataTable } from "../components/DataTable";
-import { DataTableHeaderActions } from "../components/DataTableHeaderActions";
+import { useOptionalEditorView } from "../../editor/context/useEditorView";
+import { findLineForJsonPath } from "../../editor/services/jsonPathUtils";
+import { usePreviewSessionStore } from "../store/previewSessionStore";
 import { useTablePreviewSettings } from "../hooks/useTablePreviewSettings";
-
-interface JsonNodeProps {
-  name?: string | number;
-  value: unknown;
-  depth: number;
-  isAllExpanded: boolean | null;
-  isLast?: boolean;
-  colors: JsonThemeColors;
-}
-
-const JsonNode: React.FC<JsonNodeProps> = ({
-  name,
-  value,
-  depth,
-  isAllExpanded,
-  isLast = true,
-  colors,
-}) => {
-  const isObject = value !== null && typeof value === "object";
-  const isArray = Array.isArray(value);
-
-  // Initialize open state based on expand mode
-  const [isOpen, setIsOpen] = useState(() => {
-    if (isAllExpanded === true) return true;
-    if (isAllExpanded === false) return depth === 0;
-    return depth < 2;
-  });
-
-  const toggle = () => setIsOpen((prev) => !prev);
-
-  // Primitive value renderer
-  const renderPrimitive = (val: unknown) => {
-    if (val === null) {
-      return (
-        <span
-          style={{ color: colors.nullValue }}
-          className="font-semibold italic"
-        >
-          null
-        </span>
-      );
-    }
-    if (val === undefined) {
-      return (
-        <span className="text-[var(--text-subtle)] font-semibold italic">undefined</span>
-      );
-    }
-    switch (typeof val) {
-      case "string":
-        return <span style={{ color: colors.string }}>"{val}"</span>;
-      case "number":
-        return (
-          <span style={{ color: colors.number }} className="font-mono">
-            {val}
-          </span>
-        );
-      case "boolean":
-        return (
-          <span style={{ color: colors.boolean }} className="font-bold">
-            {val ? "true" : "false"}
-          </span>
-        );
-      default:
-        return <span className="text-[var(--text-main)]">{String(val)}</span>;
-    }
-  };
-
-  const comma = !isLast && <span style={{ color: colors.bracket }}>,</span>;
-
-  if (!isObject) {
-    return (
-      <div className="flex items-start gap-1 py-0.5 font-mono text-xs hover:bg-[var(--bg-surface-elevated)]/40 rounded px-1 group">
-        {name !== undefined && (
-          <span style={{ color: colors.key }} className="font-medium shrink-0">
-            {typeof name === "string" ? `"${name}"` : name}:
-          </span>
-        )}
-        <span className="break-all">{renderPrimitive(value)}</span>
-        {comma}
-      </div>
-    );
-  }
-
-  const entries = isArray
-    ? (value as unknown[]).map((v, i) => [i, v] as const)
-    : Object.entries(value as Record<string, unknown>);
-  const itemCount = entries.length;
-  const openBracket = isArray ? "[" : "{";
-  const closeBracket = isArray ? "]" : "}";
-
-  return (
-    <div className="font-mono text-xs select-text">
-      {/* Node Header */}
-      <div
-        onClick={toggle}
-        className="flex items-center gap-1 py-0.5 hover:bg-[var(--bg-surface-elevated)]/60 rounded px-1 cursor-pointer select-none group"
-      >
-        <span className="text-[var(--text-subtle)] group-hover:text-[var(--text-highlight)] transition-colors p-0.5">
-          {isOpen ? (
-            <ChevronDown className="w-3.5 h-3.5 stroke-[2.5]" />
-          ) : (
-            <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
-          )}
-        </span>
-
-        {name !== undefined && (
-          <span style={{ color: colors.key }} className="font-medium">
-            {typeof name === "string" ? `"${name}"` : name}:
-          </span>
-        )}
-
-        <span style={{ color: colors.bracket }} className="font-bold">
-          {openBracket}
-        </span>
-
-        {!isOpen && (
-          <>
-            <span
-              style={{
-                backgroundColor: colors.countBadgeBg,
-                color: colors.countBadgeText,
-                borderColor: colors.countBadgeBorder,
-              }}
-              className="px-1.5 py-0.2 rounded border text-[0.625rem] font-semibold mx-1"
-            >
-              {itemCount} {itemCount === 1 ? "item" : "items"}
-            </span>
-            <span style={{ color: colors.bracket }} className="font-bold">
-              {closeBracket}
-            </span>
-            {comma}
-          </>
-        )}
-      </div>
-
-      {/* Expanded Children */}
-      {isOpen && (
-        <div className="pl-4 border-l border-[var(--border-color)] ml-2.5 my-0.5 space-y-0.5">
-          {itemCount === 0 ? (
-            <div className="text-[var(--text-subtle)] italic pl-1 py-0.5">
-              empty
-            </div>
-          ) : (
-            entries.map(([childKey, childVal], idx) => (
-              <JsonNode
-                key={childKey}
-                name={childKey}
-                value={childVal}
-                depth={depth + 1}
-                isAllExpanded={isAllExpanded}
-                isLast={idx === entries.length - 1}
-                colors={colors}
-              />
-            ))
-          )}
-        </div>
-      )}
-
-      {isOpen && (
-        <div
-          style={{ color: colors.bracket }}
-          className="pl-4 py-0.5 font-bold select-none"
-        >
-          {closeBracket}
-          {comma}
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Smart type caster for edited cell values
-function castJsonValue(val: string): unknown {
-  const trimmed = val.trim();
-  if (trimmed === "null") return null;
-  if (trimmed === "true") return true;
-  if (trimmed === "false") return false;
-  if (trimmed !== "" && !Number.isNaN(Number(trimmed))) {
-    return Number(trimmed);
-  }
-  if (
-    (trimmed.startsWith("[") && trimmed.endsWith("]")) ||
-    (trimmed.startsWith("{") && trimmed.endsWith("}"))
-  ) {
-    try {
-      return JSON.parse(trimmed);
-    } catch {
-      // Fallback to string
-    }
-  }
-  return val;
-}
+import { useSystemPrefersDark } from "../hooks/useSystemPrefersDark";
+import { analyzeJsonForTables } from "../services/jsonTableUtils";
+import {
+  computeJsonStats,
+  deleteJsonTableColumn,
+  deleteJsonTableRow,
+  formatJsonContent,
+  minifyJsonContent,
+  moveJsonTableColumn,
+  renameJsonTableColumn,
+  sortJsonContentKeys,
+  sortJsonObjectKeys,
+  stringifyJson,
+  updateJsonTableCell,
+} from "../services/jsonTableOps";
+import { DataTable } from "../components/DataTable";
+import { JsonPreviewActions } from "../components/JsonPreviewActions";
+import {
+  JsonTreeView,
+  type ExpandSignal,
+} from "../components/JsonTreeView";
 
 export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
 }) => {
-  const jsonTheme = useSettingsStore((s) => s.settings.jsonTheme || "default");
-  const themeColors = JSON_THEMES[jsonTheme] || JSON_THEMES.default;
+  const themeMode = useSettingsStore((s) => s.settings.theme);
+  const jsonTheme = useSettingsStore((s) => s.settings.jsonTheme ?? "default");
+  const jsonIndent = useSettingsStore((s) => s.settings.jsonIndent ?? 2);
+  const defaultExpandDepth = useSettingsStore(
+    (s) => s.settings.jsonDefaultExpandDepth ?? 2,
+  );
+  const defaultViewPref = useSettingsStore(
+    (s) => s.settings.jsonDefaultView ?? "tree",
+  );
+  const showArrayIndices = useSettingsStore(
+    (s) => s.settings.jsonShowArrayIndices ?? true,
+  );
+  const showItemCounts = useSettingsStore(
+    (s) => s.settings.jsonShowItemCounts ?? true,
+  );
+  const smartTypeCast = useSettingsStore(
+    (s) => s.settings.jsonSmartTypeCast ?? true,
+  );
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+
+  const systemPrefersDark = useSystemPrefersDark();
+  const isDarkMode =
+    themeMode === "dark" || (themeMode === "system" && systemPrefersDark);
+  const themeColors = useMemo(
+    () => resolveJsonThemeColors(jsonTheme, isDarkMode),
+    [jsonTheme, isDarkMode],
+  );
+
   const { defaultRowNumbers, defaultPageSize } = useTablePreviewSettings();
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
+  const optionalEditor = useOptionalEditorView();
 
-  const [expandMode, setExpandMode] = useState<{
-    isAllExpanded: boolean | null;
-    key: number;
-  }>({
-    isAllExpanded: null,
-    key: 0,
+  // Per-tab session persistence across tab switches
+  const session = usePreviewSessionStore((s) => s.sessions[tab.id]);
+  const updateSession = usePreviewSessionStore((s) => s.updateSession);
+
+  const sortKeysView = session?.jsonSortKeysView ?? false;
+  const tableSearchQuery = session?.filterQuery ?? "";
+  const treeSearchQuery = session?.jsonTreeFilterQuery ?? "";
+
+  const [expandSignal, setExpandSignal] = useState<ExpandSignal>({
+    version: 0,
+    mode: null,
   });
-  const [copied, setCopied] = useState(false);
-  const [viewMode, setViewMode] = useState<"tree" | "table">("tree");
-  const [searchQuery, setSearchQuery] = useState("");
 
   const rawContent = tab.content || "";
+  const isReadOnly = Boolean(tab.isLocked);
 
   // Parse JSON
-  const { data, error } = useMemo(() => {
+  const { data, error, hasValue } = useMemo(() => {
     if (!rawContent.trim()) {
-      return { data: null, error: null };
+      return { data: null, error: null, hasValue: false };
     }
     try {
-      const parsed = JSON.parse(rawContent);
-      return { data: parsed, error: null };
+      const parsed: unknown = JSON.parse(rawContent);
+      return { data: parsed, error: null, hasValue: true };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      return { data: null, error: msg };
+      return {
+        data: null,
+        error: err instanceof Error ? err.message : String(err),
+        hasValue: false,
+      };
     }
   }, [rawContent]);
 
-  // Analyze if JSON can be presented as a table
   const tableAnalysis = useMemo(() => analyzeJsonForTables(data), [data]);
 
-  const [selectedCandidateIndex, setSelectedCandidateIndex] = useState<
-    number | null
-  >(null);
-  const activeCandidateIndex =
-    selectedCandidateIndex !== null &&
-    selectedCandidateIndex < tableAnalysis.candidates.length
-      ? selectedCandidateIndex
-      : tableAnalysis.defaultCandidateIndex;
+  const displayTreeData = useMemo(
+    () => (sortKeysView && hasValue ? sortJsonObjectKeys(data, "asc") : data),
+    [data, hasValue, sortKeysView],
+  );
+
+  const stats = useMemo(
+    () => (error || !hasValue ? null : computeJsonStats(data, rawContent)),
+    [data, error, hasValue, rawContent],
+  );
+
+  // Effective view mode respects per-tab session first, then global defaultView preference
+  const requestedViewMode =
+    session?.jsonViewMode ??
+    (defaultViewPref === "auto-table" && tableAnalysis.isTableCompatible
+      ? "table"
+      : "tree");
+  const effectiveViewMode: "tree" | "table" =
+    requestedViewMode === "table" && tableAnalysis.isTableCompatible
+      ? "table"
+      : "tree";
+
+  const selectedTableId = session?.jsonSelectedTableId;
+  const activeCandidateIndex = useMemo(() => {
+    if (selectedTableId) {
+      const idx = tableAnalysis.candidates.findIndex(
+        (c) => c.id === selectedTableId,
+      );
+      if (idx >= 0) return idx;
+    }
+    return tableAnalysis.defaultCandidateIndex;
+  }, [selectedTableId, tableAnalysis]);
 
   const currentCandidate =
-    tableAnalysis.candidates[activeCandidateIndex] ||
+    tableAnalysis.candidates[activeCandidateIndex] ??
     tableAnalysis.candidates[0];
 
-  const handleCopyPretty = useCallback(async () => {
-    if (data === null) return;
-    try {
-      const formatted = JSON.stringify(data, null, 2);
-      await navigator.clipboard.writeText(formatted);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback
-    }
-  }, [data]);
+  const handleChangeViewMode = useCallback(
+    (mode: "tree" | "table") => {
+      updateSession(tab.id, { jsonViewMode: mode });
+    },
+    [tab.id, updateSession],
+  );
+
+  const handleSelectCandidate = useCallback(
+    (index: number) => {
+      const chosen = tableAnalysis.candidates[index];
+      if (!chosen) return;
+      updateSession(tab.id, {
+        jsonSelectedTableId: chosen.id,
+        currentPage: 1,
+      });
+    },
+    [tab.id, tableAnalysis.candidates, updateSession],
+  );
+
+  const handleSearchChange = useCallback(
+    (q: string) => {
+      if (effectiveViewMode === "table") {
+        updateSession(tab.id, { filterQuery: q, currentPage: 1 });
+      } else {
+        updateSession(tab.id, { jsonTreeFilterQuery: q });
+      }
+    },
+    [effectiveViewMode, tab.id, updateSession],
+  );
 
   const handleExpandAll = useCallback(() => {
-    setExpandMode({ isAllExpanded: true, key: Date.now() });
+    setExpandSignal((prev) => ({ version: prev.version + 1, mode: true }));
   }, []);
 
   const handleCollapseAll = useCallback(() => {
-    setExpandMode({ isAllExpanded: false, key: Date.now() });
+    setExpandSignal((prev) => ({ version: prev.version + 1, mode: false }));
   }, []);
 
-  // 2-Way Data-Binding Handlers for JSON
-  const handleUpdateCell = useCallback(
-    (rowIndex: number, column: string, newValue: string) => {
-      if (!data || !currentCandidate) return;
-      try {
-        const cloned = JSON.parse(JSON.stringify(data));
-        const parsedVal = castJsonValue(newValue);
+  const handleCopyPretty = useCallback(async () => {
+    if (!hasValue) return false;
+    try {
+      await navigator.clipboard.writeText(stringifyJson(data, jsonIndent));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [data, hasValue, jsonIndent]);
 
-        if (currentCandidate.id === "root") {
-          if (Array.isArray(cloned) && cloned[rowIndex]) {
-            cloned[rowIndex][column] = parsedVal;
-          }
-        } else if (currentCandidate.id === "__dictionary__") {
-          const targetId = currentCandidate.rows[rowIndex]?._id as string;
-          if (targetId && cloned[targetId]) {
-            cloned[targetId][column] = parsedVal;
-          }
-        } else {
-          // Property array in root object
-          const candidateArray = cloned[currentCandidate.id];
-          if (Array.isArray(candidateArray) && candidateArray[rowIndex]) {
-            candidateArray[rowIndex][column] = parsedVal;
-          }
-        }
+  const handleCopyMinified = useCallback(async () => {
+    if (!hasValue) return false;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(data));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [data, hasValue]);
 
-        updateTabContent(tab.id, JSON.stringify(cloned, null, 2));
-      } catch {
-        // Guard against clone errors
+  const handleChangeTheme = useCallback(
+    (theme: JsonTheme) => {
+      updateSettings({ jsonTheme: theme });
+    },
+    [updateSettings],
+  );
+
+  const handleToggleArrayIndices = useCallback(() => {
+    updateSettings({ jsonShowArrayIndices: !showArrayIndices });
+  }, [showArrayIndices, updateSettings]);
+
+  const handleToggleItemCounts = useCallback(() => {
+    updateSettings({ jsonShowItemCounts: !showItemCounts });
+  }, [showItemCounts, updateSettings]);
+
+  const handleToggleSortKeysView = useCallback(() => {
+    updateSession(tab.id, { jsonSortKeysView: !sortKeysView });
+  }, [sortKeysView, tab.id, updateSession]);
+
+  const handleFormatJson = useCallback(() => {
+    if (isReadOnly) return;
+    const formatted = formatJsonContent(rawContent, jsonIndent);
+    if (formatted !== null && formatted !== rawContent) {
+      updateTabContent(tab.id, formatted);
+    }
+  }, [isReadOnly, jsonIndent, rawContent, tab.id, updateTabContent]);
+
+  const handleMinifyJson = useCallback(() => {
+    if (isReadOnly) return;
+    const minified = minifyJsonContent(rawContent);
+    if (minified !== null && minified !== rawContent) {
+      updateTabContent(tab.id, minified);
+    }
+  }, [isReadOnly, rawContent, tab.id, updateTabContent]);
+
+  const handleSortJsonKeys = useCallback(() => {
+    if (isReadOnly) return;
+    const sorted = sortJsonContentKeys(rawContent, jsonIndent, "asc");
+    if (sorted !== null && sorted !== rawContent) {
+      updateTabContent(tab.id, sorted);
+    }
+  }, [isReadOnly, jsonIndent, rawContent, tab.id, updateTabContent]);
+
+  const handleJumpToPath = useCallback(
+    (jsonPath: string) => {
+      const bridge = optionalEditor?.getPaneBridge();
+      if (!bridge) return;
+      const line = findLineForJsonPath(rawContent, jsonPath);
+      if (line !== null) {
+        bridge.goToLine(line, 1);
       }
     },
-    [data, currentCandidate, tab.id, updateTabContent],
+    [optionalEditor, rawContent],
+  );
+
+  // 2-Way Data-Binding Handlers delegated to pure jsonTableOps
+  const commitNextData = useCallback(
+    (next: unknown | null) => {
+      if (next === null) return;
+      updateTabContent(tab.id, stringifyJson(next, jsonIndent));
+    },
+    [jsonIndent, tab.id, updateTabContent],
+  );
+
+  const handleUpdateCell = useCallback(
+    (rowIndex: number, column: string, newValue: string) => {
+      if (!currentCandidate) return;
+      commitNextData(
+        updateJsonTableCell(
+          data,
+          currentCandidate,
+          rowIndex,
+          column,
+          newValue,
+          smartTypeCast,
+        ),
+      );
+    },
+    [commitNextData, currentCandidate, data, smartTypeCast],
   );
 
   const handleRenameColumn = useCallback(
     (oldColumn: string, newColumn: string) => {
-      if (!data || !currentCandidate || !newColumn.trim() || newColumn === oldColumn) return;
-      try {
-        const cloned = JSON.parse(JSON.stringify(data));
-        const renameInRow = (r: Record<string, unknown>) => {
-          r[newColumn] = r[oldColumn];
-          delete r[oldColumn];
-        };
-
-        if (currentCandidate.id === "root" && Array.isArray(cloned)) {
-          cloned.forEach(renameInRow);
-        } else if (currentCandidate.id === "__dictionary__") {
-          Object.values(cloned).forEach((v) => {
-            if (v && typeof v === "object") renameInRow(v as Record<string, unknown>);
-          });
-        } else {
-          const candidateArray = cloned[currentCandidate.id];
-          if (Array.isArray(candidateArray)) {
-            candidateArray.forEach(renameInRow);
-          }
-        }
-
-        updateTabContent(tab.id, JSON.stringify(cloned, null, 2));
-      } catch {
-        // Guard
-      }
+      if (!currentCandidate) return;
+      commitNextData(
+        renameJsonTableColumn(data, currentCandidate, oldColumn, newColumn),
+      );
     },
-    [data, currentCandidate, tab.id, updateTabContent],
+    [commitNextData, currentCandidate, data],
   );
 
   const handleDeleteRow = useCallback(
     (rowIndex: number) => {
-      if (!data || !currentCandidate) return;
-      try {
-        const cloned = JSON.parse(JSON.stringify(data));
-
-        if (currentCandidate.id === "root" && Array.isArray(cloned)) {
-          cloned.splice(rowIndex, 1);
-        } else if (currentCandidate.id === "__dictionary__") {
-          const targetId = currentCandidate.rows[rowIndex]?._id as string;
-          if (targetId) delete cloned[targetId];
-        } else {
-          const candidateArray = cloned[currentCandidate.id];
-          if (Array.isArray(candidateArray)) {
-            candidateArray.splice(rowIndex, 1);
-          }
-        }
-
-        updateTabContent(tab.id, JSON.stringify(cloned, null, 2));
-      } catch {
-        // Guard
-      }
+      if (!currentCandidate) return;
+      commitNextData(deleteJsonTableRow(data, currentCandidate, rowIndex));
     },
-    [data, currentCandidate, tab.id, updateTabContent],
+    [commitNextData, currentCandidate, data],
   );
 
   const handleDeleteColumn = useCallback(
     (column: string) => {
-      if (!data || !currentCandidate) return;
-      try {
-        const cloned = JSON.parse(JSON.stringify(data));
-        const deleteInRow = (r: Record<string, unknown>) => {
-          delete r[column];
-        };
-
-        if (currentCandidate.id === "root" && Array.isArray(cloned)) {
-          cloned.forEach(deleteInRow);
-        } else if (currentCandidate.id === "__dictionary__") {
-          Object.values(cloned).forEach((v) => {
-            if (v && typeof v === "object") deleteInRow(v as Record<string, unknown>);
-          });
-        } else {
-          const candidateArray = cloned[currentCandidate.id];
-          if (Array.isArray(candidateArray)) {
-            candidateArray.forEach(deleteInRow);
-          }
-        }
-
-        updateTabContent(tab.id, JSON.stringify(cloned, null, 2));
-      } catch {
-        // Guard
-      }
+      if (!currentCandidate) return;
+      commitNextData(deleteJsonTableColumn(data, currentCandidate, column));
     },
-    [data, currentCandidate, tab.id, updateTabContent],
+    [commitNextData, currentCandidate, data],
   );
 
   const handleMoveColumn = useCallback(
     (column: string, direction: "left" | "right") => {
-      if (!data || !currentCandidate) return;
-      const idx = currentCandidate.columns.indexOf(column);
-      if (idx === -1) return;
-      if (direction === "left" && idx === 0) return;
-      if (direction === "right" && idx === currentCandidate.columns.length - 1) return;
-
-      const targetIdx = direction === "left" ? idx - 1 : idx + 1;
-      const reorderedCols = [...currentCandidate.columns];
-      const [movedCol] = reorderedCols.splice(idx, 1);
-      reorderedCols.splice(targetIdx, 0, movedCol);
-
-      try {
-        const cloned = JSON.parse(JSON.stringify(data));
-        const reorderInRow = (r: Record<string, unknown>) => {
-          const newRow: Record<string, unknown> = {};
-          for (const c of reorderedCols) {
-            if (Object.prototype.hasOwnProperty.call(r, c)) {
-              newRow[c] = r[c];
-            }
-          }
-          // Preserve any extra keys not in reorderedCols
-          for (const k of Object.keys(r)) {
-            if (!Object.prototype.hasOwnProperty.call(newRow, k)) {
-              newRow[k] = r[k];
-            }
-          }
-          // Clear and copy back
-          for (const k of Object.keys(r)) {
-            delete r[k];
-          }
-          Object.assign(r, newRow);
-        };
-
-        if (currentCandidate.id === "root" && Array.isArray(cloned)) {
-          cloned.forEach(reorderInRow);
-        } else if (currentCandidate.id === "__dictionary__") {
-          Object.values(cloned).forEach((v) => {
-            if (v && typeof v === "object") reorderInRow(v as Record<string, unknown>);
-          });
-        } else {
-          const candidateArray = cloned[currentCandidate.id];
-          if (Array.isArray(candidateArray)) {
-            candidateArray.forEach(reorderInRow);
-          }
-        }
-
-        updateTabContent(tab.id, JSON.stringify(cloned, null, 2));
-      } catch {
-        // Guard
-      }
+      if (!currentCandidate) return;
+      commitNextData(
+        moveJsonTableColumn(data, currentCandidate, column, direction),
+      );
     },
-    [data, currentCandidate, tab.id, updateTabContent],
+    [commitNextData, currentCandidate, data],
   );
 
-  // Inject trailing actions into unified PreviewPanel header
+  // Inject compact header actions into PreviewPanel
   useEffect(() => {
-    if (error || data === null) {
+    if (error || !hasValue) {
       setHeaderActions?.(null);
       return;
     }
 
-    const modeToggle = tableAnalysis.isTableCompatible ? (
-      <div className="flex items-center rounded-md p-0.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] ml-0.5">
-        <button
-          onClick={() => setViewMode("tree")}
-          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] font-medium transition-colors ${
-            viewMode === "tree"
-              ? "bg-[var(--bg-app)] text-[var(--text-highlight)] shadow-xs"
-              : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-          }`}
-          title="View as JSON Tree"
-        >
-          <Braces className="w-3 h-3 text-[var(--accent-yellow)]" />
-          <span>JSON</span>
-        </button>
-        <button
-          onClick={() => setViewMode("table")}
-          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] font-medium transition-colors ${
-            viewMode === "table"
-              ? "bg-[var(--bg-app)] text-[var(--accent)] shadow-xs"
-              : "text-[var(--text-muted)] hover:text-[var(--accent)]"
-          }`}
-          title="Switch to Table View"
-        >
-          <TableIcon className="w-3 h-3 text-[var(--accent)]" />
-          <span>Table</span>
-        </button>
-      </div>
-    ) : null;
-
-    if (viewMode === "table" && currentCandidate) {
-      const tableSelector =
-        tableAnalysis.candidates.length > 1 ? (
-          <select
-            value={activeCandidateIndex}
-            onChange={(e) => setSelectedCandidateIndex(Number(e.target.value))}
-            className="px-1.5 py-0.5 rounded text-[0.6875rem] bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
-            title="Select Table"
-          >
-            {tableAnalysis.candidates.map((c, i) => (
-              <option key={c.id} value={i}>
-                {c.title} ({c.totalRows})
-              </option>
-            ))}
-          </select>
-        ) : null;
-
-      setHeaderActions?.(
-        <DataTableHeaderActions
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          columns={currentCandidate.columns}
-          rows={currentCandidate.rows}
-          fileName={`${tab.name.replace(/\.[^/.]+$/, "")}_${currentCandidate.title}`}
-          leftSlot={tableSelector}
-          rightSlot={modeToggle}
-        />,
-      );
-      return () => setHeaderActions?.(null);
-    }
-
-    // Tree View Controls
     setHeaderActions?.(
-      <div className="flex items-center gap-1.5 select-none">
-        <button
-          onClick={handleExpandAll}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
-          title="Expand All"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-[0.625rem]">Expand All</span>
-        </button>
-
-        <button
-          onClick={handleCollapseAll}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
-          title="Collapse All"
-        >
-          <Minimize2 className="w-3.5 h-3.5" />
-          <span className="hidden md:inline text-[0.625rem]">Collapse All</span>
-        </button>
-
-        <button
-          onClick={handleCopyPretty}
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)] transition-colors border-l border-[var(--border-color)] ml-0.5 pl-1.5"
-          title="Copy Formatted JSON"
-        >
-          {copied ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span className="text-[var(--accent)] font-medium text-[0.625rem]">
-                Copied
-              </span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5" />
-              <span className="hidden md:inline text-[0.625rem]">
-                Copy JSON
-              </span>
-            </>
-          )}
-        </button>
-
-        {modeToggle}
-      </div>,
+      <JsonPreviewActions
+        viewMode={effectiveViewMode}
+        isTableCompatible={tableAnalysis.isTableCompatible}
+        candidates={tableAnalysis.candidates}
+        activeCandidateIndex={activeCandidateIndex}
+        searchQuery={
+          effectiveViewMode === "table" ? tableSearchQuery : treeSearchQuery
+        }
+        fileBaseName={tab.name.replace(/\.[^/.]+$/, "")}
+        isReadOnly={isReadOnly}
+        jsonTheme={jsonTheme}
+        showArrayIndices={showArrayIndices}
+        showItemCounts={showItemCounts}
+        sortKeysView={sortKeysView}
+        onChangeViewMode={handleChangeViewMode}
+        onSelectCandidate={handleSelectCandidate}
+        onSearchQueryChange={handleSearchChange}
+        onExpandAll={handleExpandAll}
+        onCollapseAll={handleCollapseAll}
+        onCopyPrettyJson={handleCopyPretty}
+        onCopyMinifiedJson={handleCopyMinified}
+        onChangeTheme={handleChangeTheme}
+        onToggleArrayIndices={handleToggleArrayIndices}
+        onToggleItemCounts={handleToggleItemCounts}
+        onToggleSortKeysView={handleToggleSortKeysView}
+        onFormatJson={handleFormatJson}
+        onMinifyJson={handleMinifyJson}
+        onSortJsonKeys={handleSortJsonKeys}
+      />,
     );
 
     return () => setHeaderActions?.(null);
   }, [
     setHeaderActions,
-    data,
     error,
+    hasValue,
+    effectiveViewMode,
     tableAnalysis,
-    viewMode,
-    currentCandidate,
     activeCandidateIndex,
-    searchQuery,
-    copied,
+    tableSearchQuery,
+    treeSearchQuery,
     tab.name,
+    isReadOnly,
+    jsonTheme,
+    showArrayIndices,
+    showItemCounts,
+    sortKeysView,
+    handleChangeViewMode,
+    handleSelectCandidate,
+    handleSearchChange,
     handleExpandAll,
     handleCollapseAll,
     handleCopyPretty,
+    handleCopyMinified,
+    handleChangeTheme,
+    handleToggleArrayIndices,
+    handleToggleItemCounts,
+    handleToggleSortKeysView,
+    handleFormatJson,
+    handleMinifyJson,
+    handleSortJsonKeys,
   ]);
 
   if (!rawContent.trim()) {
@@ -618,7 +408,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
   }
 
   if (
-    viewMode === "table" &&
+    effectiveViewMode === "table" &&
     tableAnalysis.isTableCompatible &&
     currentCandidate
   ) {
@@ -628,7 +418,7 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           tabId={tab.id}
           columns={currentCandidate.columns}
           rows={currentCandidate.rows}
-          searchQuery={searchQuery}
+          searchQuery={tableSearchQuery}
           defaultPageSize={defaultPageSize}
           defaultShowRowNumbers={defaultRowNumbers}
           onUpdateCell={handleUpdateCell}
@@ -636,22 +426,31 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
           onDeleteRow={handleDeleteRow}
           onDeleteColumn={handleDeleteColumn}
           onMoveColumn={handleMoveColumn}
-          isReadOnly={Boolean(tab.isLocked)}
+          isReadOnly={isReadOnly}
         />
       </div>
     );
   }
 
   return (
-    <div className="h-full w-full overflow-auto bg-[var(--bg-preview)] p-4 select-text">
-      <JsonNode
-        key={expandMode.key}
-        value={data}
-        depth={0}
-        isAllExpanded={expandMode.isAllExpanded}
-        isLast={true}
-        colors={themeColors}
-      />
-    </div>
+    <JsonTreeView
+      data={displayTreeData}
+      colors={themeColors}
+      defaultExpandDepth={defaultExpandDepth}
+      expandSignal={expandSignal}
+      showArrayIndices={showArrayIndices}
+      showItemCounts={showItemCounts}
+      searchQuery={treeSearchQuery}
+      stats={
+        stats ?? {
+          nodeCount: 0,
+          keyCount: 0,
+          maxDepth: 0,
+          rawBytes: 0,
+          minifiedBytes: 0,
+        }
+      }
+      onJumpToPath={optionalEditor ? handleJumpToPath : undefined}
+    />
   );
 };

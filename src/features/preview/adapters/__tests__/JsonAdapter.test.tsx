@@ -11,11 +11,13 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 }));
 
 import { JsonAdapter } from "../JsonAdapter";
+import { usePreviewSessionStore } from "../../store/previewSessionStore";
+import { useSettingsStore } from "../../../settings/store/settingsStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
-function makeJsonTab(content: string): FileTab {
+function makeJsonTab(content: string, id = "json-1"): FileTab {
   return {
-    id: "json-1",
+    id,
     name: "data.json",
     content,
     savedContent: content,
@@ -40,6 +42,20 @@ function JsonHost({ tab }: { tab: FileTab }) {
 describe("JsonAdapter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    usePreviewSessionStore.setState({ sessions: {} });
+    useSettingsStore.setState((s) => ({
+      settings: {
+        ...s.settings,
+        theme: "dark",
+        jsonTheme: "default",
+        jsonDefaultExpandDepth: 2,
+        jsonDefaultView: "tree",
+        jsonShowArrayIndices: true,
+        jsonShowItemCounts: true,
+        jsonIndent: 2,
+        jsonSmartTypeCast: true,
+      },
+    }));
   });
 
   it("renders EmptyState when content is empty", () => {
@@ -52,7 +68,12 @@ describe("JsonAdapter", () => {
     expect(screen.getByText("Invalid JSON Syntax")).toBeInTheDocument();
   });
 
-  it("renders collapsible JSON tree and toggles Collapse All via injected header actions", async () => {
+  it("renders literal JSON null without crashing", () => {
+    render(<JsonHost tab={makeJsonTab("null")} />);
+    expect(screen.getByText("null")).toBeInTheDocument();
+  });
+
+  it("renders collapsible JSON tree with icon-only header actions and toggles Collapse All", async () => {
     const user = userEvent.setup();
     const json = JSON.stringify({
       user: { name: "Alice", age: 30, active: true, note: null },
@@ -66,23 +87,54 @@ describe("JsonAdapter", () => {
     expect(screen.getByText("true")).toBeInTheDocument();
     expect(screen.getByText("null")).toBeInTheDocument();
 
+    expect(
+      screen.getByRole("button", { name: "Expand All" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Collapse All" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Expand All")).toBeNull();
+    expect(screen.queryByText("Collapse All")).toBeNull();
+    expect(screen.queryByText("Copy JSON")).toBeNull();
+
     await user.click(screen.getByTitle("Collapse All"));
     expect(screen.getByText("4 items")).toBeInTheDocument();
     expect(screen.queryByText('"Alice"')).toBeNull();
   });
 
-  it("switches to DataTable view for table-compatible JSON arrays", async () => {
+  it("filters tree nodes and auto-expands matching branches", async () => {
+    const user = userEvent.setup();
+    const json = JSON.stringify({
+      alpha: { beta: { target: "pyodide" } },
+      other: { hidden: "value" },
+    });
+
+    render(<JsonHost tab={makeJsonTab(json)} />);
+
+    const searchInput = screen.getByLabelText("Search JSON tree");
+    await user.type(searchInput, "pyodide");
+
+    expect(screen.getByText("1 match")).toBeInTheDocument();
+    expect(screen.getByText("pyodide")).toBeInTheDocument();
+  });
+
+  it("switches to DataTable view and persists view mode across remounts", async () => {
     const user = userEvent.setup();
     const json = JSON.stringify([
       { id: 1, name: "Alpha" },
       { id: 2, name: "Beta" },
     ]);
 
-    render(<JsonHost tab={makeJsonTab(json)} />);
+    const { unmount } = render(<JsonHost tab={makeJsonTab(json, "tab-persist")} />);
 
     await user.click(screen.getByTitle("Switch to Table View"));
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.getByText("Beta")).toBeInTheDocument();
+
+    // Unmount and remount simulating tab switch
+    unmount();
+    render(<JsonHost tab={makeJsonTab(json, "tab-persist")} />);
+    expect(screen.getByRole("table")).toBeInTheDocument();
   });
 });

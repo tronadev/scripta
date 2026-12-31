@@ -133,6 +133,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </div>
             }
             checked={currentDescriptor.id === provider.id}
+            closeOnSelect={true}
             onSelect={() => selectProvider(provider.id)}
           />
         );

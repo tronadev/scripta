@@ -71,14 +71,12 @@ export const SvgPreviewActions: React.FC<SvgPreviewActionsProps> = ({
         label="Show ViewBox Bounds"
         icon={<SquareDashed className="w-3.5 h-3.5 text-[var(--accent)]" />}
         checked={showViewBoxBounds}
-        closeOnSelect={false}
         onSelect={onToggleViewBoxBounds}
       />
       <DropdownMenu.Item
         label="Element Outlines"
         icon={<Grid className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
         checked={showWireframe}
-        closeOnSelect={false}
         onSelect={onToggleWireframe}
       />
 

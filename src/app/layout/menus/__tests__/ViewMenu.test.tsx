@@ -81,10 +81,10 @@ describe("ViewMenu", () => {
     expect(useSplitEditorStore.getState().isSplitEditorOpen).toBe(true);
     expect(useSplitEditorStore.getState().secondaryTabId).toBe("t2");
 
-    // Reopen View menu -> Panel Layout -> Preview Only closes Split Editor
-    await user.click(screen.getByText("View"));
-    fireEvent.mouseEnter(screen.getByText("Panel Layout").closest(".group\\/sub")!);
-    fireEvent.click(screen.getByRole("menuitem", { name: /Preview Only/i }));
+    // Menu stays open after toggling a checked option, so Preview Only is still clickable.
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: /Preview Only/i }),
+    );
 
     expect(useSplitEditorStore.getState().isSplitEditorOpen).toBe(false);
     expect(useEditorStore.getState().previewMode).toBe("preview-only");

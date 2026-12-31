@@ -24,7 +24,6 @@ export const CanvasBackgroundMenuItems: React.FC<
           key={opt.value}
           label={opt.label}
           checked={value === opt.value}
-          closeOnSelect={false}
           onSelect={() => onChange(opt.value)}
         />
       ))}

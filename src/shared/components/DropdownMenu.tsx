@@ -81,9 +81,13 @@ export interface DropdownMenuItemProps {
   danger?: boolean;
   /** Optional native tooltip text on hover. */
   title?: string;
-  /** Callback fired when the item is clicked/selected. Also automatically closes the parent menu unless closeOnSelect is false. */
+  /** Callback fired when the item is clicked/selected. Also automatically closes the parent menu unless resolved `closeOnSelect` is false. */
   onSelect?: () => void;
-  /** Whether clicking this item closes the menu tree (defaults to true). */
+  /**
+   * Whether clicking this item closes the menu tree.
+   * Defaults to `false` for option/toggle items (`checked !== undefined`)
+   * and `true` for action items (`checked === undefined`).
+   */
   closeOnSelect?: boolean;
   /** Custom CSS class names for styling overrides. */
   className?: string;
@@ -128,16 +132,17 @@ export const DropdownMenuItem: React.FC<DropdownMenuItemProps> = ({
   danger = false,
   title,
   onSelect,
-  closeOnSelect = true,
+  closeOnSelect,
   className = "",
 }) => {
   const { close, alignGutter } = useDropdown();
+  const shouldCloseOnSelect = closeOnSelect ?? checked === undefined;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (disabled) return;
     onSelect?.();
-    if (closeOnSelect) {
+    if (shouldCloseOnSelect) {
       close();
     }
   };

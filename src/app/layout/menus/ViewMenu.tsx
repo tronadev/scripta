@@ -190,6 +190,7 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
         icon={<Maximize2 className="w-3.5 h-3.5" />}
         commandId="view.fullScreen"
         checked={isFullscreen}
+        closeOnSelect={true}
         onSelect={toggleFullscreen}
       />
     </DropdownMenu>

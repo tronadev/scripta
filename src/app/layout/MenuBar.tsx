@@ -12,7 +12,7 @@ import { FileMenu } from "./menus/FileMenu";
 import { EditMenu } from "./menus/EditMenu";
 import { ViewMenu } from "./menus/ViewMenu";
 import { ScriptsMenu } from "./menus/ScriptsMenu";
-import { EncodingMenuItems } from "./menus/EncodingMenuItems";
+import { EncodingMenuItems } from "../../features/tabs/components/EncodingMenuItems";
 import { LanguageMenuItems } from "./menus/LanguageMenuItems";
 import { HelpMenuItems } from "./menus/HelpMenuItems";
 import { MobileBrandMenu } from "./menus/MobileBrandMenu";

@@ -26,6 +26,10 @@ import {
   formatByteSize,
   formatLanguageDisplayName,
 } from "../../../core/utils/fileDetection";
+import {
+  getEncodedByteLength,
+  getEncodingDescriptor,
+} from "../../../core/encoding";
 import { getBookmarksFromContent } from "../../../core/utils/bookmarkUtils";
 import { useEditorCommands } from "../../editor/hooks/useEditorCommands";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
@@ -132,7 +136,7 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
     imageDims && imageDims.src === tab.imageDataUrl ? imageDims : null;
   const contentSizeBytes = isImage
     ? (tab.imageDataUrl?.length ?? 0) * 0.75 // approximate base64 → bytes
-    : new TextEncoder().encode(tab.content).byteLength;
+    : getEncodedByteLength(tab.content, tab.encoding);
 
   const lineCount = isImage ? 0 : tab.content.split("\n").length;
   const charCount = isImage ? 0 : tab.content.length;
@@ -302,7 +306,11 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
             <InfoCell
               icon={<Globe className="w-3.5 h-3.5" />}
               label="Encoding"
-              value={<span className="font-mono">{tab.encoding}</span>}
+              value={
+                <span className="font-mono">
+                  {getEncodingDescriptor(tab.encoding).label}
+                </span>
+              }
             />
           )}
 

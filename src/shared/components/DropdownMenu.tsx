@@ -343,6 +343,18 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
   );
 };
 
+export const DropdownMenuLabel: React.FC<{
+  children: ReactNode;
+  className?: string;
+}> = ({ children, className = "" }) => (
+  <div
+    role="presentation"
+    className={`px-3 pt-1.5 pb-1 text-[0.625rem] uppercase tracking-wider font-semibold text-[var(--text-muted)] select-none ${className}`}
+  >
+    {children}
+  </div>
+);
+
 export const DropdownMenuSeparator: React.FC<{ className?: string }> = ({
   className = "",
 }) => <hr className={`border-[var(--border-color)] my-1 ${className}`} />;
@@ -686,6 +698,7 @@ export function DropdownGroup({
 
 DropdownMenu.Item = DropdownMenuItem;
 DropdownMenu.Sub = DropdownMenuSub;
+DropdownMenu.Label = DropdownMenuLabel;
 DropdownMenu.Separator = DropdownMenuSeparator;
 DropdownMenu.Group = DropdownGroup;
 

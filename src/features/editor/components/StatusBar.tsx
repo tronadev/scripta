@@ -13,15 +13,17 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { COMMON_ENCODINGS } from "../../../core/utils/encodingUtils";
+import {
+  getEncodedByteLength,
+  getEncodingDescriptor,
+} from "../../../core/encoding";
+import { EncodingMenuItems } from "../../tabs/components/EncodingMenuItems";
 
 export const StatusBar: React.FC = () => {
   const tabs = useEditorStore((s) => s.tabs);
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const activeTab = tabs.find((t) => t.id === activeTabId);
   const cursorPos = useEditorStore((s) => s.activeCursorPos);
-  const setEncodingForActiveTab = useEditorStore((s) => s.setEncodingForActiveTab);
-  const convertEncodingForActiveTab = useEditorStore((s) => s.convertEncodingForActiveTab);
 
   const activeWorkspace = useWorkspaceStore((s) =>
     s.workspaces.find((w) => w.id === s.activeWorkspaceId),
@@ -32,8 +34,11 @@ export const StatusBar: React.FC = () => {
   const openModal = useUiStore((s) => s.openModal);
 
   const byteSize = useMemo(
-    () => new Blob([activeTab?.content || ""]).size,
-    [activeTab?.content],
+    () =>
+      !activeTab || activeTab.imageDataUrl
+        ? 0
+        : getEncodedByteLength(activeTab.content || "", activeTab.encoding),
+    [activeTab],
   );
 
   if (!activeTab) return null;
@@ -176,37 +181,26 @@ export const StatusBar: React.FC = () => {
           {activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}
         </span>
 
-        <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+        {!activeTab.imageDataUrl && (
+          <>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
 
-        <DropdownMenu
-          align="right"
-          alignGutter
-          trigger={
-            <span
-              className="cursor-pointer hover:text-[var(--text-highlight)] hover:underline decoration-dotted transition-colors"
-              title="Click to change encoding"
+            <DropdownMenu
+              align="right"
+              alignGutter
+              trigger={
+                <span
+                  className="cursor-pointer hover:text-[var(--text-highlight)] hover:underline decoration-dotted transition-colors"
+                  title={`Encoding: ${getEncodingDescriptor(activeTab.encoding).label} (click to change)`}
+                >
+                  {getEncodingDescriptor(activeTab.encoding).shortLabel}
+                </span>
+              }
             >
-              {activeTab.encoding || "UTF-8"}
-            </span>
-          }
-        >
-          {COMMON_ENCODINGS.map((enc) => (
-            <DropdownMenu.Item
-              key={enc.id}
-              label={enc.label}
-              checked={activeTab.encoding === enc.id}
-              onSelect={() => setEncodingForActiveTab(enc.id)}
-            />
-          ))}
-          <DropdownMenu.Separator />
-          {COMMON_ENCODINGS.map((enc) => (
-            <DropdownMenu.Item
-              key={`convert-${enc.id}`}
-              label={`Convert to ${enc.label}`}
-              onSelect={() => convertEncodingForActiveTab(enc.id)}
-            />
-          ))}
-        </DropdownMenu>
+              <EncodingMenuItems />
+            </DropdownMenu>
+          </>
+        )}
 
         <div className="h-3 w-[1px] bg-[var(--border-color)]" />
 

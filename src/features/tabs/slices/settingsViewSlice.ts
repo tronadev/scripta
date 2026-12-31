@@ -89,8 +89,15 @@ export const createSettingsViewSlice: EditorSliceCreator<SettingsViewSlice> = (
   },
 
   toggleSearch: (show?: boolean) => {
-    set((state) => ({
-      isSearching: typeof show === "boolean" ? show : !state.isSearching,
-    }));
+    set((state) => {
+      const nextIsSearching =
+        typeof show === "boolean" ? show : !state.isSearching;
+      return {
+        isSearching: nextIsSearching,
+        ...(nextIsSearching && state.previewMode === "preview-only"
+          ? { previewMode: "editor-only" as const }
+          : {}),
+      };
+    });
   },
 });

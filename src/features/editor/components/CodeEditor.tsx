@@ -39,7 +39,10 @@ import {
   DEFAULT_EDITOR_PANE_ID,
   type EditorPaneId,
 } from "../bridge/types";
-import { searchMarksField } from "../services/searchService";
+import {
+  searchMarksField,
+  liveSearchHighlightField,
+} from "../services/searchService";
 import {
   bookmarkStateField,
   bookmarkGutter,
@@ -311,6 +314,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           buildEditorAutocompleteExtension(language, autocompleteMode),
         ),
         searchMarksField,
+        liveSearchHighlightField,
         bookmarkStateField,
         updateListener,
         EditorView.domEventHandlers({

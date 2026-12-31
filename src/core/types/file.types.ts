@@ -143,6 +143,8 @@ export type MarkdownScrollSyncMode =
 
 export type MarkdownReadingWidth = "readable" | "full";
 
+export type FindReplaceMode = "compact" | "dialog";
+
 export const TABLE_PAGE_SIZE_OPTIONS = [25, 50, 100, 250, -1] as const;
 export type TablePageSize = (typeof TABLE_PAGE_SIZE_OPTIONS)[number];
 
@@ -225,6 +227,8 @@ export interface EditorSettings {
   tableDefaultRowNumbers?: boolean;
   /** Default rows per page for tabular previews (25 / 50 / 100 / 250 / -1 All), default 50 */
   tableDefaultPageSize?: TablePageSize;
+  /** Preferred Find & Replace presentation on desktop (mobile always uses compact). */
+  findReplaceMode?: FindReplaceMode;
   /** Apply hanging indent to soft-wrapped Markdown list lines (default true) */
   markdownHangingIndent?: boolean;
   /** Lazy syntax highlighting for fenced code blocks in Markdown editor (default true) */

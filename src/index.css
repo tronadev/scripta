@@ -561,6 +561,18 @@
   }
 }
 
+/* CodeMirror Live Search Match Highlights */
+.cm-search-match {
+  background-color: color-mix(in srgb, var(--accent-yellow) 26%, transparent);
+  border-radius: 2px;
+  outline: 1px solid color-mix(in srgb, var(--accent-yellow) 40%, transparent);
+}
+
+.cm-search-match-active {
+  background-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  outline: 1px solid var(--accent);
+}
+
 /* CodeMirror Bookmark Gutter */
 .cm-bookmark-gutter {
   width: 20px;

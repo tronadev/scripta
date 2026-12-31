@@ -80,6 +80,7 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   csvSemanticHighlight: true,
   tableDefaultRowNumbers: true,
   tableDefaultPageSize: 50,
+  findReplaceMode: "dialog",
   markdownHangingIndent: true,
   markdownCodeBlockHighlight: true,
   markdownScrollSync: "bidirectional",

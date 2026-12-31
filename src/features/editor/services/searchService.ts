@@ -63,6 +63,40 @@ export const searchMarksField = StateField.define<DecorationSet>({
 });
 
 // ---------------------------------------------------------------------------
+// CodeMirror 6 Decoration Effects & StateFields for Live Search Highlights
+// ---------------------------------------------------------------------------
+
+export const setLiveSearchHighlightsEffect =
+  StateEffect.define<DecorationSet>();
+export const clearLiveSearchHighlightsEffect = StateEffect.define<void>();
+
+const liveMatchDeco = Decoration.mark({
+  class: "cm-search-match",
+});
+
+const liveActiveMatchDeco = Decoration.mark({
+  class: "cm-search-match cm-search-match-active",
+});
+
+export const liveSearchHighlightField = StateField.define<DecorationSet>({
+  create() {
+    return Decoration.none;
+  },
+  update(highlights, tr) {
+    highlights = highlights.map(tr.changes);
+    for (const e of tr.effects) {
+      if (e.is(setLiveSearchHighlightsEffect)) {
+        highlights = e.value;
+      } else if (e.is(clearLiveSearchHighlightsEffect)) {
+        highlights = Decoration.none;
+      }
+    }
+    return highlights;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+// ---------------------------------------------------------------------------
 // Core Search Helpers
 // ---------------------------------------------------------------------------
 
@@ -220,6 +254,83 @@ export function findAllMatchesInText(
   return matches;
 }
 
+export interface LiveSearchHighlightResult {
+  index: number;
+  total: number;
+  activeMatch: SearchMatch | null;
+}
+
+/**
+ * Updates live search highlight decorations in an EditorView without stealing
+ * focus from the search input. Returns the active match index (1-based) and total.
+ */
+export function syncLiveSearchHighlights(
+  view: EditorView,
+  findText: string,
+  options: {
+    matchCase: boolean;
+    matchWholeWord: boolean;
+    searchMode: SearchMode;
+  },
+): LiveSearchHighlightResult {
+  if (!findText) {
+    clearLiveSearchHighlights(view);
+    return { index: 0, total: 0, activeMatch: null };
+  }
+
+  const doc = view.state.doc.toString();
+  const matches = findAllMatchesInText(doc, findText, options);
+  if (matches.length === 0) {
+    clearLiveSearchHighlights(view);
+    return { index: 0, total: 0, activeMatch: null };
+  }
+
+  const sel = view.state.selection.main;
+  let activeIdx = matches.findIndex(
+    (m) => m.from === sel.from && m.to === sel.to,
+  );
+  if (activeIdx === -1) {
+    activeIdx = matches.findIndex((m) => m.from >= sel.from);
+  }
+  if (activeIdx === -1) {
+    activeIdx = 0;
+  }
+
+  const builder: Range<Decoration>[] = [];
+  // Cap decorations on huge docs to prevent layout stalls
+  const MAX_DECORATIONS = 1000;
+  const limit = Math.min(matches.length, MAX_DECORATIONS);
+  for (let i = 0; i < limit; i++) {
+    const m = matches[i];
+    builder.push(
+      (i === activeIdx ? liveActiveMatchDeco : liveMatchDeco).range(
+        m.from,
+        m.to,
+      ),
+    );
+  }
+
+  view.dispatch({
+    effects: setLiveSearchHighlightsEffect.of(Decoration.set(builder, true)),
+  });
+
+  return {
+    index: activeIdx + 1,
+    total: matches.length,
+    activeMatch: matches[activeIdx] ?? null,
+  };
+}
+
+/**
+ * Clears live search highlight decorations from an EditorView.
+ */
+export function clearLiveSearchHighlights(view: EditorView): void {
+  if (view.state.field(liveSearchHighlightField, false)?.size === 0) return;
+  view.dispatch({
+    effects: clearLiveSearchHighlightsEffect.of(),
+  });
+}
+
 /**
  * Executes Find Next or Previous in an EditorView.
  */
@@ -232,6 +343,7 @@ export function findInEditor(
     wrapAround: boolean;
     searchMode: SearchMode;
     backward?: boolean;
+    focusEditor?: boolean;
   },
 ): { found: boolean; index: number; total: number } {
   const doc = view.state.doc.toString();
@@ -281,7 +393,9 @@ export function findInEditor(
       selection: { anchor: targetMatch.from, head: targetMatch.to },
       scrollIntoView: true,
     });
-    view.focus();
+    if (options.focusEditor !== false) {
+      view.focus();
+    }
     return { found: true, index: targetIndex + 1, total: matches.length };
   }
 
@@ -300,6 +414,7 @@ export function replaceInEditor(
     matchWholeWord: boolean;
     wrapAround: boolean;
     searchMode: SearchMode;
+    focusEditor?: boolean;
   },
 ): boolean {
   const sel = view.state.selection.main;

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Plus,
   Info,
@@ -18,7 +18,7 @@ import {
   promptCreateWorkspace,
   promptDeleteWorkspace,
 } from "../services/workspaceService";
-import { workspaceFolderService } from "../services/workspaceFolderService";
+import { loadWorkspaceFolderService } from "../utils/folderSyncSupport";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { useUiStore } from "../../../app/store/uiStore";
@@ -45,9 +45,17 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
     activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
   );
 
+  // Prefetch folder/ZIP service when a linked workspace menu opens.
+  useEffect(() => {
+    if (isLinked) {
+      void loadWorkspaceFolderService();
+    }
+  }, [isLinked]);
+
   const handleSaveWorkspace = async () => {
     if (!activeWorkspace) return;
     onAfterSelect?.();
+    const { workspaceFolderService } = await loadWorkspaceFolderService();
     const result = await workspaceFolderService.saveWorkspace(
       activeWorkspace.id,
     );

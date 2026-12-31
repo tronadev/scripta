@@ -12,6 +12,7 @@ import { useEditorStore } from "../../tabs/store";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import { isFSASupported as checkFSASupported } from "../utils/folderSyncSupport";
 
 /** Filename for the Scripta workspace metadata inside a linked folder */
 export const SCRIPTA_METADATA_FILENAME = ".workspace.scripta";
@@ -289,7 +290,7 @@ class WorkspaceFolderService {
    * Checks if the File System Access API (showDirectoryPicker) is available.
    */
   isFSASupported(): boolean {
-    return "showDirectoryPicker" in window;
+    return checkFSASupported();
   }
 
   /**

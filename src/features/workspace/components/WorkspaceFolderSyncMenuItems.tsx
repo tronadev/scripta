@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   FolderOpen,
   FolderDown,
@@ -7,7 +7,10 @@ import {
   FolderArchive,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
-import { workspaceFolderService } from "../services/workspaceFolderService";
+import {
+  isFSASupported as checkFSASupported,
+  loadWorkspaceFolderService,
+} from "../utils/folderSyncSupport";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { useUiStore } from "../../../app/store/uiStore";
 
@@ -30,7 +33,12 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-  const isFSASupported = workspaceFolderService.isFSASupported();
+  const isFSASupported = checkFSASupported();
+
+  // Prefetch folder/ZIP service when the menu opens to preserve user activation.
+  useEffect(() => {
+    void loadWorkspaceFolderService();
+  }, []);
 
   return (
     <>
@@ -50,7 +58,9 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
             : undefined
         }
         onSelect={() => {
-          void workspaceFolderService.openFolderAsWorkspace();
+          void loadWorkspaceFolderService().then((m) =>
+            m.workspaceFolderService.openFolderAsWorkspace(),
+          );
           onAfterSelect?.();
         }}
       />
@@ -64,7 +74,9 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
         }
         label="Import Workspace from ZIP..."
         onSelect={() => {
-          void workspaceFolderService.importWorkspaceFromZip();
+          void loadWorkspaceFolderService().then((m) =>
+            m.workspaceFolderService.importWorkspaceFromZip(),
+          );
           onAfterSelect?.();
         }}
       />
@@ -87,7 +99,9 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
         commandId="workspace.saveFolder"
         onSelect={() => {
           if (activeWorkspace) {
-            void workspaceFolderService.saveWorkspaceToFolder(activeWorkspace);
+            void loadWorkspaceFolderService().then((m) =>
+              m.workspaceFolderService.saveWorkspaceToFolder(activeWorkspace),
+            );
           }
           onAfterSelect?.();
         }}

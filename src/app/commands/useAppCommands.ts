@@ -3,7 +3,7 @@ import { commandBus } from "../../core/commands/commandBus";
 import { useEditorStore } from "../../features/tabs/store";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
-import { workspaceFolderService } from "../../features/workspace/services/workspaceFolderService";
+import { loadWorkspaceFolderService } from "../../features/workspace/utils/folderSyncSupport";
 import { tabLifecycleCoordinator } from "../coordinators/tabLifecycleCoordinator";
 import { useUiStore } from "../store/uiStore";
 import type { useEditorCommands } from "../../features/editor/hooks/useEditorCommands";
@@ -47,7 +47,8 @@ export function useAppCommands(
       "workspace.save": () => {
         const ws = getActiveWorkspace();
         if (!ws) return;
-        void workspaceFolderService.saveWorkspace(ws.id).then((result) => {
+        void loadWorkspaceFolderService().then(async ({ workspaceFolderService }) => {
+          const result = await workspaceFolderService.saveWorkspace(ws.id);
           if (result === "no-folder") {
             void workspaceFolderService.saveWorkspaceToFolder(ws);
           }
@@ -55,10 +56,17 @@ export function useAppCommands(
       },
       "workspace.saveFolder": () => {
         const ws = getActiveWorkspace();
-        if (ws) void workspaceFolderService.saveWorkspaceToFolder(ws);
+        if (ws) {
+          void loadWorkspaceFolderService().then((m) =>
+            m.workspaceFolderService.saveWorkspaceToFolder(ws),
+          );
+        }
       },
-      "workspace.openFolder": () =>
-        void workspaceFolderService.openFolderAsWorkspace(),
+      "workspace.openFolder": () => {
+        void loadWorkspaceFolderService().then((m) =>
+          m.workspaceFolderService.openFolderAsWorkspace(),
+        );
+      },
       "workspace.cloudSync": () =>
         useUiStore.getState().openModal("cloudSync"),
       "workspace.info": () =>

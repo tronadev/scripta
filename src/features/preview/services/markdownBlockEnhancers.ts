@@ -19,6 +19,10 @@ import {
 } from "./mermaidRenderService";
 import { VectorExportMenu } from "../components/VectorExportMenu";
 import { MermaidErrorBanner } from "../components/MermaidErrorBanner";
+import {
+  formatCodeLanguageLabel,
+  highlightCodeElement,
+} from "./markdownCodeHighlight";
 
 export interface ExpandedDiagram {
   svgContent: string;
@@ -436,8 +440,12 @@ export const codeBlockEnhancer: MarkdownBlockEnhancer = (ctx) => {
     header.setAttribute("data-no-print", "true");
 
     const langBadge = document.createElement("span");
-    langBadge.textContent = lang || "text";
+    langBadge.textContent = formatCodeLanguageLabel(lang);
     header.appendChild(langBadge);
+
+    if (codeEl.dataset.highlighted !== "true") {
+      highlightCodeElement(codeEl, lang);
+    }
 
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";

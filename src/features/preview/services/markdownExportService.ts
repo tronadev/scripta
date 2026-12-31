@@ -22,7 +22,18 @@ h2 { font-size: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25re
 pre { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; overflow-x: auto; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; }
 :not(pre) > code { background: #f1f5f9; padding: 0.15em 0.4em; border-radius: 4px; }
-blockquote { border-left: 3px solid #10b981; margin: 1rem 0; padding: 0.4rem 1rem; background: #f8fafc; color: #334155; }
+blockquote { border-left: 3px solid #10b981; margin: 1rem 0; padding: 0.4rem 1rem; background: #f8fafc; color: #334155; quotes: none; }
+blockquote p::before, blockquote p::after { content: none; }
+.md-code-block { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
+.md-code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.35rem 0.65rem; background: #e2e8f0; font-family: ui-monospace, monospace; font-size: 0.75rem; }
+.md-code-block > pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.md-tok-keyword { color: #8839ef; font-weight: 500; }
+.md-tok-string { color: #40a02b; }
+.md-tok-comment { color: #6c6f85; font-style: italic; }
+.md-tok-number, .md-tok-type { color: #b4690e; }
+.md-tok-fn, .md-tok-attr, .md-tok-command { color: #1e66f5; }
+.md-tok-tag { color: #d20f39; }
+.md-tok-operator { color: #179299; }
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 th, td { border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; text-align: left; }
 th { background: #f1f5f9; }
@@ -40,6 +51,15 @@ img, svg { max-width: 100%; height: auto; }
   pre, :not(pre) > code, th { background: #252538; border-color: #313244; }
   td { border-color: #313244; }
   blockquote { background: #252538; color: #9399b2; }
+  .md-code-block { background: #252538; border-color: #313244; }
+  .md-code-header { background: #1e1e2e; }
+  .md-tok-keyword { color: #cba6f7; }
+  .md-tok-string { color: #a6e3a1; }
+  .md-tok-comment { color: #6c7086; }
+  .md-tok-number, .md-tok-type { color: #f9e2af; }
+  .md-tok-fn, .md-tok-attr, .md-tok-command { color: #89b4fa; }
+  .md-tok-tag { color: #f38ba8; }
+  .md-tok-operator { color: #94e2d5; }
   .md-alert { background: rgba(137, 180, 250, 0.12); border-color: #89b4fa; }
   .md-alert-tip { background: rgba(166, 227, 161, 0.12); border-color: #a6e3a1; }
   .md-alert-important { background: rgba(203, 166, 247, 0.12); border-color: #cba6f7; }

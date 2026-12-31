@@ -336,4 +336,26 @@ describe("MarkdownAdapter", () => {
     });
     expect(setHeaderActions).toHaveBeenCalled();
   });
+
+  it("renders friendly code language labels and syntax highlight tokens in preview", async () => {
+    const md = [
+      "# Scripta Markdown Sample",
+      "",
+      "```ts",
+      "export function greet(name: string): string {",
+      "  return `Hello, ${name}!`;",
+      "}",
+      "```",
+    ].join("\n");
+
+    const { container } = render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      const h1 = container.querySelector("h1");
+      expect(h1?.textContent).toBe("Scripta Markdown Sample");
+      expect(h1?.getAttribute("data-source-line")).toBe("1");
+      expect(screen.getByText("TypeScript")).toBeInTheDocument();
+      expect(container.querySelector(".md-tok-keyword")?.textContent).toBe("export");
+    });
+  });
 });

@@ -4,6 +4,7 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import type { MarkdownExtensionOptions } from "../../../core/types/file.types";
 import { markdownHangingIndent } from "./markdownHangingIndent";
 import { markdownFormattingKeymap } from "./markdownCommands";
+import { markdownMathHighlight } from "./markdownMathHighlight";
 
 /**
  * Lazy language descriptions for syntax highlighting inside fenced code blocks.
@@ -105,6 +106,7 @@ export function markdownExtension(
       pasteURLAsLink: true,
     }),
     markdownFormattingKeymap,
+    markdownMathHighlight,
     hangingIndent && lineWrapping ? markdownHangingIndent : [],
   ];
 }

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import type { PreviewMode } from "../../core/types/file.types";
+import { useIsMobileViewport } from "../hooks/useViewportMode";
 
 interface SplitPaneProps {
   left: React.ReactNode;
@@ -57,17 +58,7 @@ export const SplitPane: React.FC<SplitPaneProps> = ({
   }, [onRatioChange]);
 
   // Mobile screen detection (< 768px)
-  const [isMobile, setIsMobile] = useState<boolean>(
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
-  );
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const isMobile = useIsMobileViewport();
 
   // Điều kiện hiển thị pane theo previewMode
   const shouldRenderPreview = showPreview && previewMode !== "editor-only";

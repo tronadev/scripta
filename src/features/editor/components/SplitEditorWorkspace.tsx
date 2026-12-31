@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { ArrowLeftRight, X } from "lucide-react";
 import type { FileTab } from "../../../core/types/file.types";
+import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
 import { useEditorStore } from "../../tabs/store";
 import { useEditorView } from "../context/useEditorView";
 import { DEFAULT_EDITOR_PANE_ID } from "../bridge/types";
@@ -34,15 +35,7 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
 
-  const [isMobile, setIsMobile] = useState<boolean>(
-    typeof window !== "undefined" ? window.innerWidth < 768 : false,
-  );
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  const isMobile = useIsMobileViewport();
 
   // Resolve secondary tab; fallback gracefully if it was closed
   const secondaryTab =

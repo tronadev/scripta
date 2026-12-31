@@ -2,28 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { MODAL_LAYOUT } from "../constants/modal";
 import { Z_INDEX } from "../../core/constants/zIndex";
-
-let openModalCount = 0;
-let previousBodyOverflow = "";
-let previousHtmlOverflow = "";
-
-function lockDocumentScroll(): () => void {
-  if (typeof document === "undefined") return () => {};
-  if (openModalCount === 0) {
-    previousBodyOverflow = document.body.style.overflow;
-    previousHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-  }
-  openModalCount += 1;
-  return () => {
-    openModalCount = Math.max(0, openModalCount - 1);
-    if (openModalCount === 0) {
-      document.body.style.overflow = previousBodyOverflow;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-    }
-  };
-}
+import { lockDocumentScroll } from "../utils/scrollLock";
 
 export interface ModalWrapperProps {
   isOpen: boolean;

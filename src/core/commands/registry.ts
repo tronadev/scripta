@@ -132,7 +132,13 @@ export const COMMANDS: Record<CommandId, Command> = {
     id: "file.tabInfo",
     label: "Tab Information...",
     category: "File",
-    defaultKeybinding: null,
+    defaultKeybinding: {
+      key: "KeyI",
+      alt: true,
+      ctrl: false,
+      shift: true,
+      meta: false,
+    },
   },
 
   // --- Workspace ---
@@ -186,9 +192,15 @@ export const COMMANDS: Record<CommandId, Command> = {
   },
   "workspace.info": {
     id: "workspace.info",
-    label: "Workspace Information",
+    label: "Workspace Information...",
     category: "File",
-    defaultKeybinding: null,
+    defaultKeybinding: {
+      key: "KeyW",
+      alt: true,
+      ctrl: false,
+      shift: true,
+      meta: false,
+    },
   },
 
   // --- Edit (Core) ---

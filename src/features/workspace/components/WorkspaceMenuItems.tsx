@@ -167,7 +167,7 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
           {/* View Workspace Information */}
           <DropdownMenu.Item
             icon={<Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
-            label="View Information"
+            label="View Information..."
             commandId="workspace.info"
             onSelect={() => {
               useUiStore.getState().openModal("workspaceInfo");

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FilePlus,
   FolderOpen,
@@ -37,6 +38,8 @@ import { useIsWorkspaceLocked } from "../../workspace/hooks/useWorkspaceVault";
 import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
 import { BookmarkMenuItems } from "./BookmarkMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { MobilePopupSurface } from "../../../shared/components/dropdown/MobilePopupSurface";
+import { useDropdown } from "../../../shared/components/dropdownContext";
 import {
   detectLanguageFromContent,
   formatLanguageDisplayName,
@@ -58,6 +61,7 @@ import { ShareMenuItems } from "./ShareMenuItems";
 import { ConvertCaseMenuItems } from "./ConvertCaseMenuItems";
 
 export const Toolbar: React.FC = () => {
+  const [isMobileBookmarksOpen, setIsMobileBookmarksOpen] = useState(false);
   const tabs = useEditorStore((s) => s.tabs);
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const activeTab = tabs.find((t) => t.id === activeTabId);
@@ -285,6 +289,33 @@ export const Toolbar: React.FC = () => {
           <Search className="w-4 h-4 text-[var(--accent-purple)]" />
         </button>
 
+        {/* Bookmarks Dropdown Button (Desktop) */}
+        {canUseBookmarks && (
+          <div className="hidden md:inline-flex">
+            <DropdownMenu
+              align="left"
+              trigger={
+                <button
+                  className="toolbar-btn flex items-center gap-1 px-2 text-xs relative"
+                  title="Line Bookmarks"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  {bookmarkCount > 0 && (
+                    <span className="min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[0.625rem] font-bold rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] leading-none tabular-nums">
+                      {bookmarkCount}
+                    </span>
+                  )}
+                  <span className="text-[0.5625rem] text-[var(--text-muted)]">
+                    ▾
+                  </span>
+                </button>
+              }
+            >
+              <BookmarkMenuItems controller={editorCmds} />
+            </DropdownMenu>
+          </div>
+        )}
+
         <button
           onClick={() => setFontSize(1)}
           disabled={isWorkspaceLocked}
@@ -498,29 +529,6 @@ export const Toolbar: React.FC = () => {
         </div>
 
         <div className="hidden md:block w-[1px] h-5 bg-[var(--border-color)] mx-0.5" />
-
-        {/* Bookmarks Dropdown Button (Desktop) */}
-        {canUseBookmarks && (
-          <DropdownMenu
-            align="right"
-            trigger={
-              <button
-                className="toolbar-btn hidden md:flex items-center gap-1 px-2 text-xs relative"
-                title="Line Bookmarks"
-              >
-                <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
-                {bookmarkCount > 0 && (
-                  <span className="min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[0.625rem] font-bold rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] leading-none tabular-nums">
-                    {bookmarkCount}
-                  </span>
-                )}
-                <span className="text-[0.5625rem] text-[var(--text-muted)]">▾</span>
-              </button>
-            }
-          >
-            <BookmarkMenuItems controller={editorCmds} />
-          </DropdownMenu>
-        )}
 
         {/* Lock / Unlock Toggle Button (Desktop) */}
         {activeTab && (
@@ -737,22 +745,10 @@ export const Toolbar: React.FC = () => {
               onSelect={toggleLineWrapping}
             />
 
-            {/* Code Folding (Mobile) */}
-            <DropdownMenu.Item
-              icon={
-                <FoldVertical className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              }
-              label="Fold All"
-              commandId="view.foldAll"
-              onSelect={editorCmds.foldAll}
-            />
-            <DropdownMenu.Item
-              icon={
-                <UnfoldVertical className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              }
-              label="Unfold All"
-              commandId="view.unfoldAll"
-              onSelect={editorCmds.unfoldAll}
+            {/* Code Folding (Mobile - single row) */}
+            <MobileFoldActionsRow
+              onFoldAll={editorCmds.foldAll}
+              onUnfoldAll={editorCmds.unfoldAll}
             />
 
             {/* Convert Case to Submenu (Mobile Accordion) */}
@@ -765,14 +761,13 @@ export const Toolbar: React.FC = () => {
               <ConvertCaseMenuItems editorCmds={editorCmds} />
             </DropdownMenu.Sub>
 
-            {/* Bookmarks Submenu (Mobile) */}
+            {/* Bookmarks (opens its own bottom sheet on mobile) */}
             {canUseBookmarks && (
-              <DropdownMenu.Sub
+              <DropdownMenu.Item
                 label={`Bookmarks${bookmarkCount > 0 ? ` (${bookmarkCount})` : ""}`}
                 icon={<Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />}
-              >
-                <BookmarkMenuItems controller={editorCmds} />
-              </DropdownMenu.Sub>
+                onSelect={() => setIsMobileBookmarksOpen(true)}
+              />
             )}
 
             <DropdownMenu.Separator />
@@ -808,9 +803,68 @@ export const Toolbar: React.FC = () => {
                 onCopyAppLink={handleCopyAppLink}
               />
             </DropdownMenu.Sub>
-          </DropdownMenu>
+            </DropdownMenu>
         </div>
       </div>
+
+      {/* Dedicated Mobile Bottom Sheet for Bookmarks */}
+      {isMobileBookmarksOpen &&
+        canUseBookmarks &&
+        createPortal(
+          <MobilePopupSurface
+            variant="sheet"
+            title={`Bookmarks${bookmarkCount > 0 ? ` (${bookmarkCount})` : ""}`}
+            onClose={() => setIsMobileBookmarksOpen(false)}
+          >
+            <DropdownMenu.Surface
+              onClose={() => setIsMobileBookmarksOpen(false)}
+            >
+              <BookmarkMenuItems controller={editorCmds} />
+            </DropdownMenu.Surface>
+          </MobilePopupSurface>,
+          document.body,
+        )}
+    </div>
+  );
+};
+
+interface MobileFoldActionsRowProps {
+  onFoldAll: () => void;
+  onUnfoldAll: () => void;
+}
+
+const MobileFoldActionsRow: React.FC<MobileFoldActionsRowProps> = ({
+  onFoldAll,
+  onUnfoldAll,
+}) => {
+  const { close } = useDropdown();
+
+  return (
+    <div className="flex items-center gap-2 px-4 py-1.5">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onFoldAll();
+          close();
+        }}
+        className="flex-1 h-9 px-3 rounded-md flex items-center justify-center gap-2 text-[0.8125rem] text-[var(--text-main)] border border-[var(--border-color)] bg-[var(--bg-app)] hover:bg-[var(--bg-tab-hover)] active:scale-95 transition-all cursor-pointer"
+      >
+        <FoldVertical className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+        <span className="truncate">Fold All</span>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onUnfoldAll();
+          close();
+        }}
+        className="flex-1 h-9 px-3 rounded-md flex items-center justify-center gap-2 text-[0.8125rem] text-[var(--text-main)] border border-[var(--border-color)] bg-[var(--bg-app)] hover:bg-[var(--bg-tab-hover)] active:scale-95 transition-all cursor-pointer"
+      >
+        <UnfoldVertical className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+        <span className="truncate">Unfold All</span>
+      </button>
     </div>
   );
 };

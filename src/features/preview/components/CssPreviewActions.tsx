@@ -68,6 +68,9 @@ export const CssPreviewActions: React.FC<CssPreviewActionsProps> = ({
     <div className="flex items-center gap-1.5 select-none">
       <DropdownMenu
         align="right"
+        mobilePresentation="sheet"
+        mobileTitle="CSS Preview Options"
+        mobileBackdrop="light"
         trigger={
           <button
             type="button"

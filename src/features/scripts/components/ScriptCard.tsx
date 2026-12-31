@@ -188,6 +188,8 @@ export const ScriptCard: React.FC<ScriptCardProps> = ({
           <DropdownMenu
             align="right"
             alignGutter={false}
+            mobilePresentation="sheet"
+            mobileTitle={script.name}
             trigger={
               <button
                 type="button"

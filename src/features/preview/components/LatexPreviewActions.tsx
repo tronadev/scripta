@@ -99,6 +99,9 @@ export const LatexPreviewActions: React.FC<LatexPreviewActionsProps> = ({
       <DropdownMenu
         align="right"
         openOnHover
+        mobilePresentation="sheet"
+        mobileTitle="LaTeX Options"
+        mobileBackdrop="light"
         className="min-w-[205px]"
         trigger={
           <button

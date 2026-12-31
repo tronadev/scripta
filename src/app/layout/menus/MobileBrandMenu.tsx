@@ -22,7 +22,8 @@ export const MobileBrandMenu: React.FC = () => {
   return (
     <div className="md:hidden shrink-0">
       <DropdownMenu
-        topDialogOnMobile
+        mobilePresentation="sheet"
+        mobileTitle={APP_TITLE}
         align="right"
         trigger={
           <button

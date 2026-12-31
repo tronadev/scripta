@@ -45,7 +45,8 @@ export const ViewMenu: React.FC<ViewMenuProps> = ({
 
   return (
     <DropdownMenu
-      topDialogOnMobile
+      mobilePresentation="sheet"
+      mobileTitle="View"
       alignGutter
       trigger={<span className={triggerClass}>View</span>}
     >

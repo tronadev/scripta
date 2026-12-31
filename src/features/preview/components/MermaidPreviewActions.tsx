@@ -53,6 +53,9 @@ export const MermaidPreviewActions: React.FC<MermaidPreviewActionsProps> = ({
     <DropdownMenu
       align="right"
       openOnHover
+      mobilePresentation="sheet"
+      mobileTitle="Mermaid Options"
+      mobileBackdrop="light"
       trigger={
         <button
           type="button"

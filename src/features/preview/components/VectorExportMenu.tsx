@@ -140,6 +140,8 @@ export const VectorExportMenu: React.FC<VectorExportMenuProps> = ({
   return (
     <DropdownMenu
       align="right"
+      mobilePresentation="sheet"
+      mobileTitle="Export Diagram"
       className={`min-w-[190px] ${className}`}
       trigger={
         <button

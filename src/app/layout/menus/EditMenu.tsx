@@ -19,7 +19,8 @@ export const EditMenu: React.FC<EditMenuProps> = ({
 
   return (
     <DropdownMenu
-      topDialogOnMobile
+      mobilePresentation="sheet"
+      mobileTitle="Edit"
       trigger={<span className={triggerClass}>Edit</span>}
     >
       <DropdownMenu.Item

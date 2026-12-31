@@ -69,7 +69,8 @@ export const FileMenu: React.FC<FileMenuProps> = ({
 
   return (
     <DropdownMenu
-      topDialogOnMobile
+      mobilePresentation="sheet"
+      mobileTitle="File"
       trigger={<span className={triggerClass}>File</span>}
       alignGutter
     >

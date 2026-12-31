@@ -228,6 +228,9 @@ export const JsonPreviewActions: React.FC<JsonPreviewActionsProps> = ({
       <DropdownMenu
         align="right"
         openOnHover
+        mobilePresentation="sheet"
+        mobileTitle="JSON Options"
+        mobileBackdrop="light"
         className="min-w-[210px]"
         trigger={
           <button

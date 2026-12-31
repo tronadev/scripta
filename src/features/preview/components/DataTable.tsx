@@ -92,7 +92,6 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const [contextMenu, setContextMenu] =
     useState<DataTableContextMenuState | null>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
   const colInputRef = useRef<HTMLInputElement>(null);
 
   const colKey = editingColumn?.oldName ?? null;
@@ -105,32 +104,6 @@ export const DataTable: React.FC<DataTableProps> = ({
     }
     prevColKeyRef.current = colKey;
   }, [colKey]);
-
-  useEffect(() => {
-    if (!contextMenu) return;
-
-    const handleMouseDown = (e: MouseEvent) => {
-      if (
-        contextMenuRef.current &&
-        !contextMenuRef.current.contains(e.target as Node)
-      ) {
-        setContextMenu(null);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setContextMenu(null);
-      }
-    };
-
-    window.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [contextMenu]);
 
   const handleCommitCell = useCallback(() => {
     if (!editingCell) return;
@@ -394,7 +367,6 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {contextMenu && (
         <DataTableContextMenu
-          menuRef={contextMenuRef}
           contextMenu={contextMenu}
           columns={columns}
           onClose={() => setContextMenu(null)}

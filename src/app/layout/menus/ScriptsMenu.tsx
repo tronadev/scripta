@@ -57,7 +57,8 @@ export const ScriptsMenu: React.FC<ScriptsMenuProps> = ({ triggerClass }) => {
 
   return (
     <DropdownMenu
-      topDialogOnMobile
+      mobilePresentation="sheet"
+      mobileTitle="Scripts"
       trigger={<span className={triggerClass}>Scripts</span>}
     >
       <DropdownMenu.Item

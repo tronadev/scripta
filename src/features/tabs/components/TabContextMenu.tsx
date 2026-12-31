@@ -62,7 +62,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const otherWorkspaces = workspaces.filter((w) => w.id !== activeWorkspaceId);
 
   return (
-    <ContextMenu x={x} y={y} onClose={onClose}>
+    <ContextMenu x={x} y={y} onClose={onClose} mobileTitle={tab.name}>
       {/* 1. Pin / Unpin */}
       <ContextMenu.Item
         label={tab.isPinned ? "Unpin" : "Pin"}
@@ -183,7 +183,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
       <ContextMenu.Item
         label="Close"
         icon={<X className="w-3.5 h-3.5 text-[var(--accent-red)]" />}
-        shortcut="Alt+W"
+        commandId="file.closeTab"
         onSelect={() => closeTab(tab.id)}
       />
 

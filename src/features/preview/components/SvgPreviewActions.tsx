@@ -42,6 +42,9 @@ export const SvgPreviewActions: React.FC<SvgPreviewActionsProps> = ({
     <DropdownMenu
       align="right"
       openOnHover
+      mobilePresentation="sheet"
+      mobileTitle="SVG Options"
+      mobileBackdrop="light"
       className="min-w-[205px]"
       trigger={
         <button

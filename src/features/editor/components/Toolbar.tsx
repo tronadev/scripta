@@ -705,6 +705,8 @@ export const Toolbar: React.FC = () => {
         <div className="md:hidden">
           <DropdownMenu
             align="right"
+            mobilePresentation="sheet"
+            mobileTitle="More Actions"
             trigger={
               <button className="toolbar-btn relative" title="More Options">
                 <MoreVertical className="w-4 h-4 text-[var(--text-muted)]" />
@@ -713,7 +715,6 @@ export const Toolbar: React.FC = () => {
                 )}
               </button>
             }
-            className="w-[60vw]"
           >
             {/* Lock / Unlock active file on mobile */}
             {activeTab && (
@@ -831,8 +832,9 @@ export const Toolbar: React.FC = () => {
               icon={
                 <FolderGit2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
               }
+              alignGutter
             >
-              <WorkspaceFolderSyncMenuItems showIcon={false} />
+              <WorkspaceFolderSyncMenuItems />
             </DropdownMenu.Sub>
 
             <DropdownMenu.Separator />

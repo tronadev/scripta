@@ -437,10 +437,48 @@ export function DropdownGroup({
   );
 }
 
+export interface DropdownMenuSurfaceProps {
+  children: ReactNode;
+  onClose: () => void;
+  alignGutter?: boolean;
+  mobilePresentation?: MobilePopupPresentation;
+}
+
+/**
+ * Provides DropdownMenu context & exclusive-accordion scoping inside standalone
+ * surfaces (e.g. `MobileNavigationDrawer`) so shared `*MenuItems` components
+ * can be reused without importing internal context modules.
+ */
+export function DropdownMenuSurface({
+  children,
+  onClose,
+  alignGutter = false,
+  mobilePresentation = "sheet",
+}: DropdownMenuSurfaceProps) {
+  const isMobile = useIsMobileViewport();
+  const isTouchInput = useIsTouchInput();
+
+  const contextValue: DropdownContextValue = {
+    isOpen: true,
+    close: onClose,
+    isMobile,
+    isTouchInput,
+    mobilePresentation,
+    alignGutter,
+  };
+
+  return (
+    <DropdownContext.Provider value={contextValue}>
+      <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
+    </DropdownContext.Provider>
+  );
+}
+
 DropdownMenu.Item = DropdownMenuItem;
 DropdownMenu.Sub = DropdownMenuSub;
 DropdownMenu.Label = DropdownMenuLabel;
 DropdownMenu.Separator = DropdownMenuSeparator;
 DropdownMenu.Group = DropdownGroup;
+DropdownMenu.Surface = DropdownMenuSurface;
 
 export default DropdownMenu;

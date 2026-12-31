@@ -5,16 +5,19 @@ import { useSwipeToDismiss } from "../useSwipeToDismiss";
 
 function TestSheet({
   enabled = true,
+  direction = "down",
   onDismiss,
   initialScrollTop = 0,
 }: {
   enabled?: boolean;
+  direction?: "down" | "left" | "right";
   onDismiss: () => void;
   initialScrollTop?: number;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const swipe = useSwipeToDismiss({
     enabled,
+    direction,
     onDismiss,
     scrollContainerRef: scrollRef,
     thresholdPx: 80,
@@ -42,6 +45,7 @@ function TestSheet({
         Content
       </div>
       <span data-testid="offset">{swipe.offsetY}</span>
+      <span data-testid="offset-x">{swipe.offsetX}</span>
     </div>
   );
 }
@@ -105,5 +109,57 @@ describe("useSwipeToDismiss", () => {
 
     fireEvent.touchEnd(handle);
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("dismisses left drawer on leftward swipe past threshold and ignores rightward/vertical drags", () => {
+    const onDismiss = vi.fn();
+    const { getByTestId } = render(
+      <TestSheet direction="left" onDismiss={onDismiss} />,
+    );
+    const content = getByTestId("content");
+
+    // Ignore rightward swipe
+    fireEvent.touchStart(content, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(content, { touches: [{ clientX: 220, clientY: 100 }] });
+    expect(Number(getByTestId("offset-x").textContent)).toBe(0);
+    fireEvent.touchEnd(content);
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // Ignore vertical scroll
+    fireEvent.touchStart(content, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(content, { touches: [{ clientX: 70, clientY: 220 }] });
+    expect(Number(getByTestId("offset-x").textContent)).toBe(0);
+    fireEvent.touchEnd(content);
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // Dismiss on leftward swipe >= 80px
+    fireEvent.touchStart(content, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchMove(content, { touches: [{ clientX: 100, clientY: 105 }] });
+    expect(Number(getByTestId("offset-x").textContent)).toBe(-100);
+    fireEvent.touchEnd(content);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(Number(getByTestId("offset-x").textContent)).toBe(0);
+  });
+
+  it("dismisses right drawer on rightward swipe past threshold and ignores leftward drags", () => {
+    const onDismiss = vi.fn();
+    const { getByTestId } = render(
+      <TestSheet direction="right" onDismiss={onDismiss} />,
+    );
+    const handle = getByTestId("handle");
+
+    // Ignore leftward drag
+    fireEvent.touchStart(handle, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchMove(handle, { touches: [{ clientX: 90, clientY: 100 }] });
+    expect(Number(getByTestId("offset-x").textContent)).toBe(0);
+    fireEvent.touchEnd(handle);
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // Dismiss on rightward drag >= 80px
+    fireEvent.touchStart(handle, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(handle, { touches: [{ clientX: 195, clientY: 110 }] });
+    expect(Number(getByTestId("offset-x").textContent)).toBe(95);
+    fireEvent.touchEnd(handle);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

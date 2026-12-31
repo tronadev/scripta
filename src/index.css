@@ -534,9 +534,29 @@
   animation: sheetSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes drawerSlideInLeft {
+  from { opacity: 0.8; transform: translateX(-100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-drawer-left {
+  animation: drawerSlideInLeft 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes drawerSlideInRight {
+  from { opacity: 0.8; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-drawer-right {
+  animation: drawerSlideInRight 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
-  .animate-sheet-up {
+  .animate-sheet-up,
+  .animate-drawer-left,
+  .animate-drawer-right {
     animation-duration: 0.01ms !important;
   }
 }

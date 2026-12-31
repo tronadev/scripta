@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { FolderCheck, Lock, Menu, PanelRight, ShieldCheck } from "lucide-react";
 import { useEditorStore } from "../../features/tabs/store";
+import { promptRenameTab } from "../../features/tabs/services/promptRenameTab";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../features/workspace/hooks/useWorkspaceVault";
@@ -48,6 +49,20 @@ export const MobileAppBar: React.FC = () => {
   const isNavOpen = Boolean(useUiStore((s) => s.openModals.mobileNavDrawer));
   const isTabsOpen = Boolean(useUiStore((s) => s.openModals.mobileTabDrawer));
 
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressStartRef.current = null;
+  };
+
+  useEffect(() => clearLongPress, []);
+
   const showCloudDot =
     !isWorkspaceLocked &&
     (Boolean(activeWorkspace?.lastSyncedAt) ||
@@ -82,11 +97,49 @@ export const MobileAppBar: React.FC = () => {
     : "var(--text-muted)";
 
   const handleCenterClick = () => {
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
     if (isWorkspaceLocked || !activeTab) {
       openModal("workspaceInfo");
       return;
     }
     openModal("tabInfo");
+  };
+
+  const handleCenterPointerDown = (e: React.PointerEvent) => {
+    if (isWorkspaceLocked || !activeTab) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    clearLongPress();
+    longPressTriggeredRef.current = false;
+    longPressStartRef.current = { x: e.clientX, y: e.clientY };
+
+    const tabToRename = activeTab;
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressStartRef.current = null;
+      longPressTriggeredRef.current = true;
+      if ("vibrate" in navigator) {
+        try {
+          navigator.vibrate?.(35);
+        } catch {
+          // ignore vibration errors
+        }
+      }
+      void promptRenameTab(tabToRename);
+    }, 450);
+  };
+
+  const handleCenterPointerMove = (e: React.PointerEvent) => {
+    if (!longPressStartRef.current) return;
+    const dist = Math.hypot(
+      e.clientX - longPressStartRef.current.x,
+      e.clientY - longPressStartRef.current.y,
+    );
+    if (dist > 10) {
+      clearLongPress();
+    }
   };
 
   return (
@@ -109,6 +162,21 @@ export const MobileAppBar: React.FC = () => {
       <button
         type="button"
         onClick={handleCenterClick}
+        onPointerDown={handleCenterPointerDown}
+        onPointerMove={handleCenterPointerMove}
+        onPointerUp={clearLongPress}
+        onPointerLeave={clearLongPress}
+        onPointerCancel={clearLongPress}
+        onContextMenu={(e) => {
+          if (!isWorkspaceLocked && activeTab) {
+            e.preventDefault();
+          }
+        }}
+        title={
+          !isWorkspaceLocked && activeTab
+            ? "Tap for Tab Info • Hold to Rename"
+            : undefined
+        }
         aria-label={
           isWorkspaceLocked
             ? `Workspace information: ${activeWorkspace?.name ?? "Locked Workspace"}`

@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
+
+const mockPromptRenameTab = vi.fn();
+vi.mock("../../../features/tabs/services/promptRenameTab", () => ({
+  promptRenameTab: (tab: unknown) => mockPromptRenameTab(tab),
+}));
 
 vi.mock("../../../core/utils/idbStorage", () => ({
   saveSessionTabs: vi.fn().mockResolvedValue(undefined),
@@ -16,6 +21,7 @@ import { workspaceKeyring } from "../../../features/workspace/security/workspace
 
 describe("MobileAppBar", () => {
   beforeEach(() => {
+    mockPromptRenameTab.mockReset();
     workspaceKeyring.lockAll();
     useUiStore.setState({ openModals: {} });
     useWorkspaceStore.setState({
@@ -113,5 +119,30 @@ describe("MobileAppBar", () => {
       screen.getByRole("button", { name: /Workspace information: Secret Vault/i }),
     );
     expect(useUiStore.getState().openModals.workspaceInfo).toBe(true);
+  });
+
+  it("triggers rename prompt on long-press without opening tabInfo", () => {
+    vi.useFakeTimers();
+    try {
+      render(<MobileAppBar />);
+      const centerBtn = screen.getByRole("button", {
+        name: /Tab information: config.json/i,
+      });
+
+      fireEvent.pointerDown(centerBtn, { button: 0, clientX: 100, clientY: 20 });
+      act(() => {
+        vi.advanceTimersByTime(460);
+      });
+      fireEvent.pointerUp(centerBtn);
+      fireEvent.click(centerBtn);
+
+      expect(mockPromptRenameTab).toHaveBeenCalledTimes(1);
+      expect(mockPromptRenameTab).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "t1", name: "config.json" }),
+      );
+      expect(useUiStore.getState().openModals.tabInfo).not.toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

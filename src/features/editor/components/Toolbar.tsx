@@ -18,6 +18,7 @@ import {
   X,
   MoreVertical,
   Folder,
+  FolderCheck,
   Lock,
   Unlock,
   WrapText,
@@ -166,6 +167,9 @@ export const Toolbar: React.FC = () => {
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspace?.id);
+  const isFolderLinked = Boolean(
+    activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
+  );
   const isEncryptedUnlocked =
     Boolean(activeWorkspace?.vault) && !isWorkspaceLocked;
   const autoSyncEnabled = useSettingsStore(
@@ -546,24 +550,28 @@ export const Toolbar: React.FC = () => {
             trigger={
               <button
                 className="toolbar-btn flex items-center gap-1.5 px-2 text-xs font-normal border-0 rounded-r-none hover:bg-[var(--bg-tab-hover)]"
-                title={`Active Workspace: ${activeWorkspace?.name || "Workspace"}${activeWorkspace?.lastSyncedAt ? " (Synced to Cloud)" : ""}`}
+                title={`Active Workspace: ${activeWorkspace?.name || "Workspace"}${isFolderLinked ? ` (Linked to "${activeWorkspace?.folderName}")` : ""}${activeWorkspace?.lastSyncedAt ? " · Cloud Synced" : ""}`}
                 aria-label={`Workspace: ${activeWorkspace?.name || "Workspace"}`}
               >
-                <div className="relative flex items-center shrink-0">
-                  <Folder
-                    className={`w-3.5 h-3.5 ${
-                      activeWorkspace?.lastSyncedAt
-                        ? "text-[var(--accent-blue)]"
-                        : "text-[var(--accent-yellow)]"
-                    }`}
-                  />
-                  {activeWorkspace?.lastSyncedAt && !isWorkspaceLocked && (
-                    <span
-                      className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--accent-blue)] ring-1 ring-[var(--bg-toolbar)]"
-                      title="Cloud Synced"
+                <span className="flex items-center shrink-0">
+                  {isFolderLinked ? (
+                    <FolderCheck
+                      className={`w-3.5 h-3.5 ${
+                        activeWorkspace?.lastSyncedAt
+                          ? "text-[var(--accent-blue)]"
+                          : "text-[var(--accent-yellow)]"
+                      }`}
+                    />
+                  ) : (
+                    <Folder
+                      className={`w-3.5 h-3.5 ${
+                        activeWorkspace?.lastSyncedAt
+                          ? "text-[var(--accent-blue)]"
+                          : "text-[var(--accent-yellow)]"
+                      }`}
                     />
                   )}
-                </div>
+                </span>
                 <span className="max-w-[110px] truncate text-[0.6875rem] text-[var(--text-main)] font-medium">
                   {activeWorkspace?.name || "Workspace"}
                 </span>

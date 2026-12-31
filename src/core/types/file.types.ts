@@ -115,6 +115,19 @@ export type TabIconTheme = "vibrant" | "accent" | "monochrome" | "pastel";
 
 export type JsonTheme = "default" | "onedark" | "dracula" | "monokai" | "nord";
 
+export type JsonIndentOption = 2 | 4 | "tab";
+
+export type JsonExpandDepth = 0 | 1 | 2 | -1;
+
+export type JsonDefaultView = "tree" | "auto-table";
+
+export interface JsonExtensionOptions {
+  /** Highlight JSON syntax errors inline with underline and hover tooltip (default true). */
+  syntaxDiagnostics?: boolean;
+  /** Show active-cursor JSONPath tooltip above the caret (default true). */
+  pathTooltip?: boolean;
+}
+
 export type PreviewPerformancePreset =
   | "eco"
   | "balanced"
@@ -172,6 +185,22 @@ export interface EditorSettings {
   vectorExportScale?: VectorExportScale;
   tabIconTheme?: TabIconTheme;
   jsonTheme?: JsonTheme;
+  /** Indentation used for JSON formatting and 2-way edits (default 2). */
+  jsonIndent?: JsonIndentOption;
+  /** Default expand depth for JSON Tree View (-1 = Expand All, default 2). */
+  jsonDefaultExpandDepth?: JsonExpandDepth;
+  /** Default view mode when JSON is table-compatible (default "tree"). */
+  jsonDefaultView?: JsonDefaultView;
+  /** Show numeric array indices (0:, 1:) in JSON Tree View (default true). */
+  jsonShowArrayIndices?: boolean;
+  /** Show collapsed item count badges in JSON Tree View (default true). */
+  jsonShowItemCounts?: boolean;
+  /** Automatically infer booleans/numbers/null/JSON when editing table cells (default true). */
+  jsonSmartTypeCast?: boolean;
+  /** Enable inline JSON syntax diagnostics in CodeMirror 6 (default true). */
+  jsonSyntaxDiagnostics?: boolean;
+  /** Show active-cursor JSONPath tooltip in CodeMirror 6 (default true). */
+  jsonPathTooltip?: boolean;
   previewPerfPreset?: PreviewPerformancePreset;
   autocompleteMode?: AutocompleteMode;
   /** Periodic cloud auto-sync (defaults to off until user enables) */

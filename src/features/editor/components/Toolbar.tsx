@@ -42,9 +42,11 @@ import { WorkspaceFolderSyncMenuItems } from "../../workspace/components/Workspa
 import { ThemeMenuItems } from "../../settings/components/ThemeMenuItems";
 import { BookmarkMenuItems } from "./BookmarkMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { detectLanguageFromContent } from "../../../core/utils/fileDetection";
+import {
+  detectLanguageFromContent,
+  formatLanguageDisplayName,
+} from "../../../core/utils/fileDetection";
 import { getFileIconConfig } from "../../../core/constants/fileTypeIcons";
-import type { SupportedLanguage } from "../../../core/types/file.types";
 import { useEditorCommands } from "../hooks/useEditorCommands";
 import { canUseSaveFilePicker } from "../../file-system/data/fileSystemApi";
 import { COMMANDS, keybindingToString } from "../../../core/commands/registry";
@@ -59,25 +61,6 @@ import {
 } from "../services/shareService";
 import { ShareMenuItems } from "./ShareMenuItems";
 import { ConvertCaseMenuItems } from "./ConvertCaseMenuItems";
-
-const LANGUAGE_DISPLAY_NAMES: Partial<Record<SupportedLanguage, string>> = {
-  javascript: "JavaScript",
-  typescript: "TypeScript",
-  markdown: "Markdown",
-  mermaid: "Mermaid",
-  python: "Python",
-  json: "JSON",
-  html: "HTML",
-  css: "CSS",
-  svg: "SVG",
-  csv: "CSV",
-  latex: "LaTeX",
-  plaintext: "Plain Text",
-};
-
-const formatLanguageDisplayName = (lang: SupportedLanguage): string =>
-  LANGUAGE_DISPLAY_NAMES[lang] ??
-  lang.charAt(0).toUpperCase() + lang.slice(1);
 
 export const Toolbar: React.FC = () => {
   const tabs = useEditorStore((s) => s.tabs);

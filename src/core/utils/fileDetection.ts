@@ -37,6 +37,28 @@ export function getPreviewTypeForLanguage(
   return LANGUAGE_REGISTRY[lang]?.defaultPreviewType ?? "none";
 }
 
+const LANGUAGE_DISPLAY_NAMES: Partial<Record<SupportedLanguage, string>> = {
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  markdown: "Markdown",
+  mermaid: "Mermaid",
+  python: "Python",
+  json: "JSON",
+  html: "HTML",
+  css: "CSS",
+  svg: "SVG",
+  csv: "CSV",
+  latex: "LaTeX",
+  plaintext: "Plain Text",
+};
+
+export function formatLanguageDisplayName(lang: SupportedLanguage): string {
+  return (
+    LANGUAGE_DISPLAY_NAMES[lang] ??
+    lang.charAt(0).toUpperCase() + lang.slice(1)
+  );
+}
+
 export function formatByteSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;

@@ -4,8 +4,9 @@ import {
   ExternalLink,
   FileCode2,
   Layers,
-  Cpu,
-  Sparkles,
+  FolderOpen,
+  Terminal,
+  Cloud,
 } from "lucide-react";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import {
@@ -17,19 +18,24 @@ import {
 } from "../../../core/constants/app";
 import { isRunningStandalone } from "../services/pwaInstallService";
 
-const libs: string[] = [
-  "CodeMirror 6",
-  "React 19",
-  "Zustand",
-  "Marked",
-  "KaTeX",
-  "Mermaid",
-  "DOMPurify",
-  "dnd-kit",
-  "Tailwind CSS",
-  "Lucide Icons",
-  "idb",
-  "fflate",
+interface OpenSourceLib {
+  name: string;
+  url: string;
+}
+
+const libs: OpenSourceLib[] = [
+  { name: "CodeMirror 6", url: "https://codemirror.net/" },
+  { name: "React 19", url: "https://react.dev/" },
+  { name: "Zustand", url: "https://zustand.docs.pmnd.rs/" },
+  { name: "Marked", url: "https://marked.js.org/" },
+  { name: "KaTeX", url: "https://katex.org/" },
+  { name: "Mermaid", url: "https://mermaid.js.org/" },
+  { name: "DOMPurify", url: "https://github.com/cure53/DOMPurify" },
+  { name: "dnd-kit", url: "https://dndkit.com/" },
+  { name: "Tailwind CSS", url: "https://tailwindcss.com/" },
+  { name: "Lucide Icons", url: "https://lucide.dev/" },
+  { name: "idb", url: "https://github.com/jakearchibald/idb" },
+  { name: "fflate", url: "https://github.com/101arrowz/fflate" },
 ];
 
 interface AboutModalProps {
@@ -52,11 +58,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
       title={`About ${APP_NAME}`}
       icon={<Info className="w-4 h-4 text-[var(--accent)]" />}
       maxWidthClass="max-w-xl"
-      badge={
-        <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-medium bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30">
-          v{APP_VERSION}
-        </span>
-      }
+      containerHeightClass="h-auto max-h-[85vh]"
       footer={
         <div className="flex items-center justify-between w-full">
           <span className="text-[0.6875rem] text-[var(--text-muted)]">
@@ -87,7 +89,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               <h3 className="text-base font-bold text-[var(--text-highlight)]">
                 {APP_NAME}
               </h3>
-              <span className="text-xs font-mono text-[var(--text-muted)]">
+              <span className="px-2 py-0.5 rounded-full text-[0.625rem] font-mono font-medium bg-[var(--accent)]/15 text-[var(--accent)] border border-[var(--accent)]/30">
                 v{APP_VERSION}
               </span>
               {isStandalone && (
@@ -115,8 +117,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <strong className="text-[var(--text-main)] font-medium">
                   CodeMirror 6 Core:
                 </strong>{" "}
-                Dynamic Compartments lifecycle, multi-language syntaxes,
-                configurable word wrap and code folding.
+                Live reconfiguration, multi-language syntax support,
+                configurable word wrap, and code folding.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -125,28 +127,37 @@ export const AboutModal: React.FC<AboutModalProps> = ({
                 <strong className="text-[var(--text-main)] font-medium">
                   Live Document Viewers:
                 </strong>{" "}
-                Instant Markdown rendering with KaTeX Math, Mermaid graphs, SVG
-                diagrams, and HTML sandbox.
+                Instant Markdown rendering with KaTeX math, Mermaid diagrams,
+                SVG previews, and HTML sandbox.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <Cpu className="w-4 h-4 text-[var(--accent-yellow)] shrink-0 mt-0.5" />
+              <FolderOpen className="w-4 h-4 text-[var(--status-warning-text)] shrink-0 mt-0.5" />
               <span>
                 <strong className="text-[var(--text-main)] font-medium">
                   Native File System Access:
                 </strong>{" "}
                 Direct disk read/write with legacy file picker fallback and
-                IndexedDB auto-save session safety.
+                local auto-save for session recovery.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-[var(--accent-purple)] shrink-0 mt-0.5" />
+              <Cloud className="w-4 h-4 text-[var(--accent-blue)] shrink-0 mt-0.5" />
               <span>
                 <strong className="text-[var(--text-main)] font-medium">
-                  Scripting Engine & Shortcuts:
+                  Cloud Sync & Tab Groups:
                 </strong>{" "}
-                Built-in script execution engine and fully customizable
-                keybinding mapper.
+                Zero-knowledge encrypted workspace sync with Dropbox and GitHub,
+                plus organized tab groups.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Terminal className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-[var(--text-main)] font-medium">
+                  Scripting & Shortcuts:
+                </strong>{" "}
+                Built-in script runner and fully customizable Shortcut Mapper.
               </span>
             </li>
           </ul>
@@ -157,14 +168,17 @@ export const AboutModal: React.FC<AboutModalProps> = ({
           <div className="text-[0.6875rem] font-semibold text-[var(--text-highlight)] uppercase tracking-wider">
             Open Source Libraries
           </div>
-          <div className="text-xs text-[var(--text-muted)] leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1">
-            {libs.map((lib, index) => (
-              <>
-                <span>{lib}</span>
-                {index !== libs.length - 1 && (
-                  <span className="text-[var(--border-color)]">•</span>
-                )}
-              </>
+          <div className="flex flex-wrap gap-1.5">
+            {libs.map((lib) => (
+              <a
+                key={lib.name}
+                href={lib.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-toolbar)] text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] hover:border-[var(--border-color)] hover:underline transition-colors"
+              >
+                {lib.name}
+              </a>
             ))}
           </div>
         </div>

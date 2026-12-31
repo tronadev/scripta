@@ -9,8 +9,6 @@ import { PreviewPanel } from "./features/preview/components/PreviewPanel";
 import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
-import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
-import { autoSyncScheduler } from "./features/storage/engine/autoSyncScheduler";
 import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "./features/workspace/hooks/useWorkspaceVault";
@@ -22,7 +20,7 @@ import {
   shouldPerformAutoCheck,
 } from "./features/settings/services/updateService";
 import { FileCode2 } from "lucide-react";
-import { GlobalDialogHost } from "./shared/dialog/GlobalDialogHost";
+import { useDialogStore } from "./shared/dialog/dialogStore";
 import { EmptyState } from "./shared/components/EmptyState";
 import { InlineBanner } from "./shared/components/InlineBanner";
 import { useEditorCommands } from "./features/editor/hooks/useEditorCommands";
@@ -110,6 +108,11 @@ const GoToModal = lazy(() =>
 const LockedWorkspaceView = lazy(
   () => import("./features/workspace/components/LockedWorkspaceView"),
 );
+const GlobalDialogHost = lazy(() =>
+  import("./shared/dialog/GlobalDialogHost").then((m) => ({
+    default: m.GlobalDialogHost,
+  })),
+);
 
 export const App: React.FC = () => {
   const initStore = useEditorStore((s) => s.initStore);
@@ -122,6 +125,11 @@ export const App: React.FC = () => {
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   if (isSearching && !hasOpenedSearch) {
     setHasOpenedSearch(true);
+  }
+  const hasActiveDialog = useDialogStore((s) => s.currentDialog !== null);
+  const [hasOpenedDialog, setHasOpenedDialog] = useState(false);
+  if (hasActiveDialog && !hasOpenedDialog) {
+    setHasOpenedDialog(true);
   }
   const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
@@ -161,7 +169,6 @@ export const App: React.FC = () => {
 
   const editorCmds = useEditorCommands();
   const initScriptStore = useScriptStore((s) => s.init);
-  const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
@@ -189,31 +196,44 @@ export const App: React.FC = () => {
   useAppCommands(editorCmds);
   useGlobalShortcuts();
 
-  // Init store, load session, and check automated updates
+  // Init store, load session, defer cloud sync bootstrap, and check automated updates
   useEffect(() => {
     const cleanupSystemTheme = initSystemThemeListener();
+    let disposed = false;
+    let disposeCloudSync: (() => void) | null = null;
 
     const initApp = async () => {
       await initStore();
       await initScriptStore();
       await workspaceCoordinator.init();
-      await initCloudStatus();
-      autoSyncScheduler.start();
+
+      if (!disposed) {
+        const { bootstrapCloudSync } = await import(
+          "./features/storage/bootstrap/initCloudSync"
+        );
+        const cleanup = await bootstrapCloudSync();
+        if (disposed) {
+          cleanup();
+        } else {
+          disposeCloudSync = cleanup;
+        }
+      }
 
       // Automated update check based on interval settings
-      if (shouldPerformAutoCheck()) {
+      if (!disposed && shouldPerformAutoCheck()) {
         const updateInfo = await checkForUpdates();
-        if (updateInfo.hasUpdate) {
+        if (!disposed && updateInfo.hasUpdate) {
           useUiStore.getState().openModal("appUpdate");
         }
       }
     };
     void initApp();
     return () => {
-      autoSyncScheduler.dispose();
+      disposed = true;
+      disposeCloudSync?.();
       cleanupSystemTheme();
     };
-  }, [initStore, initScriptStore, initCloudStatus]);
+  }, [initStore, initScriptStore]);
 
   // External File Watcher: Check for changes on window focus and periodically
   useEffect(() => {
@@ -457,7 +477,7 @@ export const App: React.FC = () => {
 
       <Suspense fallback={null}>
         {hasOpenedSearch && <FindReplaceModal />}
-        <GlobalDialogHost />
+        {hasOpenedDialog && <GlobalDialogHost />}
         {openModals.mobileTabDrawer && (
           <MobileTabDrawer
             isOpen={true}

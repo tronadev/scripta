@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Multi-Page Preview Printing & Full-Dataset Table/JSON Print:** Fixed long previews being clipped to a single page (`1 of 1`) when printing, restored crisp light-mode colors for inline code, alerts, syntax highlights, KaTeX, and Mermaid diagrams when printing from Dark Mode (auto-switching `auto` Mermaid diagrams to Light and preserving a readable dark card for explicit `dark` diagrams), prevented code line clipping and deformed checkboxes/icons, set the suggested PDF title to the active tab name, reset zoom transforms for printed images, fixed CSS preview iframe printing (`allow-modals`), and added full-dataset printing (all filtered & sorted rows with repeating headers, plus full light-themed JSON output) for CSV and JSON previews.
 - **Non-Secure HTTP Support:** Fixed workspace and tab creation failing when running Scripta over plain `http://` addresses without HTTPS.
 - **Language Detection Accuracy:** Fixed Markdown documents containing inline SVG snippets being misclassified as SVG files.
 - **Mermaid Theme Updates:** Fixed Mermaid diagrams not refreshing immediately when switching between Light, Dark, or System themes.

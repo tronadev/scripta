@@ -20,13 +20,16 @@ import { EmptyState } from "../../../shared/components/EmptyState";
 export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
+  setPrintHandler,
 }) => {
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
   const updateSession = usePreviewSessionStore((s) => s.updateSession);
   const { csvSemanticHighlight, defaultRowNumbers, defaultPageSize } =
     useTablePreviewSettings();
-  const searchQuery =
-    usePreviewSessionStore((s) => s.sessions[tab.id]?.filterQuery) ?? "";
+  const session = usePreviewSessionStore((s) => s.sessions[tab.id]);
+  const searchQuery = session?.filterQuery ?? "";
+  const sortState = session?.sortState;
+  const showRowNumbers = session?.showRowNumbers ?? defaultRowNumbers;
   const setSearchQuery = useCallback(
     (q: string) => updateSession(tab.id, { filterQuery: q, currentPage: 1 }),
     [tab.id, updateSession],
@@ -127,6 +130,42 @@ export const CsvAdapter: React.FC<PreviewAdapterProps> = ({
     searchQuery,
     setSearchQuery,
     tab.name,
+  ]);
+
+  // Register full-dataset print handler (bypasses pagination & lazy-loads print builder)
+  useEffect(() => {
+    if (!setPrintHandler) return;
+    if (!rawContent.trim() || parsed.columns.length === 0) {
+      setPrintHandler(null);
+      return;
+    }
+
+    setPrintHandler(async () => {
+      const { printTabularData } = await import("../services/tablePrintService");
+      await printTabularData({
+        title: tab.name,
+        subtitle: delimiterName,
+        columns: parsed.columns,
+        rows: parsed.rows,
+        searchQuery,
+        sortState,
+        showRowNumbers,
+        inferCellTypes: csvSemanticHighlight,
+      });
+    });
+
+    return () => setPrintHandler(null);
+  }, [
+    setPrintHandler,
+    rawContent,
+    parsed.columns,
+    parsed.rows,
+    tab.name,
+    delimiterName,
+    searchQuery,
+    sortState,
+    showRowNumbers,
+    csvSemanticHighlight,
   ]);
 
   if (!rawContent.trim() || parsed.columns.length === 0) {

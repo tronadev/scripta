@@ -35,6 +35,7 @@ import {
 export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
+  setPrintHandler,
 }) => {
   const themeMode = useSettingsStore((s) => s.settings.theme);
   const jsonTheme = useSettingsStore((s) => s.settings.jsonTheme ?? "default");
@@ -383,6 +384,71 @@ export const JsonAdapter: React.FC<PreviewAdapterProps> = ({
     handleFormatJson,
     handleMinifyJson,
     handleSortJsonKeys,
+  ]);
+
+  // Register full-dataset print handler for both Table View and Tree View
+  const tableSortState = session?.sortState;
+  const tableShowRowNumbers = session?.showRowNumbers ?? defaultRowNumbers;
+
+  useEffect(() => {
+    if (!setPrintHandler) return;
+    if (error || !hasValue) {
+      setPrintHandler(null);
+      return;
+    }
+
+    setPrintHandler(async () => {
+      const { printJsonDocument, printTabularData } = await import(
+        "../services/tablePrintService"
+      );
+
+      if (
+        effectiveViewMode === "table" &&
+        tableAnalysis.isTableCompatible &&
+        currentCandidate
+      ) {
+        await printTabularData({
+          title: tab.name,
+          subtitle: currentCandidate.title,
+          columns: currentCandidate.columns,
+          rows: currentCandidate.rows,
+          searchQuery: tableSearchQuery,
+          sortState: tableSortState,
+          showRowNumbers: tableShowRowNumbers,
+          inferCellTypes: false,
+        });
+        return;
+      }
+
+      await printJsonDocument({
+        title: tab.name,
+        data: displayTreeData,
+        indent: jsonIndent,
+        jsonTheme,
+        sortKeysView,
+        searchQuery: treeSearchQuery,
+        stats,
+      });
+    });
+
+    return () => setPrintHandler(null);
+  }, [
+    setPrintHandler,
+    error,
+    hasValue,
+    effectiveViewMode,
+    tableAnalysis.isTableCompatible,
+    currentCandidate,
+    tab.name,
+    tableSearchQuery,
+    tableSortState,
+    tableShowRowNumbers,
+    displayTreeData,
+    jsonIndent,
+    jsonTheme,
+    sortKeysView,
+    treeSearchQuery,
+    stats,
   ]);
 
   if (!rawContent.trim()) {

@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { usePreviewSessionStore } from "../store/previewSessionStore";
+import {
+  DEFAULT_SORT_STATE,
+  filterAndSortTableRows,
+  type IndexedRow,
+  type SortDirection,
+  type SortState,
+} from "../services/tableDataOps";
 
-export type SortDirection = "asc" | "desc" | null;
-
-export interface SortState {
-  column: string | null;
-  direction: SortDirection;
-}
-
-export interface IndexedRow {
-  row: Record<string, unknown>;
-  originalIndex: number;
-}
+export type { IndexedRow, SortDirection, SortState };
 
 interface UseDataTableStateOptions {
   tabId: string;
@@ -20,16 +17,6 @@ interface UseDataTableStateOptions {
   searchQuery: string;
   defaultPageSize?: number;
   defaultShowRowNumbers?: boolean;
-}
-
-const DEFAULT_SORT: SortState = { column: null, direction: null };
-
-function isEmptySortValue(value: unknown): boolean {
-  return value === null || value === undefined || value === "";
-}
-
-function toComparableString(value: unknown): string {
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 /**
@@ -47,7 +34,7 @@ export function useDataTableState({
   const updateSession = usePreviewSessionStore((s) => s.updateSession);
   const rawSession = usePreviewSessionStore((s) => s.sessions[tabId]);
 
-  const sortState: SortState = rawSession?.sortState ?? DEFAULT_SORT;
+  const sortState: SortState = rawSession?.sortState ?? DEFAULT_SORT_STATE;
   const currentPage = rawSession?.currentPage ?? 1;
   const pageSize = rawSession?.pageSize ?? defaultPageSize;
   const showRowNumbers = rawSession?.showRowNumbers ?? defaultShowRowNumbers;
@@ -56,7 +43,7 @@ export function useDataTableState({
     (updater: SortState | ((prev: SortState) => SortState)) => {
       const prev =
         usePreviewSessionStore.getState().sessions[tabId]?.sortState ??
-        DEFAULT_SORT;
+        DEFAULT_SORT_STATE;
       const next = typeof updater === "function" ? updater(prev) : updater;
       updateSession(tabId, { sortState: next });
     },
@@ -89,7 +76,7 @@ export function useDataTableState({
         if (prev.direction === "asc") {
           return { column, direction: "desc" };
         }
-        return DEFAULT_SORT;
+        return DEFAULT_SORT_STATE;
       });
     },
     [setSortState],
@@ -110,55 +97,10 @@ export function useDataTableState({
     prevSearchRef.current = { tabId, query: searchQuery };
   }, [tabId, searchQuery, updateSession]);
 
-  // Attach original 0-based row indices once (O(n)) so cell edits / deletes are O(1).
-  const indexedRows = useMemo<IndexedRow[]>(
-    () => rows.map((row, originalIndex) => ({ row, originalIndex })),
-    [rows],
+  const sortedRows = useMemo<IndexedRow[]>(
+    () => filterAndSortTableRows(rows, columns, searchQuery, sortState),
+    [rows, columns, searchQuery, sortState],
   );
-
-  const filteredRows = useMemo<IndexedRow[]>(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return indexedRows;
-
-    return indexedRows.filter(({ row }) =>
-      columns.some((col) => {
-        const val = row[col];
-        if (val === null || val === undefined) return false;
-        return toComparableString(val).toLowerCase().includes(query);
-      }),
-    );
-  }, [indexedRows, columns, searchQuery]);
-
-  const sortedRows = useMemo<IndexedRow[]>(() => {
-    const { column, direction } = sortState;
-    if (!column || !direction) return filteredRows;
-
-    return [...filteredRows].sort((a, b) => {
-      const valA = a.row[column];
-      const valB = b.row[column];
-
-      if (valA === valB) return 0;
-      const aEmpty = isEmptySortValue(valA);
-      const bEmpty = isEmptySortValue(valB);
-      if (aEmpty && bEmpty) return 0;
-      if (aEmpty) return 1;
-      if (bEmpty) return -1;
-
-      if (typeof valA !== "boolean" && typeof valB !== "boolean") {
-        const numA = Number(valA);
-        const numB = Number(valB);
-        if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-          return direction === "asc" ? numA - numB : numB - numA;
-        }
-      }
-
-      const strA = toComparableString(valA);
-      const strB = toComparableString(valB);
-      return direction === "asc"
-        ? strA.localeCompare(strB, undefined, { numeric: true })
-        : strB.localeCompare(strA, undefined, { numeric: true });
-    });
-  }, [filteredRows, sortState]);
 
   const totalRows = sortedRows.length;
   const isAllPages = pageSize === -1;

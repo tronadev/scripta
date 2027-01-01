@@ -7,6 +7,8 @@ import {
 } from "../../../../core/data/specialCharacters";
 import type { CompactCharacterGroup } from "../../../../core/data/specialCharacters";
 
+import { resetEmoticonsCacheForTests } from "../../../../core/data/emoticons";
+
 const MOCK_GROUPS: CompactCharacterGroup[] = [
   {
     name: "Punctuation",
@@ -28,9 +30,28 @@ describe("InsertCharacterModal", () => {
 
   beforeEach(() => {
     resetSpecialCharactersCacheForTests();
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => MOCK_GROUPS,
+    resetEmoticonsCacheForTests();
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("emoticons.json")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            version: 1,
+            total: 1,
+            sources: [],
+            groups: [
+              {
+                name: "Lenny & Memes",
+                items: [["( ͡° ͜ʖ ͡°)", "Lenny Face", ["lenny"]]],
+              },
+            ],
+          }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => MOCK_GROUPS,
+      });
     }) as unknown as typeof fetch;
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -155,5 +176,20 @@ describe("InsertCharacterModal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Insert \(Enter\)/i }));
     expect(onInsert).toHaveBeenCalledTimes(2);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("switches lazily between Characters and Emoticons tabs via SegmentedControl", async () => {
+    render(
+      <InsertCharacterModal isOpen={true} onClose={vi.fn()} onInsert={vi.fn()} />,
+    );
+
+    await screen.findByRole("table");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Emoticons" }));
+    const grid = await screen.findByTestId("emoticon-grid");
+    expect(grid).toBeInTheDocument();
+    expect(screen.getByText("1 Emoticon")).toBeInTheDocument();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 });

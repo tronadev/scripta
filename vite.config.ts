@@ -54,7 +54,7 @@ const MERMAID_RUNTIME_REGEX =
 const LATEX_RUNTIME_REGEX = /\/assets\/(?:katex|KaTeX_|LatexAdapter-)/i;
 const CODEMIRROR_LANG_RUNTIME_REGEX = /\/assets\/(?:lang-|stex-)/i;
 const OPTIONAL_ASSET_RUNTIME_REGEX =
-  /(?:\/assets\/InsertCharacterModal-|\/data\/special-characters\.json)/i;
+  /(?:\/assets\/InsertCharacterModal-|\/assets\/EmoticonsTab-|\/data\/special-characters\.json|\/data\/emoticons\.json)/i;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -181,7 +181,9 @@ export default defineConfig({
           "**/assets/lang-*.js",
           "**/assets/stex-*.js",
           "**/assets/InsertCharacterModal-*.js",
+          "**/assets/EmoticonsTab-*.js",
           "**/data/special-characters.json",
+          "**/data/emoticons.json",
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
@@ -261,7 +263,7 @@ export default defineConfig({
             options: {
               cacheName: "optional-assets-cache",
               expiration: {
-                maxEntries: 10,
+                maxEntries: 20,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {

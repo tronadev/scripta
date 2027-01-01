@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { SettingsCategory } from "../../features/settings/components/PreferencesModal";
+import type { InsertPickerTab } from "../../features/editor/components/insert/insertPicker.types";
 import type {
   ScriptRunResult,
   UserScript,
@@ -22,6 +23,7 @@ export type AppModalId =
 
 export interface OpenModalOptions {
   category?: SettingsCategory;
+  insertTab?: InsertPickerTab;
 }
 
 export interface ScriptNotification {
@@ -32,6 +34,7 @@ export interface ScriptNotification {
 export interface UiStoreState {
   openModals: Partial<Record<AppModalId, boolean>>;
   preferencesCategory: SettingsCategory;
+  insertPickerTab: InsertPickerTab;
   runningScript: UserScript | null;
   scriptRunInitialResult: ScriptRunResult | null;
   scriptNotification: ScriptNotification | null;
@@ -53,6 +56,7 @@ export interface UiStoreState {
 export const useUiStore = create<UiStoreState>((set) => ({
   openModals: {},
   preferencesCategory: "general",
+  insertPickerTab: "characters",
   runningScript: null,
   scriptRunInitialResult: null,
   scriptNotification: null,
@@ -69,6 +73,11 @@ export const useUiStore = create<UiStoreState>((set) => ({
       ...(id === "preferences" && options?.category
         ? { preferencesCategory: options.category }
         : {}),
+      ...(id === "insertCharacter" && options?.insertTab
+        ? { insertPickerTab: options.insertTab }
+        : id === "insertCharacter"
+          ? { insertPickerTab: "characters" }
+          : {}),
     }));
   },
 

@@ -484,6 +484,18 @@ export const COMMANDS: Record<CommandId, Command> = {
       meta: false,
     },
   },
+  "edit.insertEmoticon": {
+    id: "edit.insertEmoticon",
+    label: "Insert Emoticon...",
+    category: "Edit",
+    defaultKeybinding: {
+      key: "KeyE",
+      alt: true,
+      ctrl: false,
+      shift: false,
+      meta: false,
+    },
+  },
   "edit.toggleUnicodeHex": {
     id: "edit.toggleUnicodeHex",
     label: "Toggle Unicode Hex",

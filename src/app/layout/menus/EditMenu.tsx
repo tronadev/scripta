@@ -160,7 +160,12 @@ export const EditMenuItems: React.FC<EditMenuItemsProps> = ({
         <DropdownMenu.Item
           label="Character..."
           commandId="edit.insertCharacter"
-          onSelect={() => openModal("insertCharacter")}
+          onSelect={() => openModal("insertCharacter", { insertTab: "characters" })}
+        />
+        <DropdownMenu.Item
+          label="Emoticon..."
+          commandId="edit.insertEmoticon"
+          onSelect={() => openModal("insertCharacter", { insertTab: "emoticons" })}
         />
         <DropdownMenu.Item
           label="Toggle Unicode Hex"

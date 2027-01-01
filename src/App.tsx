@@ -182,6 +182,7 @@ export const App: React.FC = () => {
     setHasOpenedMobileTab(true);
   }
   const preferencesCategory = useUiStore((s) => s.preferencesCategory);
+  const insertPickerTab = useUiStore((s) => s.insertPickerTab);
   const runningScript = useUiStore((s) => s.runningScript);
   const scriptRunInitialResult = useUiStore((s) => s.scriptRunInitialResult);
   const scriptNotification = useUiStore((s) => s.scriptNotification);
@@ -488,6 +489,7 @@ export const App: React.FC = () => {
             {openModals.insertCharacter && (
               <InsertCharacterModal
                 isOpen={true}
+                initialTab={insertPickerTab}
                 onClose={() => closeModal("insertCharacter")}
                 onInsert={(char) => editorCmds.insertText(char)}
               />

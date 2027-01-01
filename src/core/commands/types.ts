@@ -45,6 +45,7 @@ export type CommandId =
   | "edit.insertDateTimeShort"
   | "edit.insertDateTimeLong"
   | "edit.insertCharacter"
+  | "edit.insertEmoticon"
   | "edit.toggleUnicodeHex"
   | "edit.formatJson"
   | "edit.minifyJson"

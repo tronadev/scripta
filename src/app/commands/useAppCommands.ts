@@ -102,7 +102,9 @@ export function useAppCommands(
       "edit.insertDateTimeShort": () => editorCmds.insertDateTime("short"),
       "edit.insertDateTimeLong": () => editorCmds.insertDateTime("long"),
       "edit.insertCharacter": () =>
-        useUiStore.getState().openModal("insertCharacter"),
+        useUiStore.getState().openModal("insertCharacter", { insertTab: "characters" }),
+      "edit.insertEmoticon": () =>
+        useUiStore.getState().openModal("insertCharacter", { insertTab: "emoticons" }),
       "edit.toggleUnicodeHex": () => editorCmds.toggleUnicodeHex(),
       "edit.formatJson": () => editorCmds.formatJson(),
       "edit.minifyJson": () => editorCmds.minifyJson(),

@@ -775,29 +775,35 @@ export const Toolbar: React.FC = () => {
               </div>
             </div>
 
-            {/* Word Wrap Toggle (Mobile) */}
-            <DropdownMenu.Item
-              icon={<WrapText className="w-3.5 h-3.5 text-[var(--accent)]" />}
-              label="Word Wrap"
-              checked={lineWrapping}
-              onSelect={toggleLineWrapping}
-            />
+            {!isWorkspaceLocked && (
+              <>
+                {/* Word Wrap Toggle (Mobile) */}
+                <DropdownMenu.Item
+                  icon={
+                    <WrapText className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  }
+                  label="Word Wrap"
+                  checked={lineWrapping}
+                  onSelect={toggleLineWrapping}
+                />
 
-            {/* Code Folding (Mobile - single row) */}
-            <MobileFoldActionsRow
-              onFoldAll={editorCmds.foldAll}
-              onUnfoldAll={editorCmds.unfoldAll}
-            />
+                {/* Code Folding (Mobile - single row) */}
+                <MobileFoldActionsRow
+                  onFoldAll={editorCmds.foldAll}
+                  onUnfoldAll={editorCmds.unfoldAll}
+                />
 
-            {/* Convert Case to Submenu (Mobile Accordion) */}
-            <DropdownMenu.Sub
-              label="Convert Case to"
-              icon={
-                <CaseSensitive className="w-3.5 h-3.5 text-[var(--accent-purple)]" />
-              }
-            >
-              <ConvertCaseMenuItems editorCmds={editorCmds} />
-            </DropdownMenu.Sub>
+                {/* Convert Case to Submenu (Mobile Accordion) */}
+                <DropdownMenu.Sub
+                  label="Convert Case to"
+                  icon={
+                    <CaseSensitive className="w-3.5 h-3.5 text-[var(--accent-purple)]" />
+                  }
+                >
+                  <ConvertCaseMenuItems editorCmds={editorCmds} />
+                </DropdownMenu.Sub>
+              </>
+            )}
 
             {/* Insert Submenu (Mobile Accordion) */}
             {canUseBookmarks && (

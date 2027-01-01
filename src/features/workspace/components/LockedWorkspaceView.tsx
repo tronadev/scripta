@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Eye, EyeOff, KeyRound, Lock, RefreshCw, Unlock } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  RefreshCw,
+  Unlock,
+} from "lucide-react";
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { useWorkspaceStore } from "../store/workspaceStore";
@@ -162,7 +170,7 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
           </button>
         </form>
 
-        <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[0.6875rem]">
+        <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)] text-[0.6875rem]">
           {hasRecoveryKey ? (
             <button
               type="button"
@@ -175,14 +183,23 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
                 setCapsLockOn(false);
                 setErrorMsg(null);
               }}
-              className="text-[var(--text-main)]/75 hover:text-[var(--text-highlight)] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 py-1.5 px-2 -mx-2 rounded text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] transition-colors shrink-0 cursor-pointer"
             >
-              {mode === "password"
-                ? "Use Recovery Key instead"
-                : "Use Master Password instead"}
+              {mode === "password" ? (
+                <KeyRound className="w-3 h-3 shrink-0" />
+              ) : (
+                <Unlock className="w-3 h-3 shrink-0" />
+              )}
+              <span>
+                {mode === "password"
+                  ? "Use Recovery Key instead"
+                  : "Use Master Password instead"}
+              </span>
             </button>
           ) : (
-            <span className="text-[var(--text-muted)]">Zero-Knowledge AES-256</span>
+            <span className="text-[var(--text-muted)] shrink-0">
+              Zero-Knowledge AES-256
+            </span>
           )}
 
           {otherWorkspaces.length > 0 && (() => {
@@ -197,12 +214,14 @@ export const LockedWorkspaceView: React.FC<LockedWorkspaceViewProps> = ({
             return (
               <button
                 type="button"
+                title={label}
                 onClick={() =>
                   void workspaceCoordinator.switchWorkspace(target.id)
                 }
-                className="text-[var(--text-main)]/85 hover:text-[var(--text-highlight)] hover:underline font-medium cursor-pointer"
+                className="inline-flex items-center gap-1.5 py-1.5 px-2 -mx-2 rounded text-[var(--text-main)]/90 hover:text-[var(--text-highlight)] hover:bg-[var(--bg-tab-hover)] font-medium transition-colors min-w-0 cursor-pointer"
               >
-                {label}
+                <ArrowLeftRight className="w-3 h-3 shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
             );
           })()}

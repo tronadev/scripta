@@ -7,11 +7,13 @@ import {
   FolderArchive,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { useIsWorkspaceLocked } from "../hooks/useWorkspaceVault";
 import {
   isFSASupported as checkFSASupported,
   loadWorkspaceFolderService,
 } from "../utils/folderSyncSupport";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
+import { dialog } from "../../../shared/dialog/dialogStore";
 import { useUiStore } from "../../../app/store/uiStore";
 
 export interface WorkspaceFolderSyncMenuItemsProps {
@@ -33,6 +35,7 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isActiveLocked = useIsWorkspaceLocked(activeWorkspace?.id ?? null);
   const isFSASupported = checkFSASupported();
 
   // Prefetch folder/ZIP service when the menu opens to preserve user activation.
@@ -114,11 +117,28 @@ export const WorkspaceFolderSyncMenuItems: React.FC<
             : "Download Workspace as ZIP"
         }
         commandId="workspace.saveFolder"
+        disabled={!activeWorkspace || isActiveLocked}
+        title={
+          isActiveLocked
+            ? "Unlock this workspace before exporting"
+            : undefined
+        }
         onSelect={() => {
           if (activeWorkspace) {
-            void loadWorkspaceFolderService().then((m) =>
-              m.workspaceFolderService.saveWorkspaceToFolder(activeWorkspace),
-            );
+            void loadWorkspaceFolderService()
+              .then((m) =>
+                m.workspaceFolderService.saveWorkspaceToFolder(activeWorkspace),
+              )
+              .catch((err: unknown) => {
+                void dialog.alert({
+                  title: "Export Failed",
+                  message:
+                    err instanceof Error
+                      ? err.message
+                      : "Could not export the workspace.",
+                  variant: "warning",
+                });
+              });
           }
           onAfterSelect?.();
         }}

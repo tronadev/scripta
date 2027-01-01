@@ -587,6 +587,8 @@ export const createTabsSlice: EditorSliceCreator<TabsSlice> = (set, get) => ({
       const savedEncoding = cleaned.savedEncoding ?? cleaned.encoding;
       return {
         ...cleaned,
+        previewType:
+          cleaned.previewType ?? getPreviewTypeForLanguage(cleaned.language),
         savedEncoding,
         isModified: isTabModified(
           { ...cleaned, savedEncoding },

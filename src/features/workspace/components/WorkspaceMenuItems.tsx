@@ -55,18 +55,29 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
   const handleSaveWorkspace = async () => {
     if (!activeWorkspace) return;
     onAfterSelect?.();
-    const { workspaceFolderService } = await loadWorkspaceFolderService();
-    const result = await workspaceFolderService.saveWorkspace(
-      activeWorkspace.id,
-    );
-    if (result === "no-folder") {
-      // No folder linked — open picker to save as folder
-      await workspaceFolderService.saveWorkspaceToFolder(activeWorkspace);
-    } else if (result === "permission-denied") {
+    try {
+      const { workspaceFolderService } = await loadWorkspaceFolderService();
+      const result = await workspaceFolderService.saveWorkspace(
+        activeWorkspace.id,
+      );
+      if (result === "no-folder") {
+        // No folder linked — open picker to save as folder
+        await workspaceFolderService.saveWorkspaceToFolder(activeWorkspace);
+      } else if (result === "permission-denied") {
+        await dialog.alert({
+          title: "Permission Denied",
+          message:
+            "Scripta was denied write access to the linked folder. Please try again or re-link the folder from Workspace Information.",
+          variant: "warning",
+        });
+      }
+    } catch (err) {
       await dialog.alert({
-        title: "Permission Denied",
+        title: "Export Failed",
         message:
-          "Scripta was denied write access to the linked folder. Please try again or re-link the folder from Workspace Information.",
+          err instanceof Error
+            ? err.message
+            : "Could not export the workspace.",
         variant: "warning",
       });
     }

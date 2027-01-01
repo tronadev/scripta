@@ -4,6 +4,7 @@ import { useEditorStore } from "../../features/tabs/store";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { loadWorkspaceFolderService } from "../../features/workspace/utils/folderSyncSupport";
+import { dialog } from "../../shared/dialog/dialogStore";
 import { tabLifecycleCoordinator } from "../coordinators/tabLifecycleCoordinator";
 import { useUiStore } from "../store/uiStore";
 import type { useEditorCommands } from "../../features/editor/hooks/useEditorCommands";
@@ -47,19 +48,39 @@ export function useAppCommands(
       "workspace.save": () => {
         const ws = getActiveWorkspace();
         if (!ws) return;
-        void loadWorkspaceFolderService().then(async ({ workspaceFolderService }) => {
-          const result = await workspaceFolderService.saveWorkspace(ws.id);
-          if (result === "no-folder") {
-            void workspaceFolderService.saveWorkspaceToFolder(ws);
-          }
-        });
+        void loadWorkspaceFolderService()
+          .then(async ({ workspaceFolderService }) => {
+            const result = await workspaceFolderService.saveWorkspace(ws.id);
+            if (result === "no-folder") {
+              await workspaceFolderService.saveWorkspaceToFolder(ws);
+            }
+          })
+          .catch((err: unknown) => {
+            void dialog.alert({
+              title: "Export Failed",
+              message:
+                err instanceof Error
+                  ? err.message
+                  : "Could not export the workspace.",
+              variant: "warning",
+            });
+          });
       },
       "workspace.saveFolder": () => {
         const ws = getActiveWorkspace();
         if (ws) {
-          void loadWorkspaceFolderService().then((m) =>
-            m.workspaceFolderService.saveWorkspaceToFolder(ws),
-          );
+          void loadWorkspaceFolderService()
+            .then((m) => m.workspaceFolderService.saveWorkspaceToFolder(ws))
+            .catch((err: unknown) => {
+              void dialog.alert({
+                title: "Export Failed",
+                message:
+                  err instanceof Error
+                    ? err.message
+                    : "Could not export the workspace.",
+                variant: "warning",
+              });
+            });
         }
       },
       "workspace.openFolder": () => {

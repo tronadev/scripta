@@ -4,6 +4,7 @@ import type {
   FileTab,
   SupportedEncoding,
   SupportedLanguage,
+  TabGroup,
 } from "../../../core/types/file.types";
 import {
   decodeFileBytes,
@@ -18,10 +19,14 @@ import {
   deleteFolderHandle,
 } from "../../../core/utils/idbStorage";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { workspaceKeyring } from "../security/workspaceKeyring";
 import { useEditorStore } from "../../tabs/store";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog } from "../../../shared/dialog/dialogStore";
-import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import {
+  detectLanguageFromFilename,
+  getPreviewTypeForLanguage,
+} from "../../../core/utils/fileDetection";
 import { generateUUID } from "../../../core/utils/uuid";
 import { isFSASupported as checkFSASupported } from "../utils/folderSyncSupport";
 
@@ -31,6 +36,112 @@ export const SCRIPTA_METADATA_FILENAME = ".workspace.scripta";
 const MAX_ZIP_FILE_COUNT = 200;
 const MAX_ZIP_ENTRY_BYTES = 5 * 1024 * 1024; // 5 MB per file
 const MAX_ZIP_TOTAL_BYTES = 20 * 1024 * 1024; // 20 MB total extracted
+
+const RAW_ZIP_BINARY_EXTENSIONS = new Set([
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "bmp",
+  "ico",
+  "pdf",
+  "zip",
+  "gz",
+  "tar",
+  "7z",
+  "rar",
+  "woff",
+  "woff2",
+  "ttf",
+  "eot",
+  "otf",
+  "mp3",
+  "mp4",
+  "wav",
+  "ogg",
+  "webm",
+  "mov",
+  "avi",
+  "exe",
+  "dll",
+  "so",
+  "dylib",
+  "wasm",
+]);
+
+function isBinaryRawZipFile(fileName: string): boolean {
+  const dotIdx = fileName.lastIndexOf(".");
+  if (dotIdx <= 0 || dotIdx === fileName.length - 1) return false;
+  const ext = fileName.slice(dotIdx + 1).toLowerCase();
+  return RAW_ZIP_BINARY_EXTENSIONS.has(ext);
+}
+
+export interface ZipExportResult {
+  exportedCount: number;
+  skippedImageCount: number;
+}
+
+/**
+ * Sanitizes a tab display name so it is always a safe, flat filename inside a ZIP or linked folder.
+ */
+function sanitizeWorkspaceFileName(rawName: string): string {
+  let cleaned = rawName.trim().replace(/[\\/]/g, "_").replace(/\.\.+/g, "_");
+  if (!cleaned || cleaned === "." || cleaned === "..") {
+    return "untitled.txt";
+  }
+  if (cleaned.startsWith(".")) {
+    cleaned = cleaned.replace(/^\.+/, "") || "untitled.txt";
+  }
+  if (cleaned === ".DS_Store" || cleaned === "Thumbs.db") {
+    return `_${cleaned}`;
+  }
+  return cleaned;
+}
+
+function buildGroupIdRemap(
+  rawGroups: unknown,
+): { groupIdMap: Map<string, string>; remappedGroups: TabGroup[] } {
+  const groupIdMap = new Map<string, string>();
+  const remappedGroups: TabGroup[] = [];
+  if (!Array.isArray(rawGroups)) {
+    return { groupIdMap, remappedGroups };
+  }
+  for (const item of rawGroups) {
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as Partial<TabGroup>;
+    if (
+      typeof candidate.id !== "string" ||
+      typeof candidate.name !== "string" ||
+      typeof candidate.color !== "string"
+    ) {
+      continue;
+    }
+    const newId = generateUUID();
+    groupIdMap.set(candidate.id, newId);
+    remappedGroups.push({
+      id: newId,
+      name: candidate.name,
+      color: candidate.color,
+      ...(typeof candidate.collapsed === "boolean"
+        ? { collapsed: candidate.collapsed }
+        : {}),
+    });
+  }
+  return { groupIdMap, remappedGroups };
+}
+
+function pruneUnreferencedGroups(
+  groups: TabGroup[],
+  tabs: FileTab[],
+): TabGroup[] {
+  if (groups.length === 0) return [];
+  const referenced = new Set<string>();
+  for (const tab of tabs) {
+    if (tab.groupId) referenced.add(tab.groupId);
+  }
+  return groups.filter((g) => referenced.has(g.id));
+}
 
 /**
  * Returns true if a ZIP entry path is safe to read as a workspace file.
@@ -110,6 +221,7 @@ export function buildWorkspaceFromZipBytes(
   const tabs: FileTab[] = [];
   let activeTabId: string | null = null;
   let totalBytes = 0;
+  let restoredGroups: TabGroup[] = [];
 
   const checkLimits = (bytes: Uint8Array) => {
     if (tabs.length >= MAX_ZIP_FILE_COUNT) {
@@ -126,6 +238,7 @@ export function buildWorkspaceFromZipBytes(
   };
 
   if (manifest) {
+    const { groupIdMap, remappedGroups } = buildGroupIdRemap(manifest.tabGroups);
     for (const entry of manifest.tabs) {
       const targetKey = `${manifestPrefix}${entry.file}`;
       const data = extracted[targetKey] ?? extracted[entry.file];
@@ -134,13 +247,20 @@ export function buildWorkspaceFromZipBytes(
       const tabId = freshTabId();
       const decoded = decodeFileBytes(data, entry.encoding);
       setRawBuffer(tabId, decoded.rawBytes);
+      const detected = detectLanguageFromFilename(entry.file);
+      const language = entry.language ?? detected.language;
+      const previewType = entry.language
+        ? getPreviewTypeForLanguage(entry.language)
+        : detected.previewType;
+      const groupId = entry.groupId ? groupIdMap.get(entry.groupId) : undefined;
       tabs.push({
         id: tabId,
         name: entry.file,
         content: decoded.content,
         savedContent: decoded.content,
-        language:
-          entry.language ?? detectLanguageFromFilename(entry.file).language,
+        language,
+        previewType,
+        cursorPos: { line: 1, col: 1, selectedChars: 0 },
         encoding: decoded.encoding,
         savedEncoding: decoded.encoding,
         lineEnding: entry.lineEnding ?? decoded.lineEnding,
@@ -148,16 +268,18 @@ export function buildWorkspaceFromZipBytes(
         isPinned: entry.isPinned,
         isLocked: entry.isLocked,
         bookmarks: entry.bookmarks,
+        ...(groupId ? { groupId } : {}),
       });
       if (entry.file === manifest.activeTab) {
         activeTabId = tabId;
       }
     }
+    restoredGroups = pruneUnreferencedGroups(remappedGroups, tabs);
   } else {
     const fileNames = entryNames
       .filter((name) => {
         const base = name.split("/").pop() ?? name;
-        return !base.startsWith(".");
+        return !base.startsWith(".") && !isBinaryRawZipFile(base);
       })
       .sort((a, b) => a.localeCompare(b));
 
@@ -168,12 +290,15 @@ export function buildWorkspaceFromZipBytes(
       const tabId = freshTabId();
       const decoded = decodeFileBytes(data);
       setRawBuffer(tabId, decoded.rawBytes);
+      const detected = detectLanguageFromFilename(displayName);
       tabs.push({
         id: tabId,
         name: displayName,
         content: decoded.content,
         savedContent: decoded.content,
-        language: detectLanguageFromFilename(displayName).language,
+        language: detected.language,
+        previewType: detected.previewType,
+        cursorPos: { line: 1, col: 1, selectedChars: 0 },
         encoding: decoded.encoding,
         savedEncoding: decoded.encoding,
         lineEnding: decoded.lineEnding,
@@ -195,6 +320,8 @@ export function buildWorkspaceFromZipBytes(
     updatedAt: now,
     activeTabId: activeTabId ?? tabs[0].id,
     tabs,
+    tabGroups: restoredGroups,
+    tabCount: tabs.length,
   };
 }
 
@@ -209,6 +336,7 @@ export interface WorkspaceFolderManifest {
   updatedAt: number;
   activeTab: string | null;
   tabs: WorkspaceTabManifestEntry[];
+  tabGroups?: TabGroup[];
 }
 
 export interface WorkspaceTabManifestEntry {
@@ -219,6 +347,7 @@ export interface WorkspaceTabManifestEntry {
   isPinned?: boolean;
   isLocked?: boolean;
   bookmarks?: number[];
+  groupId?: string;
 }
 
 export type SaveWorkspaceResult =
@@ -252,15 +381,25 @@ function resolveUniqueName(desiredName: string, usedNames: Set<string>): string 
 }
 
 /**
- * Build a WorkspaceFolderManifest from a WorkspaceSession and its file name map.
+ * Build a WorkspaceFolderManifest from a WorkspaceSession, its exportable tabs, and filename map.
  */
 function buildManifest(
   workspace: WorkspaceSession,
+  exportableTabs: FileTab[],
   tabFileNames: Map<string, string>, // tabId → resolved filename
   encodingOverrides?: Map<string, SupportedEncoding>,
 ): WorkspaceFolderManifest {
-  const activeTab = workspace.tabs.find((t) => t.id === workspace.activeTabId);
-  const activeTabFileName = activeTab ? (tabFileNames.get(activeTab.id) ?? activeTab.name) : null;
+  const activeTab =
+    exportableTabs.find((t) => t.id === workspace.activeTabId) ??
+    exportableTabs[0];
+  const activeTabFileName = activeTab
+    ? (tabFileNames.get(activeTab.id) ?? activeTab.name)
+    : null;
+
+  const referencedGroups = pruneUnreferencedGroups(
+    workspace.tabGroups ?? [],
+    exportableTabs,
+  );
 
   return {
     scripta: true,
@@ -271,7 +410,7 @@ function buildManifest(
     createdAt: workspace.createdAt,
     updatedAt: Date.now(),
     activeTab: activeTabFileName,
-    tabs: workspace.tabs.map((tab) => ({
+    tabs: exportableTabs.map((tab) => ({
       file: tabFileNames.get(tab.id) ?? tab.name,
       language: tab.language,
       encoding: encodingOverrides?.get(tab.id) ?? tab.encoding,
@@ -279,21 +418,69 @@ function buildManifest(
       isPinned: tab.isPinned,
       isLocked: tab.isLocked,
       bookmarks: tab.bookmarks,
+      ...(tab.groupId ? { groupId: tab.groupId } : {}),
     })),
+    ...(referencedGroups.length > 0 ? { tabGroups: referencedGroups } : {}),
   };
 }
 
 /**
- * Build tab-to-filename mapping with deduplication.
+ * Build tab-to-filename mapping with sanitization and deduplication.
  */
 function buildTabFileNames(tabs: FileTab[]): Map<string, string> {
   const usedNames = new Set<string>();
   const map = new Map<string, string>();
   for (const tab of tabs) {
-    const resolved = resolveUniqueName(tab.name, usedNames);
+    const safeName = sanitizeWorkspaceFileName(tab.name);
+    const resolved = resolveUniqueName(safeName, usedNames);
     map.set(tab.id, resolved);
   }
   return map;
+}
+
+/**
+ * Pure helper that encodes a workspace's exportable tabs and manifest into ZIP bytes.
+ */
+export function buildWorkspaceZipBytes(workspace: WorkspaceSession): {
+  zipBytes: Uint8Array;
+  exportedCount: number;
+  skippedImageCount: number;
+} {
+  const exportableTabs = workspace.tabs.filter((tab) => !tab.imageDataUrl);
+  const skippedImageCount = workspace.tabs.length - exportableTabs.length;
+
+  if (exportableTabs.length === 0) {
+    throw new Error("No exportable text files found in this workspace.");
+  }
+
+  const tabFileNames = buildTabFileNames(exportableTabs);
+  const encodingOverrides = new Map<string, SupportedEncoding>();
+  const files: Record<string, Uint8Array> = {};
+
+  for (const tab of exportableTabs) {
+    const fileName = tabFileNames.get(tab.id) ?? tab.name;
+    const desc = getEncodingDescriptor(tab.encoding);
+    const effectiveEncoding: SupportedEncoding = desc.canEncode
+      ? desc.id
+      : "UTF-8";
+    encodingOverrides.set(tab.id, effectiveEncoding);
+    files[fileName] = encodeText(tab.content, effectiveEncoding).bytes;
+  }
+
+  const manifest = buildManifest(
+    workspace,
+    exportableTabs,
+    tabFileNames,
+    encodingOverrides,
+  );
+  files[SCRIPTA_METADATA_FILENAME] = strToU8(JSON.stringify(manifest, null, 2));
+
+  const zipBytes = zipSync(files, { level: 6 });
+  return {
+    zipBytes,
+    exportedCount: exportableTabs.length,
+    skippedImageCount,
+  };
 }
 
 /**
@@ -329,6 +516,47 @@ class WorkspaceFolderService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Resolves live tabs from useEditorStore (for the active workspace) or decrypts
+   * non-active vault workspaces so exports never lose recent edits or emit empty ZIPs.
+   */
+  private async resolveExportableWorkspace(
+    workspace: WorkspaceSession,
+  ): Promise<WorkspaceSession> {
+    const isActive =
+      useWorkspaceStore.getState().activeWorkspaceId === workspace.id;
+    if (isActive) {
+      if (workspace.vault && !workspaceKeyring.hasKey(workspace.id)) {
+        throw new Error(
+          "Workspace is locked. Please unlock it before exporting.",
+        );
+      }
+      useEditorStore.getState().flushCurrentTabContent?.();
+      const { tabs, activeTabId, tabGroups } = useEditorStore.getState();
+      return {
+        ...workspace,
+        tabs,
+        activeTabId,
+        tabGroups,
+      };
+    }
+
+    if (workspace.vault) {
+      const decrypted = await workspaceCoordinator.getDecryptedContent(
+        workspace.id,
+      );
+      return {
+        ...workspace,
+        description: decrypted.description,
+        activeTabId: decrypted.activeTabId,
+        tabs: decrypted.tabs,
+        tabGroups: decrypted.tabGroups ?? [],
+      };
+    }
+
+    return workspace;
   }
 
   /**
@@ -382,6 +610,7 @@ class WorkspaceFolderService {
     let workspaceName = dirHandle.name;
     let workspaceDescription: string | undefined;
     let createdAt = Date.now();
+    let restoredGroups: TabGroup[] = [];
 
     if (manifest) {
       // Import from manifest
@@ -389,6 +618,9 @@ class WorkspaceFolderService {
       workspaceName = manifest.name;
       workspaceDescription = manifest.description;
       createdAt = manifest.createdAt;
+      const { groupIdMap, remappedGroups } = buildGroupIdRemap(
+        manifest.tabGroups,
+      );
 
       for (const entry of manifest.tabs) {
         try {
@@ -398,12 +630,22 @@ class WorkspaceFolderService {
           const decoded = decodeFileBytes(buf, entry.encoding);
           const tabId = freshTabId();
           setRawBuffer(tabId, decoded.rawBytes);
+          const detected = detectLanguageFromFilename(entry.file);
+          const language = entry.language ?? detected.language;
+          const previewType = entry.language
+            ? getPreviewTypeForLanguage(entry.language)
+            : detected.previewType;
+          const groupId = entry.groupId
+            ? groupIdMap.get(entry.groupId)
+            : undefined;
           tabs.push({
             id: tabId,
             name: entry.file,
             content: decoded.content,
             savedContent: decoded.content,
-            language: entry.language ?? detectLanguageFromFilename(entry.file).language,
+            language,
+            previewType,
+            cursorPos: { line: 1, col: 1, selectedChars: 0 },
             encoding: decoded.encoding,
             savedEncoding: decoded.encoding,
             lineEnding: entry.lineEnding ?? decoded.lineEnding,
@@ -411,6 +653,7 @@ class WorkspaceFolderService {
             isPinned: entry.isPinned,
             isLocked: entry.isLocked,
             bookmarks: entry.bookmarks,
+            ...(groupId ? { groupId } : {}),
             fileHandle,
           });
           if (entry.file === manifest.activeTab) {
@@ -420,6 +663,7 @@ class WorkspaceFolderService {
           // File listed in manifest but missing on disk — skip silently
         }
       }
+      restoredGroups = pruneUnreferencedGroups(remappedGroups, tabs);
       if (tabs.length > 0 && !activeTabId) {
         activeTabId = tabs[0].id;
       }
@@ -453,12 +697,15 @@ class WorkspaceFolderService {
         const decoded = decodeFileBytes(buf);
         const tabId = freshTabId();
         setRawBuffer(tabId, decoded.rawBytes);
+        const detected = detectLanguageFromFilename(fileHandle.name);
         tabs.push({
           id: tabId,
           name: fileHandle.name,
           content: decoded.content,
           savedContent: decoded.content,
-          language: detectLanguageFromFilename(fileHandle.name).language,
+          language: detected.language,
+          previewType: detected.previewType,
+          cursorPos: { line: 1, col: 1, selectedChars: 0 },
           encoding: decoded.encoding,
           savedEncoding: decoded.encoding,
           lineEnding: decoded.lineEnding,
@@ -478,6 +725,8 @@ class WorkspaceFolderService {
             content: `# ${dirHandle.name}\n\nStart writing or open files here...`,
             savedContent: `# ${dirHandle.name}\n\nStart writing or open files here...`,
             language: "markdown",
+            previewType: "markdown",
+            cursorPos: { line: 1, col: 1, selectedChars: 0 },
             encoding: "UTF-8",
             savedEncoding: "UTF-8",
             lineEnding: "LF",
@@ -496,10 +745,14 @@ class WorkspaceFolderService {
       updatedAt: Date.now(),
       activeTabId,
       tabs,
+      tabGroups: restoredGroups,
+      tabCount: tabs.length,
       folderLinkedAt: Date.now(),
       folderName: dirHandle.name,
     };
 
+    // Persist current workspace before switching away so recent edits aren't lost
+    await workspaceCoordinator.saveCurrentWorkspaceState();
     // Apply to store and persist
     await workspaceCoordinator.applyWorkspaceSession(workspace, false);
     await saveFolderHandle(workspaceId, dirHandle);
@@ -524,6 +777,8 @@ class WorkspaceFolderService {
       return;
     }
 
+    const resolvedWorkspace = await this.resolveExportableWorkspace(workspace);
+
     let dirHandle: FileSystemDirectoryHandle;
     try {
       dirHandle = await (
@@ -538,8 +793,11 @@ class WorkspaceFolderService {
       throw err;
     }
 
-    const encodingOverrides = await this._writeWorkspaceToDir(workspace, dirHandle);
-    const syncedTabs = workspace.tabs.map((tab) => {
+    const encodingOverrides = await this._writeWorkspaceToDir(
+      resolvedWorkspace,
+      dirHandle,
+    );
+    const syncedTabs = resolvedWorkspace.tabs.map((tab) => {
       const override = encodingOverrides.get(tab.id);
       if (override && override !== tab.encoding) {
         return { ...tab, encoding: override, savedEncoding: override };
@@ -547,15 +805,23 @@ class WorkspaceFolderService {
       return tab;
     });
 
-    // Link folder to workspace
+    // Link folder to workspace (never persist plaintext tabs for encrypted vault workspaces)
     await saveFolderHandle(workspace.id, dirHandle);
-    const updatedWs: WorkspaceSession = {
-      ...workspace,
-      tabs: syncedTabs,
-      folderLinkedAt: Date.now(),
-      folderName: dirHandle.name,
-      updatedAt: Date.now(),
-    };
+    const updatedWs: WorkspaceSession = workspace.vault
+      ? {
+          ...workspace,
+          tabs: [],
+          folderLinkedAt: Date.now(),
+          folderName: dirHandle.name,
+          updatedAt: Date.now(),
+        }
+      : {
+          ...resolvedWorkspace,
+          tabs: syncedTabs,
+          folderLinkedAt: Date.now(),
+          folderName: dirHandle.name,
+          updatedAt: Date.now(),
+        };
     await saveWorkspace(updatedWs);
     useWorkspaceStore.setState((state) => ({
       workspaces: state.workspaces.map((w) =>
@@ -609,13 +875,10 @@ class WorkspaceFolderService {
       .workspaces.find((w) => w.id === workspaceId);
     if (!ws) return "aborted";
 
-    // Sync active tabs from editor store before saving
-    const editorTabs = useEditorStore.getState().tabs;
-    const activeTabId = useEditorStore.getState().activeTabId;
-    const fullWs: WorkspaceSession = { ...ws, tabs: editorTabs, activeTabId };
+    const fullWs = await this.resolveExportableWorkspace(ws);
 
     const encodingOverrides = await this._writeWorkspaceToDir(fullWs, handle);
-    const syncedTabs = editorTabs.map((tab) => {
+    const syncedTabs = fullWs.tabs.map((tab) => {
       const override = encodingOverrides.get(tab.id);
       if (override && override !== tab.encoding) {
         return { ...tab, encoding: override, savedEncoding: override };
@@ -623,11 +886,17 @@ class WorkspaceFolderService {
       return tab;
     });
 
-    const updatedWs: WorkspaceSession = {
-      ...fullWs,
-      tabs: syncedTabs,
-      updatedAt: Date.now(),
-    };
+    const updatedWs: WorkspaceSession = ws.vault
+      ? {
+          ...ws,
+          tabs: [],
+          updatedAt: Date.now(),
+        }
+      : {
+          ...fullWs,
+          tabs: syncedTabs,
+          updatedAt: Date.now(),
+        };
     await saveWorkspace(updatedWs);
     useWorkspaceStore.setState((state) => ({
       workspaces: state.workspaces.map((w) =>
@@ -660,12 +929,12 @@ class WorkspaceFolderService {
     workspace: WorkspaceSession,
     dirHandle: FileSystemDirectoryHandle,
   ): Promise<Map<string, SupportedEncoding>> {
-    const tabFileNames = buildTabFileNames(workspace.tabs);
+    const exportableTabs = workspace.tabs.filter((tab) => !tab.imageDataUrl);
+    const tabFileNames = buildTabFileNames(exportableTabs);
     const encodingOverrides = new Map<string, SupportedEncoding>();
 
     // Write each tab's content as a real file using its effective encoding
-    for (const tab of workspace.tabs) {
-      if (tab.imageDataUrl) continue; // Skip image tabs
+    for (const tab of exportableTabs) {
       const fileName = tabFileNames.get(tab.id) ?? tab.name;
       const desc = getEncodingDescriptor(tab.encoding);
       const effectiveEncoding: SupportedEncoding = desc.canEncode
@@ -687,7 +956,12 @@ class WorkspaceFolderService {
     }
 
     // Write .workspace.scripta metadata
-    const manifest = buildManifest(workspace, tabFileNames, encodingOverrides);
+    const manifest = buildManifest(
+      workspace,
+      exportableTabs,
+      tabFileNames,
+      encodingOverrides,
+    );
     const metaContent = JSON.stringify(manifest, null, 2);
     try {
       const metaHandle = await dirHandle.getFileHandle(SCRIPTA_METADATA_FILENAME, {
@@ -705,32 +979,24 @@ class WorkspaceFolderService {
 
   /**
    * Fallback for browsers without File System Access API.
-   * Packages all tabs + .workspace.scripta as a ZIP and triggers download.
+   * Packages all exportable tabs + .workspace.scripta as a ZIP and triggers download.
    */
-  async downloadWorkspaceAsZip(workspace: WorkspaceSession): Promise<void> {
-    const tabFileNames = buildTabFileNames(workspace.tabs);
-    const encodingOverrides = new Map<string, SupportedEncoding>();
+  async downloadWorkspaceAsZip(
+    workspace: WorkspaceSession,
+  ): Promise<ZipExportResult> {
+    const resolvedWorkspace = await this.resolveExportableWorkspace(workspace);
+    const { zipBytes, exportedCount, skippedImageCount } =
+      buildWorkspaceZipBytes(resolvedWorkspace);
 
-    const files: Record<string, Uint8Array> = {};
-
-    for (const tab of workspace.tabs) {
-      if (tab.imageDataUrl) continue;
-      const fileName = tabFileNames.get(tab.id) ?? tab.name;
-      const desc = getEncodingDescriptor(tab.encoding);
-      const effectiveEncoding: SupportedEncoding = desc.canEncode
-        ? desc.id
-        : "UTF-8";
-      encodingOverrides.set(tab.id, effectiveEncoding);
-      files[fileName] = encodeText(tab.content, effectiveEncoding).bytes;
-    }
-    const manifest = buildManifest(workspace, tabFileNames, encodingOverrides);
-    files[SCRIPTA_METADATA_FILENAME] = strToU8(JSON.stringify(manifest, null, 2));
-
-    const zipped = zipSync(files, { level: 6 });
-    const blob = new Blob([zipped], { type: "application/zip" });
+    const blob = new Blob([new Uint8Array(zipBytes)], {
+      type: "application/zip",
+    });
     const url = URL.createObjectURL(blob);
 
-    const sanitized = workspace.name.replace(/[^a-zA-Z0-9_\-\s]/g, "").replace(/\s+/g, "_") || "workspace";
+    const sanitized =
+      resolvedWorkspace.name
+        .replace(/[^a-zA-Z0-9_\-\s]/g, "")
+        .replace(/\s+/g, "_") || "workspace";
     const a = document.createElement("a");
     a.href = url;
     a.download = `${sanitized}.zip`;
@@ -738,6 +1004,8 @@ class WorkspaceFolderService {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    return { exportedCount, skippedImageCount };
   }
 
   /**
@@ -752,9 +1020,24 @@ class WorkspaceFolderService {
       input.style.display = "none";
 
       let settled = false;
+      let focusTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+      const onWindowFocus = () => {
+        focusTimeoutId = setTimeout(() => {
+          if (!settled && (!input.files || input.files.length === 0)) {
+            finish(null);
+          }
+        }, 2500);
+      };
+
       const finish = (selected: File | null) => {
         if (settled) return;
         settled = true;
+        if (focusTimeoutId !== null) {
+          clearTimeout(focusTimeoutId);
+          focusTimeoutId = null;
+        }
+        window.removeEventListener("focus", onWindowFocus);
         input.remove();
         resolve(selected);
       };
@@ -763,13 +1046,7 @@ class WorkspaceFolderService {
         finish(input.files?.[0] ?? null);
       });
       input.addEventListener("cancel", () => finish(null));
-      window.addEventListener("focus", () => {
-        setTimeout(() => {
-          if (!settled && (!input.files || input.files.length === 0)) {
-            finish(null);
-          }
-        }, 500);
-      }, { once: true });
+      window.addEventListener("focus", onWindowFocus, { once: true });
 
       document.body.appendChild(input);
       input.click();
@@ -783,6 +1060,7 @@ class WorkspaceFolderService {
         new Uint8Array(buffer),
         file.name,
       );
+      await workspaceCoordinator.saveCurrentWorkspaceState();
       await workspaceCoordinator.applyWorkspaceSession(workspace, false);
       return workspace;
     } catch (err) {

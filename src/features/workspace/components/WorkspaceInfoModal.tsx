@@ -130,6 +130,15 @@ const WorkspaceInfoContent: React.FC<WorkspaceInfoContentProps> = ({
       } else {
         await workspaceFolderService.saveWorkspaceToFolder(workspace);
       }
+    } catch (err) {
+      await dialog.alert({
+        title: "Export Failed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Could not export the workspace.",
+        variant: "warning",
+      });
     } finally {
       setIsSavingFolder(false);
     }

@@ -28,10 +28,12 @@ vi.mock("../../../../shared/dialog/dialogStore", () => ({
 import { zipSync, strToU8 } from "fflate";
 import {
   workspaceFolderService,
+  buildWorkspaceZipBytes,
   buildWorkspaceFromZipBytes,
   SCRIPTA_METADATA_FILENAME,
 } from "../workspaceFolderService";
 import { useWorkspaceStore } from "../../store/workspaceStore";
+import { workspaceKeyring } from "../../security/workspaceKeyring";
 import { useEditorStore } from "../../../tabs/store";
 import { workspaceCoordinator } from "../../../../app/coordinators/workspaceCoordinator";
 
@@ -137,6 +139,7 @@ describe("workspaceFolderService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    workspaceKeyring.lockAll(false);
     const ws = makeWorkspace();
     useWorkspaceStore.setState({
       workspaces: [ws],
@@ -151,6 +154,7 @@ describe("workspaceFolderService", () => {
   });
 
   afterEach(() => {
+    workspaceKeyring.lockAll(false);
     const win = window as unknown as Record<string, unknown>;
     if (originalShowDir === undefined) delete win.showDirectoryPicker;
     else win.showDirectoryPicker = originalShowDir;
@@ -382,5 +386,383 @@ describe("workspaceFolderService", () => {
     expect(Array.from(writtenBytes.get("utf16.txt")?.slice(0, 2) ?? [])).toEqual([
       0xff, 0xfe,
     ]);
+  });
+
+  it("round-trips workspace ZIP preserving previewType, encodings, bookmarks, activeTab, tabGroups, and tabCount", () => {
+    const ws = makeWorkspace({
+      name: "Full Roundtrip",
+      description: "Complete metadata test",
+      activeTabId: "t-svg",
+      tabGroups: [
+        { id: "grp-docs", name: "Docs", color: "emerald", collapsed: true },
+        { id: "grp-empty", name: "Empty", color: "slate" },
+      ],
+      tabs: [
+        {
+          id: "t-md",
+          name: "guide.md",
+          content: "# Hello\nXin chào",
+          savedContent: "# Hello\nXin chào",
+          language: "markdown",
+          previewType: "markdown",
+          isModified: false,
+          encoding: "UTF-8-BOM",
+          savedEncoding: "UTF-8-BOM",
+          lineEnding: "LF",
+          isPinned: true,
+          bookmarks: [1, 2],
+          groupId: "grp-docs",
+        },
+        {
+          id: "t-svg",
+          name: "icon.svg",
+          content: "<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+          savedContent: "<svg xmlns='http://www.w3.org/2000/svg'></svg>",
+          language: "svg",
+          previewType: "svg",
+          isModified: false,
+          encoding: "UTF-16 LE BOM",
+          savedEncoding: "UTF-16 LE BOM",
+          lineEnding: "CRLF",
+          isLocked: true,
+          groupId: "grp-docs",
+        },
+        {
+          id: "t-json",
+          name: "data.json",
+          content: '{"ok":true}',
+          savedContent: '{"ok":true}',
+          language: "json",
+          previewType: "json",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+        {
+          id: "t-mmd",
+          name: "flow.mmd",
+          content: "flowchart TD\nA-->B",
+          savedContent: "flowchart TD\nA-->B",
+          language: "mermaid",
+          previewType: "mermaid",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+
+    const { zipBytes, exportedCount, skippedImageCount } =
+      buildWorkspaceZipBytes(ws);
+    expect(exportedCount).toBe(4);
+    expect(skippedImageCount).toBe(0);
+
+    const restored = buildWorkspaceFromZipBytes(zipBytes, "roundtrip.zip");
+    expect(restored.name).toBe("Full Roundtrip");
+    expect(restored.description).toBe("Complete metadata test");
+    expect(restored.tabCount).toBe(4);
+    expect(restored.tabs).toHaveLength(4);
+
+    // Only referenced group is restored, with remapped UUID
+    expect(restored.tabGroups).toHaveLength(1);
+    const restoredGroup = restored.tabGroups![0];
+    expect(restoredGroup.id).not.toBe("grp-docs");
+    expect(restoredGroup.name).toBe("Docs");
+    expect(restoredGroup.color).toBe("emerald");
+    expect(restoredGroup.collapsed).toBe(true);
+
+    const md = restored.tabs.find((t) => t.name === "guide.md")!;
+    expect(md.previewType).toBe("markdown");
+    expect(md.encoding).toBe("UTF-8-BOM");
+    expect(md.isPinned).toBe(true);
+    expect(md.bookmarks).toEqual([1, 2]);
+    expect(md.groupId).toBe(restoredGroup.id);
+
+    const svg = restored.tabs.find((t) => t.name === "icon.svg")!;
+    expect(svg.id).toBe(restored.activeTabId);
+    expect(svg.previewType).toBe("svg");
+    expect(svg.encoding).toBe("UTF-16 LE BOM");
+    expect(svg.lineEnding).toBe("CRLF");
+    expect(svg.isLocked).toBe(true);
+    expect(svg.groupId).toBe(restoredGroup.id);
+
+    expect(restored.tabs.find((t) => t.name === "data.json")?.previewType).toBe(
+      "json",
+    );
+    expect(restored.tabs.find((t) => t.name === "flow.mmd")?.previewType).toBe(
+      "mermaid",
+    );
+  });
+
+  it("exports live editor tabs for an unlocked encrypted workspace", async () => {
+    const mockDek = {} as CryptoKey;
+    const vaultWs = makeWorkspace({
+      id: "vault-ws",
+      name: "Secret Vault",
+      tabs: [],
+      activeTabId: null,
+      vault: {
+        version: 2,
+        kdf: "PBKDF2-SHA256",
+        iterations: 1000,
+        salt: "c2FsdA==",
+        wrappedDek: "d3JhcHBlZA==",
+        wrappedDekIv: "aXY=",
+      },
+    });
+    const liveTab = {
+      id: "live-1",
+      name: "secret.md",
+      content: "decrypted content",
+      savedContent: "decrypted content",
+      language: "markdown" as const,
+      previewType: "markdown" as const,
+      isModified: false,
+      encoding: "UTF-8" as const,
+      lineEnding: "LF" as const,
+    };
+
+    workspaceKeyring.setKey("vault-ws", mockDek);
+    useWorkspaceStore.setState({
+      workspaces: [vaultWs],
+      activeWorkspaceId: "vault-ws",
+    });
+    useEditorStore.setState({
+      tabs: [liveTab],
+      activeTabId: "live-1",
+      tabGroups: [],
+    });
+
+    let capturedBlob: Blob | null = null;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:vault-zip";
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    const result = await workspaceFolderService.downloadWorkspaceAsZip(vaultWs);
+    expect(result).toEqual({ exportedCount: 1, skippedImageCount: 0 });
+    expect(capturedBlob).not.toBeNull();
+
+    const buf = new Uint8Array(await capturedBlob!.arrayBuffer());
+    const restored = buildWorkspaceFromZipBytes(buf, "vault.zip");
+    expect(restored.tabs).toHaveLength(1);
+    expect(restored.tabs[0].content).toBe("decrypted content");
+  });
+
+  it("rejects exporting a locked encrypted workspace", async () => {
+    const vaultWs = makeWorkspace({
+      id: "locked-ws",
+      name: "Locked Vault",
+      tabs: [],
+      activeTabId: null,
+      vault: {
+        version: 2,
+        kdf: "PBKDF2-SHA256",
+        iterations: 1000,
+        salt: "c2FsdA==",
+        wrappedDek: "d3JhcHBlZA==",
+        wrappedDekIv: "aXY=",
+      },
+    });
+    useWorkspaceStore.setState({
+      workspaces: [vaultWs],
+      activeWorkspaceId: "locked-ws",
+    });
+    useEditorStore.setState({ tabs: [], activeTabId: null, tabGroups: [] });
+
+    await expect(
+      workspaceFolderService.downloadWorkspaceAsZip(vaultWs),
+    ).rejects.toThrow(/locked/i);
+  });
+
+  it("reads live useEditorStore tabs when active workspace snapshot is stale", async () => {
+    const staleWs = makeWorkspace({
+      tabs: [
+        {
+          id: "t1",
+          name: "note.md",
+          content: "old text",
+          savedContent: "old text",
+          language: "markdown",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+    useWorkspaceStore.setState({
+      workspaces: [staleWs],
+      activeWorkspaceId: staleWs.id,
+    });
+    useEditorStore.setState({
+      tabs: [
+        {
+          ...staleWs.tabs[0],
+          content: "fresh unsaved text",
+          isModified: true,
+        },
+      ],
+      activeTabId: "t1",
+      tabGroups: [],
+    });
+
+    let capturedBlob: Blob | null = null;
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:stale-check";
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await workspaceFolderService.downloadWorkspaceAsZip(staleWs);
+    const buf = new Uint8Array(await capturedBlob!.arrayBuffer());
+    const restored = buildWorkspaceFromZipBytes(buf, "fresh.zip");
+    expect(restored.tabs[0].content).toBe("fresh unsaved text");
+  });
+
+  it("excludes image tabs from both ZIP and manifest and falls back activeTab", () => {
+    const ws = makeWorkspace({
+      activeTabId: "img-1",
+      tabs: [
+        {
+          id: "img-1",
+          name: "photo.png",
+          content: "",
+          savedContent: "",
+          language: "plaintext",
+          previewType: "image",
+          imageDataUrl: "data:image/png;base64,AAAA",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+        {
+          id: "t-txt",
+          name: "notes.md",
+          content: "hello",
+          savedContent: "hello",
+          language: "markdown",
+          previewType: "markdown",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+
+    const { zipBytes, exportedCount, skippedImageCount } =
+      buildWorkspaceZipBytes(ws);
+    expect(exportedCount).toBe(1);
+    expect(skippedImageCount).toBe(1);
+
+    const restored = buildWorkspaceFromZipBytes(zipBytes, "mixed.zip");
+    expect(restored.tabs.map((t) => t.name)).toEqual(["notes.md"]);
+    expect(restored.activeTabId).toBe(restored.tabs[0].id);
+
+    const imageOnlyWs = makeWorkspace({
+      activeTabId: "img-1",
+      tabs: [ws.tabs[0]],
+    });
+    expect(() => buildWorkspaceZipBytes(imageOnlyWs)).toThrow(
+      /No exportable text files/i,
+    );
+  });
+
+  it("sanitizes unsafe tab names on export so they round-trip cleanly", () => {
+    const ws = makeWorkspace({
+      tabs: [
+        {
+          id: "t1",
+          name: "sub/dir.md",
+          content: "slash",
+          savedContent: "slash",
+          language: "markdown",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+        {
+          id: "t2",
+          name: "../escape.txt",
+          content: "dotdot",
+          savedContent: "dotdot",
+          language: "plaintext",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+        {
+          id: "t3",
+          name: ".workspace.scripta",
+          content: "dotfile",
+          savedContent: "dotfile",
+          language: "plaintext",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+
+    const { zipBytes } = buildWorkspaceZipBytes(ws);
+    const restored = buildWorkspaceFromZipBytes(zipBytes, "safe.zip");
+    expect(restored.tabs).toHaveLength(3);
+    expect(restored.tabs.map((t) => t.name)).toEqual([
+      "sub_dir.md",
+      "__escape.txt",
+      "workspace.scripta",
+    ]);
+  });
+
+  it("sets previewType and skips binary assets when importing a raw ZIP while keeping UTF-16 text", async () => {
+    const { encodeString } = await import("../../../../core/encoding");
+    const zipBytes = zipSync({
+      "readme.md": strToU8("# Hi"),
+      "photo.png": new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+      "utf16.txt": encodeString("Xin chào", "UTF-16 LE BOM"),
+    });
+
+    const ws = buildWorkspaceFromZipBytes(zipBytes, "raw.zip");
+    expect(ws.tabCount).toBe(2);
+    expect(ws.tabs.map((t) => t.name)).toEqual(["readme.md", "utf16.txt"]);
+    expect(ws.tabs[0].previewType).toBe("markdown");
+    expect(ws.tabs[1].encoding).toBe("UTF-16 LE BOM");
+    expect(ws.tabs[1].previewType).toBe("text");
+  });
+
+  it("saves current workspace state before applying an imported ZIP workspace", async () => {
+    const saveSpy = vi
+      .spyOn(workspaceCoordinator, "saveCurrentWorkspaceState")
+      .mockResolvedValue(undefined);
+    const applySpy = vi
+      .spyOn(workspaceCoordinator, "applyWorkspaceSession")
+      .mockImplementation(async (ws) => ws);
+
+    const zipBytes = zipSync({ "hello.md": strToU8("# Hello") });
+    const mockFile = new File([zipBytes], "test.zip", {
+      type: "application/zip",
+    });
+
+    const clickSpy = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(function (this: HTMLInputElement) {
+        Object.defineProperty(this, "files", {
+          value: [mockFile],
+          configurable: true,
+        });
+        this.dispatchEvent(new Event("change"));
+      });
+
+    const result = await workspaceFolderService.importWorkspaceFromZip();
+    expect(result).not.toBeNull();
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(applySpy).toHaveBeenCalledTimes(1);
+    expect(saveSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      applySpy.mock.invocationCallOrder[0],
+    );
+
+    clickSpy.mockRestore();
   });
 });

@@ -1,8 +1,4 @@
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
-import {
-  SHOWCASE_MD_CONTENT,
-  WELCOME_MD_CONTENT,
-} from "../../../core/data/defaultDocuments";
 import { generateUUID } from "../../../core/utils/uuid";
 import {
   clearSessionTabs,
@@ -13,14 +9,10 @@ import {
   markLocalSavePending,
 } from "./sessionSaveStatus";
 
-export function createInitialTab(name = "welcome.md"): FileTab {
-  const initialContent =
-    name === "welcome.md"
-      ? WELCOME_MD_CONTENT
-      : name === "showcase.md"
-        ? SHOWCASE_MD_CONTENT
-        : "";
-
+export function createInitialTab(
+  name = "new 1",
+  initialContent = "",
+): FileTab {
   return {
     id: generateUUID(),
     name,
@@ -38,9 +30,16 @@ export function createInitialTab(name = "welcome.md"): FileTab {
 
 /**
  * Default tabs opened on a brand-new session when no saved tabs exist in IndexedDB.
+ * Dynamically imports starter Markdown content to keep it out of the initial critical bundle.
  */
-export function createInitialTabs(): FileTab[] {
-  return [createInitialTab("welcome.md"), createInitialTab("showcase.md")];
+export async function loadInitialTabs(): Promise<FileTab[]> {
+  const { WELCOME_MD_CONTENT, SHOWCASE_MD_CONTENT } = await import(
+    "../../../core/data/defaultDocuments"
+  );
+  return [
+    createInitialTab("welcome.md", WELCOME_MD_CONTENT),
+    createInitialTab("showcase.md", SHOWCASE_MD_CONTENT),
+  ];
 }
 
 type SessionPersistListener = () => void;

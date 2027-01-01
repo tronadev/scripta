@@ -54,7 +54,7 @@ const MERMAID_RUNTIME_REGEX =
 const LATEX_RUNTIME_REGEX = /\/assets\/(?:katex|KaTeX_|LatexAdapter-)/i;
 const CODEMIRROR_LANG_RUNTIME_REGEX = /\/assets\/(?:lang-|stex-)/i;
 const OPTIONAL_ASSET_RUNTIME_REGEX =
-  /(?:\/assets\/InsertCharacterModal-|\/assets\/EmoticonsTab-|\/data\/special-characters\.json|\/data\/emoticons\.json)/i;
+  /(?:\/assets\/InsertCharacterModal-|\/assets\/EmoticonsTab-|\/assets\/ScriptManagerModal-|\/assets\/CloudSyncModal-|\/assets\/ConflictResolverModal-|\/assets\/DomainMigrationModal-|\/data\/special-characters\.json|\/data\/emoticons\.json)/i;
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -182,6 +182,10 @@ export default defineConfig({
           "**/assets/stex-*.js",
           "**/assets/InsertCharacterModal-*.js",
           "**/assets/EmoticonsTab-*.js",
+          "**/assets/ScriptManagerModal-*.js",
+          "**/assets/CloudSyncModal-*.js",
+          "**/assets/ConflictResolverModal-*.js",
+          "**/assets/DomainMigrationModal-*.js",
           "**/data/special-characters.json",
           "**/data/emoticons.json",
         ],

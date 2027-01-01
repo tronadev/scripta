@@ -2,7 +2,7 @@ import type { FileTab, PreviewMode } from "../../../core/types/file.types";
 import { loadSessionTabs } from "../../../core/utils/idbStorage";
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { useSettingsStore } from "../../settings/store/settingsStore";
-import { createInitialTabs } from "./sessionHelpers";
+import { loadInitialTabs } from "./sessionHelpers";
 import type { EditorSliceCreator, SettingsViewSlice } from "./types";
 
 export const createSettingsViewSlice: EditorSliceCreator<SettingsViewSlice> = (
@@ -70,7 +70,7 @@ export const createSettingsViewSlice: EditorSliceCreator<SettingsViewSlice> = (
         },
       });
     } else {
-      const defaultTabs = createInitialTabs();
+      const defaultTabs = await loadInitialTabs();
       const activeTab = defaultTabs[0];
       set({
         tabs: defaultTabs,

@@ -17,7 +17,6 @@ import {
   APP_NAME,
   LEGAL_LINKS,
 } from "../../../core/constants/app";
-import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
 
 export interface HelpMenuItemsProps {
   /** When false, omits the trailing About item (e.g. when placed at top level in MobileNavigationDrawer). */
@@ -41,8 +40,15 @@ export const HelpMenuItems: React.FC<HelpMenuItemsProps> = ({
         icon={<BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />}
         onSelect={() => {
           const existing = tabs.find((t) => t.name === "welcome.md");
-          if (existing) useEditorStore.getState().setActiveTab(existing.id);
-          else createTab("welcome.md", WELCOME_MD_CONTENT, "markdown");
+          if (existing) {
+            useEditorStore.getState().setActiveTab(existing.id);
+          } else {
+            void import("../../../core/data/defaultDocuments").then(
+              ({ WELCOME_MD_CONTENT }) => {
+                createTab("welcome.md", WELCOME_MD_CONTENT, "markdown");
+              },
+            );
+          }
         }}
       />
       {onOpenSampleFiles ? (

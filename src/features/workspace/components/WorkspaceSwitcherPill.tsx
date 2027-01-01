@@ -3,7 +3,10 @@ import { Folder, FolderCheck, FolderGit2, ShieldCheck } from "lucide-react";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useWorkspaceStore } from "../store/workspaceStore";
 import { useIsWorkspaceLocked } from "../hooks/useWorkspaceVault";
-import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
+import {
+  resolveEffectiveSyncState,
+  useSyncRuntimeStore,
+} from "../../storage/store/syncRuntimeStore";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { WorkspaceMenuItems } from "./WorkspaceMenuItems";
@@ -49,8 +52,12 @@ export const WorkspaceSwitcherPill: React.FC<WorkspaceSwitcherPillProps> = ({
   const autoSyncEnabled = useSettingsStore(
     (s) => s.settings.cloudAutoSyncEnabled ?? false,
   );
-  const syncRuntime = useSyncRuntimeStore((s) =>
+  const rawSyncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const syncRuntime = resolveEffectiveSyncState(
+    activeWorkspace,
+    rawSyncRuntime,
   );
 
   const showCloudDot =

@@ -94,4 +94,36 @@ describe("WorkspaceSwitcherPill", () => {
       screen.getByRole("button", { name: "Folder & Cloud Sync" }),
     ).toHaveAttribute("title", "Folder & Cloud Sync (dirty)");
   });
+
+  it("shows conflict badge and error tooltip from persisted syncMetaByProvider even when runtime store is empty", () => {
+    useWorkspaceStore.setState({
+      workspaces: [
+        {
+          ...baseWorkspace,
+          lastSyncedAt: Date.now(),
+          syncMetaByProvider: {
+            dropbox: {
+              providerId: "dropbox",
+              remotePath: "/ws-1.json",
+              baseRemoteRev: "rev-1",
+              lastSyncedAt: Date.now(),
+              lastSyncedRevision: 1,
+              status: "conflict",
+              lastError: "Remote file was modified by another device.",
+            },
+          },
+        },
+      ],
+      activeWorkspaceId: "ws-1",
+    });
+    useSyncRuntimeStore.setState({ byWorkspace: {} });
+
+    render(<WorkspaceSwitcherPill variant="compact" />);
+    expect(
+      screen.getByRole("button", { name: "Folder & Cloud Sync" }),
+    ).toHaveAttribute(
+      "title",
+      "Folder & Cloud Sync — Remote file was modified by another device.",
+    );
+  });
 });

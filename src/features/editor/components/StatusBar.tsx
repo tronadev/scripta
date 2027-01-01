@@ -1,7 +1,10 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
-import { useSyncRuntimeStore } from "../../storage/store/syncRuntimeStore";
+import {
+  resolveEffectiveSyncState,
+  useSyncRuntimeStore,
+} from "../../storage/store/syncRuntimeStore";
 import { useUiStore } from "../../../app/store/uiStore";
 import { formatByteSize } from "../../../core/utils/fileDetection";
 import {
@@ -28,8 +31,12 @@ export const StatusBar: React.FC = () => {
   const activeWorkspace = useWorkspaceStore((s) =>
     s.workspaces.find((w) => w.id === s.activeWorkspaceId),
   );
-  const syncRuntime = useSyncRuntimeStore((s) =>
+  const rawSyncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const syncRuntime = resolveEffectiveSyncState(
+    activeWorkspace,
+    rawSyncRuntime,
   );
   const openModal = useUiStore((s) => s.openModal);
 

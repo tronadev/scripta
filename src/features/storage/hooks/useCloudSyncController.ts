@@ -30,6 +30,7 @@ import {
   getShortWorkspaceId,
 } from "../components/cloud-sync/remoteWorkspaceUtils";
 import { useRemoteWorkspaces } from "./useRemoteWorkspaces";
+import { useSyncRuntimeStore } from "../store/syncRuntimeStore";
 
 registerBuiltinCloudProviders();
 
@@ -229,6 +230,25 @@ export function useCloudSyncController({
     currentDescriptor.id,
     isCurrentProviderConnected,
     remoteFiles,
+  ]);
+
+  // Propagate remote-detected conflict into global runtime store so toolbar badge
+  // and status bar update immediately without waiting for a push or auto-sync cycle.
+  useEffect(() => {
+    if (!activeWorkspace || workspaceSyncState.state !== "conflict") return;
+    const current =
+      useSyncRuntimeStore.getState().byWorkspace[activeWorkspace.id];
+    if (current?.phase === "conflict" || current?.phase === "syncing") return;
+    useSyncRuntimeStore.getState().setStatus(activeWorkspace.id, {
+      phase: "conflict",
+      providerId: currentDescriptor.id,
+      lastError: workspaceSyncState.description,
+    });
+  }, [
+    activeWorkspace,
+    currentDescriptor.id,
+    workspaceSyncState.state,
+    workspaceSyncState.description,
   ]);
 
   const visibleNotice =

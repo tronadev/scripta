@@ -233,6 +233,7 @@ export class AutoSyncScheduler {
       useSyncRuntimeStore.getState().setStatus(ws.id, {
         phase: "conflict",
         providerId: cloudAutoSyncProviderId,
+        lastError: meta.lastError,
       });
       return;
     }

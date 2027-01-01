@@ -5,7 +5,10 @@ import { promptRenameTab } from "../../features/tabs/services/promptRenameTab";
 import { useSettingsStore } from "../../features/settings/store/settingsStore";
 import { useWorkspaceStore } from "../../features/workspace/store/workspaceStore";
 import { useIsWorkspaceLocked } from "../../features/workspace/hooks/useWorkspaceVault";
-import { useSyncRuntimeStore } from "../../features/storage/store/syncRuntimeStore";
+import {
+  resolveEffectiveSyncState,
+  useSyncRuntimeStore,
+} from "../../features/storage/store/syncRuntimeStore";
 import { useUiStore } from "../store/uiStore";
 import { APP_TITLE } from "../../core/constants/app";
 import { Z_INDEX } from "../../core/constants/zIndex";
@@ -41,8 +44,12 @@ export const MobileAppBar: React.FC = () => {
   const autoSyncEnabled = useSettingsStore(
     (s) => s.settings.cloudAutoSyncEnabled ?? false,
   );
-  const syncRuntime = useSyncRuntimeStore((s) =>
+  const rawSyncRuntime = useSyncRuntimeStore((s) =>
     activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const syncRuntime = resolveEffectiveSyncState(
+    activeWorkspace,
+    rawSyncRuntime,
   );
 
   const openModal = useUiStore((s) => s.openModal);

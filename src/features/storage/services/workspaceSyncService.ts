@@ -194,6 +194,12 @@ export class WorkspaceSyncService {
             providerId: adapter.providerId,
             lastError: err.message,
           });
+          syncBus.post({
+            type: "SYNC_CONFLICT",
+            workspaceId: freshWs.id,
+            providerId: adapter.providerId,
+            message: err.message,
+          });
         } else {
           useSyncRuntimeStore.getState().setStatus(freshWs.id, {
             phase: "error",
@@ -453,6 +459,12 @@ export class WorkspaceSyncService {
             phase: "conflict",
             providerId: adapter.providerId,
             lastError: err.message,
+          });
+          syncBus.post({
+            type: "SYNC_CONFLICT",
+            workspaceId: freshWs.id,
+            providerId: adapter.providerId,
+            message: err.message,
           });
         } else {
           useSyncRuntimeStore.getState().setStatus(freshWs.id, {

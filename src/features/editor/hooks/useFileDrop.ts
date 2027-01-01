@@ -9,13 +9,23 @@ interface DataTransferItemWithHandle extends DataTransferItem {
   getAsFileSystemHandle?: () => Promise<FileSystemFileHandle | null>;
 }
 
-export function useFileDrop(onInsertText: (text: string) => void) {
+export interface UseFileDropOptions {
+  /** Whether dropping into the active tab ("append") is currently allowed. */
+  canAppend?: boolean;
+}
+
+export function useFileDrop(
+  onInsertText: (text: string) => void,
+  options: UseFileDropOptions = {},
+) {
+  const { canAppend = true } = options;
   const openDroppedFiles = useEditorStore((s) => s.openDroppedFiles);
   const appendDroppedFilesToActiveTab = useEditorStore(
     (s) => s.appendDroppedFilesToActiveTab,
   );
 
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isOverTabBar, setIsOverTabBar] = useState(false);
   const [dragTargetZone, setDragTargetZone] = useState<DropTargetZone>("open");
   const dragCounterRef = useRef(0);
 
@@ -25,12 +35,14 @@ export function useFileDrop(onInsertText: (text: string) => void) {
       if (e.relatedTarget === null || !e.relatedTarget) {
         dragCounterRef.current = 0;
         setIsDragOver(false);
+        setIsOverTabBar(false);
       }
     };
 
     const handleWindowDropOrEnd = () => {
       dragCounterRef.current = 0;
       setIsDragOver(false);
+      setIsOverTabBar(false);
     };
 
     window.addEventListener("dragleave", handleWindowDragLeave);
@@ -59,6 +71,25 @@ export function useFileDrop(onInsertText: (text: string) => void) {
     if (!isDragOver) {
       setIsDragOver(true);
     }
+    if (isOverTabBar) {
+      setIsOverTabBar(false);
+    }
+  };
+
+  const handleTabBarDragOver = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "copy";
+    if (!isDragOver) {
+      setIsDragOver(true);
+    }
+    if (!isOverTabBar) {
+      setIsOverTabBar(true);
+    }
+    if (dragTargetZone !== "open") {
+      setDragTargetZone("open");
+    }
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -67,6 +98,7 @@ export function useFileDrop(onInsertText: (text: string) => void) {
     dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
     if (dragCounterRef.current === 0) {
       setIsDragOver(false);
+      setIsOverTabBar(false);
     }
   };
 
@@ -79,8 +111,11 @@ export function useFileDrop(onInsertText: (text: string) => void) {
     e.stopPropagation();
     dragCounterRef.current = 0;
     setIsDragOver(false);
+    setIsOverTabBar(false);
 
-    const zone = forcedZone || dragTargetZone;
+    const requestedZone = forcedZone || dragTargetZone;
+    const zone: DropTargetZone =
+      requestedZone === "append" && !canAppend ? "open" : requestedZone;
     const dt = e.dataTransfer;
     const droppedItems: DroppedFileItem[] = [];
 
@@ -121,10 +156,12 @@ export function useFileDrop(onInsertText: (text: string) => void) {
 
   return {
     isDragOver,
+    isOverTabBar,
     dragTargetZone,
     setDragTargetZone,
     handleDragEnter,
     handleDragOver,
+    handleTabBarDragOver,
     handleDragLeave,
     handleDrop,
   };

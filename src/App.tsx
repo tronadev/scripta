@@ -232,19 +232,34 @@ export const App: React.FC = () => {
     workspaceKeyring.setIdleTimeoutMinutes(vaultAutoLockMinutes);
   }, [vaultAutoLockMinutes]);
 
+  const appendDisabledReason = !activeTab
+    ? "No active tab is open to append into"
+    : activeTab.isLocked
+      ? `"${activeTab.name}" is locked (read-only)`
+      : activeTab.imageDataUrl
+        ? "Cannot append text into an image tab"
+        : previewMode === "preview-only"
+          ? "Switch to Editor or Split view to append text"
+          : undefined;
+  const canAppendToActiveTab = !appendDisabledReason;
+
   const handleInsertDroppedText = useCallback(
     (text: string) => editorCmds.insertText(text),
     [editorCmds],
   );
   const {
     isDragOver,
+    isOverTabBar,
     dragTargetZone,
     setDragTargetZone,
     handleDragEnter,
     handleDragOver,
+    handleTabBarDragOver,
     handleDragLeave,
     handleDrop,
-  } = useFileDrop(handleInsertDroppedText);
+  } = useFileDrop(handleInsertDroppedText, {
+    canAppend: canAppendToActiveTab,
+  });
 
   useAppCommands(editorCmds);
   useGlobalShortcuts();
@@ -336,35 +351,58 @@ export const App: React.FC = () => {
       onDrop={(e) => void handleDrop(e)}
       className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
     >
-      {/* 1. Adaptive Top Bar: Desktop MenuBar / Mobile AppBar */}
-      <MenuBar />
-      <MobileAppBar />
+      {/* 1-3. Top Chrome (acts as quick "Open as New Tab" drop zone when TabBar is on top) */}
+      <div
+        onDragOver={
+          settings.tabBarPosition === "top" ? handleTabBarDragOver : undefined
+        }
+        onDrop={
+          settings.tabBarPosition === "top"
+            ? (e) => void handleDrop(e, "open")
+            : undefined
+        }
+        className={`shrink-0 transition-shadow ${
+          settings.tabBarPosition === "top" &&
+          isDragOver &&
+          isOverTabBar &&
+          !isActiveWorkspaceLocked
+            ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10 relative z-20"
+            : ""
+        }`}
+      >
+        <MenuBar />
+        <MobileAppBar />
 
-      {/* 2. Main Toolbar */}
-      {settings.showToolbar && <Toolbar />}
+        {settings.showToolbar && <Toolbar />}
 
-      {/* 3. Desktop Horizontal Tab Bar (mobile always uses Right Tab Drawer) */}
-      {settings.tabBarPosition === "top" && (
-        <div className="hidden md:block">
-          <TabBar
-            orientation="horizontal"
-            workspaceMenuAlign="right"
-            placeholderMode={tabBarPlaceholderMode}
-          />
-        </div>
-      )}
+        {settings.tabBarPosition === "top" && (
+          <div className="hidden md:block">
+            <TabBar
+              orientation="horizontal"
+              workspaceMenuAlign="right"
+              placeholderMode={tabBarPlaceholderMode}
+            />
+          </div>
+        )}
+      </div>
 
       {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
         {settings.tabBarPosition === "left" && !isMobile && (
           <>
             <div
+              onDragOver={handleTabBarDragOver}
+              onDrop={(e) => void handleDrop(e, "open")}
               style={{
                 width: `${tabBarWidth}px`,
                 minWidth: `${TAB_BAR_WIDTH.MIN}px`,
                 maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
               }}
-              className="h-full shrink-0 overflow-hidden"
+              className={`h-full shrink-0 overflow-hidden transition-shadow ${
+                isDragOver && isOverTabBar && !isActiveWorkspaceLocked
+                  ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10"
+                  : ""
+              }`}
             >
               <TabBar
                 orientation="vertical"
@@ -590,9 +628,11 @@ export const App: React.FC = () => {
             )}
           </Suspense>
 
-          {isDragOver && !isActiveWorkspaceLocked && (
+          {isDragOver && !isActiveWorkspaceLocked && !isOverTabBar && (
             <FileDropOverlay
               activeFileName={activeTab?.name}
+              canAppend={canAppendToActiveTab}
+              appendDisabledReason={appendDisabledReason}
               dragTargetZone={dragTargetZone}
               onSelectZone={setDragTargetZone}
               onDropZone={(e, zone) => void handleDrop(e, zone)}
@@ -609,12 +649,18 @@ export const App: React.FC = () => {
               title="Drag to resize tab bar (double-click to reset)"
             />
             <div
+              onDragOver={handleTabBarDragOver}
+              onDrop={(e) => void handleDrop(e, "open")}
               style={{
                 width: `${tabBarWidth}px`,
                 minWidth: `${TAB_BAR_WIDTH.MIN}px`,
                 maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
               }}
-              className="h-full shrink-0 overflow-hidden"
+              className={`h-full shrink-0 overflow-hidden transition-shadow ${
+                isDragOver && isOverTabBar && !isActiveWorkspaceLocked
+                  ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10"
+                  : ""
+              }`}
             >
               <TabBar
                 orientation="vertical"

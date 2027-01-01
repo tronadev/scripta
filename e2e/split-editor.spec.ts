@@ -33,6 +33,16 @@ test.describe("Side-by-side 2-pane Split Editor", () => {
     const rightSelect = page.getByLabel("Select file for right editor pane");
     await expect(rightSelect).toBeVisible();
 
+    const alphaOptionValue = await rightSelect
+      .locator("option")
+      .filter({ hasText: /^new 3\b/ })
+      .first()
+      .getAttribute("value");
+    expect(alphaOptionValue).toBeTruthy();
+    if (alphaOptionValue) {
+      await rightSelect.selectOption(alphaOptionValue);
+    }
+
     const beforeLeft = await getEditorText(page, 0);
     const beforeRight = await getEditorText(page, 1);
     expect(beforeLeft).not.toBe(beforeRight);

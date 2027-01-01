@@ -24,14 +24,18 @@ import {
 } from "../../types/storage.types";
 import { AutoSyncScheduler } from "../autoSyncScheduler";
 
+const realSetTimeout = globalThis.setTimeout;
+
 async function waitForCondition(
   predicate: () => boolean,
-  maxSteps = 80,
+  maxSteps = 200,
 ): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (predicate()) return;
-    await vi.advanceTimersByTimeAsync(1);
-    await new Promise<void>((r) => queueMicrotask(r));
+    await vi.advanceTimersByTimeAsync(0);
+    await new Promise<void>((resolve) => {
+      realSetTimeout(resolve, 1);
+    });
   }
 }
 

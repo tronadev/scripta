@@ -60,9 +60,10 @@ test.describe("Live Preview rendering & XSS protection", () => {
       /Split Editor & Preview/i,
     );
 
-    await expect(page.getByText("Alice", { exact: true })).toBeVisible({
+    const previewTable = page.getByRole("table");
+    await expect(previewTable.getByText("Alice", { exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText("Engineer", { exact: true })).toBeVisible();
+    await expect(previewTable.getByText("Engineer", { exact: true })).toBeVisible();
   });
 });

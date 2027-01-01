@@ -189,7 +189,7 @@ describe("InsertCharacterModal", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Emoticons" }));
     const grid = await screen.findByTestId("emoticon-grid");
     expect(grid).toBeInTheDocument();
-    expect(screen.getByText("1 Emoticon")).toBeInTheDocument();
+    expect(await screen.findByText("1 Emoticon")).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 });

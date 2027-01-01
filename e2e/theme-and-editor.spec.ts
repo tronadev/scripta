@@ -21,9 +21,10 @@ test.describe("Theme switching & CodeMirror dynamic compartments", () => {
       "BASE_LINE UNDO_ME",
     );
 
-    // Switch Dark -> Light theme
+    // Switch Dark -> Light theme (checked option keeps menu open by default)
     await openMenuItem(page, "View", "Appearance", "Light Theme");
     await expect(page.locator("html")).toHaveClass(/light/);
+    await page.keyboard.press("Escape");
 
     // Increase font size
     await openMenuItem(page, "View", /^Increase Font Size/i);
@@ -31,6 +32,7 @@ test.describe("Theme switching & CodeMirror dynamic compartments", () => {
     // Switch back to Dark theme
     await openMenuItem(page, "View", "Appearance", "Dark Theme");
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.keyboard.press("Escape");
 
     // Content must still be intact
     expect(await getEditorText(page, 0)).toContain("BASE_LINE UNDO_ME");

@@ -10,3 +10,4 @@
 - **Enhanced Previews & Insert Tools**: Rich Markdown (GitHub alerts, KaTeX, interactive file trees, 2-way scroll sync), Rainbow CSV, JSON diagnostics & tree search, inline color swatches, plus a new **Emoticon Picker (`Alt+E`)**.
 - **Flexible Tab Bar & Hybrid Drag & Drop**: Multi-row wrapped horizontal tabs, resizable vertical tab bars, middle-click close, Tab Information inline rename, and direct TabBar drop zones with lock protection.
 - **Domain Migration Notice**: Guided backup prompt and toolbar shortcut for users visiting the legacy domain to transition to `scripta.tronadev.com`.
+- **What's New Tab**: Read the current release notes anytime from **Help → What's New** (read-only tab auto-opened after updates, generated from `CHANGELOG.md`).

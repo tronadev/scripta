@@ -45,7 +45,7 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 - **Side-by-Side Split Editor**: Edit two documents simultaneously side-by-side with quick pane swapping, independent tab selection, and a collapsible resize divider.
 - **Tab Management & Tab Groups**: Pin (`Ctrl+Alt+P`), Lock (`Read-Only`), Rename (`File → Rename...` or inside **Tab Information** `Alt+Shift+I`), middle-click to close unpinned tabs, wrap horizontal tabs across multiple rows, resize vertical tab bars, and organize tabs into color-coded collapsible **Tab Groups**.
-- **Sample Files & Welcome Showcase**: Brand-new sessions open both `welcome.md` and `showcase.md`. Open starter samples for supported languages from **Help → Sample Files** or by holding / right-clicking the **`+`** button.
+- **Sample Files & Welcome Showcase**: Brand-new sessions open both `welcome.md` and `showcase.md`. Open starter samples for supported languages from **Help → Sample Files**, view release notes via **Help → What's New** (read-only tab auto-opened on upgrade), or hold / right-click the **`+`** button.
 - **Multi-Workspace, Vault Lock & Folder Sync**: Group contexts into isolated named workspaces, protect sensitive workspaces with zero-knowledge **AES-256-GCM Encrypted Vaults** and recovery keys, or link/export workspaces via local folders and ZIP archives.
 - **Cloud Sync v2 & 3-Way Conflict Resolver**: Sync workspaces via **GitHub** (PAT) or **Dropbox** (OAuth PKCE) with opt-in periodic auto-sync, local safety snapshots with undo, and a per-file diff & conflict resolution modal.
 - **Crash Recovery & Auto-Save**: Seamless session persistence powered by IndexedDB. Never lose uncommitted work on refresh or browser close.
@@ -148,7 +148,7 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 ### Prerequisites
 
 - **Node.js**: `v22.12+` or higher (`Node 24` recommended)
-- **Package Manager**: `pnpm >= 9.x` (`pnpm 12` used)
+- **Package Manager**: `pnpm >= 10.x` (`pnpm 12` used)
 
 ### Installation
 
@@ -178,6 +178,12 @@ pnpm lint
 # Compile TypeScript and create production PWA bundle
 pnpm build
 
+# Verify bundle size, precache, and security budgets (run after build)
+pnpm budget
+
+# Run end-to-end tests (Playwright)
+pnpm test:e2e
+
 # Preview production build locally
 pnpm preview
 ```
@@ -195,6 +201,7 @@ For in-depth architectural guides and developer notes:
 - ⚙️ [User Scripts Guide](docs/USER_SCRIPTS_GUIDE.md) - Script authoring, Context API, built-in `context.utils` stdlib, permissions, and v2 JSON schema.
 - 🛠️ [Development & Extension Guide](docs/DEVELOPMENT_GUIDE.md) - Guide on adding new preview adapters and language support.
 - ☁️ [Deployment Guide](docs/DEPLOYMENT_CLOUDFLARE.md) - Production deployment setup on Cloudflare Pages / Vercel.
+- 📋 [Changelog](CHANGELOG.md) - Full user-facing release history (also powers **Help → What's New**).
 
 ---
 

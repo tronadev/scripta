@@ -21,11 +21,12 @@ src/
 │   ├── types/            # Shared domain types
 │   └── utils/            # Encoding, crypto, file detection, print, backward-compat idb facade
 ├── features/
+│   ├── domain-migration/ # Legacy domain transition notice, backup prompt, and toolbar shortcut
 │   ├── editor/           # CodeMirror 6 (per-instance compartments), Toolbar, StatusBar, Search, Bookmarks
 │   ├── file-system/      # File System Access API, file watcher, recent files
 │   ├── preview/          # 12 lazy Preview Adapters (Markdown, Mermaid, LaTeX, CSV, JSON, HTML, CSS, SVG, Image, Console, Text, None)
 │   ├── scripts/          # Web Worker automation engine & script/function manager
-│   ├── settings/         # Preferences, Shortcut Mapper, themes, PWA updates, resource storage
+│   ├── settings/         # Preferences, Shortcut Mapper, themes, PWA updates, What's New, resource storage
 │   ├── storage/          # Cloud Sync adapters (GitHub, Dropbox) & E2EE workspace sync
 │   ├── tabs/             # Multi-tab & Tab Groups state (pure domain store + File I/O + Watcher)
 │   └── workspace/        # Pure Workspace CRUD store & local folder sync
@@ -46,7 +47,7 @@ flowchart TD
     COORD --> DIALOG["Dialog Confirmation Port (dialogStore)"]
     STORES --> REG["Registries (LANGUAGE_REGISTRY, PreviewAdapterRegistry)"]
     STORES --> REPO["Persistence Repositories (src/core/persistence/)"]
-    REPO --> IDB["IndexedDB (TextEditorDB v8)"]
+    REPO --> IDB["IndexedDB (TextEditorDB v9)"]
 ```
 
 Key architectural invariants:
@@ -72,7 +73,7 @@ Key architectural invariants:
 ## 4. Real-time File Viewing Engine (Live Preview)
 
 - 12 lazy-loaded adapters registered in `src/features/preview/adapters/registry.ts`:
-  - **Markdown** (`marked` + `DOMPurify`), **Mermaid** (`mermaid` v12 with pan/zoom/export), **LaTeX** (`katex` + `DOMPurify`), **CSV/TSV** (custom RFC-4180 parser + decoration rules + merge view), **JSON** (tree/table/raw), **HTML/CSS**, **SVG**, **Image**, **Python Console** (Pyodide WASM with offline cache & retry recovery), **Text**, and **None**.
+  - **Markdown** (`marked` + `DOMPurify`), **Mermaid** (`mermaid` v12 with pan/zoom/export), **LaTeX** (`katex` + `DOMPurify`), **CSV/TSV** (custom RFC-4180 parser + sortable/filterable DataTable + Rainbow CSV editor highlighting), **JSON** (tree/table/raw + diagnostics), **HTML/CSS**, **SVG**, **Image**, **Python Console** (Pyodide WASM with offline cache & retry recovery), **Text**, and **None**.
 - Soft performance thresholds (`checkPreviewThreshold`) pause live split rendering for oversized files to keep typing smooth.
 
 ---
@@ -80,18 +81,21 @@ Key architectural invariants:
 ## 5. User Script Engine v2 & Sandbox Isolation
 
 - Decoupled console execution lives in `src/core/sandbox/` (`consoleRunner.ts` + `consoleWorker.ts`), eliminating cross-feature coupling from `features/preview`.
-- `src/features/scripts/` uses normalized **v2 schemas** (`UserScript`, `ScriptFolder`, persistent `order`, `pinned`, opt-in `permissions.network`) stored via `IScriptRepository` atomic batch transactions (`TextEditorDB` v8, with idempotent v1 → v2 migration).
-- 18 built-in helpers live in a statically bundled, type-checked **Stdlib SDK** (`src/features/scripts/stdlib/`) exposed as `context.utils` (with `context.functions` backward-compat alias).
+- `src/features/scripts/` uses normalized **v2 schemas** (`UserScript`, `ScriptFolder`, persistent `order`, `pinned`, opt-in `permissions.network`) stored via `IScriptRepository` atomic batch transactions (`TextEditorDB` v9, with idempotent v1 → v2 migration).
+- 40 built-in helpers live in a statically bundled, type-checked **Stdlib SDK** (`src/features/scripts/stdlib/`) exposed as `context.utils` (with `context.functions` backward-compat alias).
 - `IScriptExecutionEngine` (`workerScriptEngine.ts` + `scriptWorker.ts`) runs scripts inside a short-lived Web Worker with transferable buffers, timeout termination, active `abort()`, global shadowing, and undoable `IEditorBridge` mutations (`replaceSelection`, `replaceContent`).
 - See [User Scripts Guide](USER_SCRIPTS_GUIDE.md) for the full API reference and cookbook.
 
 ---
 
-## 6. PWA & Offline Caching Strategy (Workbox)
+## 6. Build Artifacts, What's New & PWA Offline Caching (Workbox)
 
 - Configured via `vite-plugin-pwa` using Workbox `generateSW`.
-- Pre-caches core JavaScript chunks, web fonts, stylesheets, and SVG icons.
-- Runtime `CacheFirst` caching (30 days) for Pyodide WASM assets from jsDelivr.
+- Pre-caches core JavaScript chunks, web fonts, stylesheets, and SVG icons while keeping heavy runtimes and secondary modals out of the precache (`<= 325 KB gz` critical JS+CSS, `<= 2.00 MB` precache raw enforced by `scripts/check-bundle-budget.mjs`).
+- Runtime caching strategies in `vite.config.ts`:
+  - `CacheFirst`: `pyodide-cdn-cache` (30d), `ts-intellisense-cache` (90d), `mermaid-engine-cache` (30d), `latex-katex-cache` (30d), `codemirror-langs-cache` (30d), and `optional-assets-cache` (30d — secondary modals, character/emoticon data).
+  - `NetworkFirst`: `whats-new-cache` (3s network timeout, 30d TTL) for `/data/WHATS_NEW.md`.
+- `generateWhatsNewPlugin()` reads `CHANGELOG.md` once per Vite process (`scripts/generateWhatsNew.ts`), serves `/data/WHATS_NEW.md` from memory in dev, and emits `dist/data/WHATS_NEW.md` in production builds (`src/features/settings/services/whatsNewService.ts`).
 
 ---
 

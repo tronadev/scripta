@@ -18,13 +18,14 @@ Scripta is designed to feel as instantaneous as a native desktop editor while ru
   * **KaTeX (`katex`)**: Isolated inside `LatexAdapter` / `latexCompilerService.ts` so it loads only when previewing `.tex` / `.latex` files.
 
 ### 1.3 Lazy-Load CodeMirror 6 Language Grammars
-* **Dynamic Grammar Loading (`src/features/editor/components/CodeEditor.tsx`)**:
-  * Do **not** statically import `@codemirror/lang-*` or `@codemirror/legacy-modes` at the top of `CodeEditor.tsx`.
-  * Register new languages inside `loadLanguageExtension(lang)` using dynamic `import(...)` and cache resolved extensions in `languageExtensionCache`.
+* **Registry-Driven Grammar Loading (`src/core/languages/languageRegistry.ts`)**:
+  * Do **not** statically import `@codemirror/lang-*` or `@codemirror/legacy-modes` at the top of `CodeEditor.tsx` or `languageRegistry.ts`.
+  * Register new languages as a `LanguageDescriptor` inside `languageRegistry.ts` using dynamic `import(...)` in `loadCodeMirrorExtension` or `loadCodeMirrorExtensionFactory`.
   * Apply loaded extensions asynchronously via `languageCompartment.reconfigure(ext)` with an `isCancelled` guard so typing never blocks and `EditorView` is never recreated.
 
 ### 1.4 Vendor Chunking & Avoiding Ineffective Dynamic Imports
-* **Vendor Splitting (`vite.config.ts`)**: `build.rolldownOptions.output.manualChunks` separates core runtime vendors into `react-vendor`, `ui-vendor`, and `codemirror-vendor` (excluding `@codemirror/lang-*` and `@codemirror/legacy-modes` so language packs stay in their own on-demand chunks).
+* **Vendor Splitting (`vite.config.ts`)**: `build.rolldownOptions.output.manualChunks` separates core runtime vendors into `react-vendor`, `codemirror-vendor`, `ui-vendor` (`@dnd-kit/*`), `mermaid-deps`, and per-language `lang-*` chunks so heavy grammars stay on demand.
+* **Bundle Budgets (`scripts/check-bundle-budget.mjs`)**: Run `pnpm budget` after `pnpm build` to verify Critical JS+CSS `<= 325 KB gz`, Workbox precache `<= 2.00 MB raw`, zero legacy KaTeX `.ttf`/`.woff` fonts, and zero main-thread `Function`/`AsyncFunction` evaluation.
 * **No Mixed Static + Dynamic Imports**: Never `import()` a module dynamically if another module in the same entry graph already imports it statically (which triggers `[INEFFECTIVE_DYNAMIC_IMPORT]` in Vite/Rolldown).
 
 ---
@@ -42,8 +43,15 @@ Scripta is designed to feel as instantaneous as a native desktop editor while ru
 
 ## 3. PWA Offline Runtime Caching
 
-* Static application assets and fonts are precached by Workbox (`vite-plugin-pwa` in `vite.config.ts`).
-* External WASM runtimes such as **Pyodide** (`https://cdn.jsdelivr.net/pyodide/*`) use a `CacheFirst` Workbox `runtimeCaching` rule (30-day expiration, max 30 entries) so Python execution remains available offline after its first load.
+* Core application assets and self-hosted fonts are precached by Workbox (`vite-plugin-pwa` in `vite.config.ts`).
+* Heavy runtimes and secondary assets are excluded from precache (`globIgnores`) and cached at runtime instead:
+  * **Pyodide WASM** (`pyodide-cdn-cache`, `CacheFirst`, 30d, max 30 entries)
+  * **TypeScript IntelliSense** (`ts-intellisense-cache`, `CacheFirst`, 90d, max 10 entries)
+  * **Mermaid Engine** (`mermaid-engine-cache`, `CacheFirst`, 30d, max 80 entries)
+  * **LaTeX / KaTeX** (`latex-katex-cache`, `CacheFirst`, 30d, max 40 entries)
+  * **CodeMirror Language Packs** (`codemirror-langs-cache`, `CacheFirst`, 30d, max 20 entries)
+  * **Optional Secondary Modals & Data** (`optional-assets-cache`, `CacheFirst`, 30d, max 20 entries — `ScriptManagerModal`, `CloudSyncModal`, `ConflictResolverModal`, `DomainMigrationModal`, `InsertCharacterModal`, `EmoticonsTab`, and character/emoticon JSON datasets)
+  * **Release Notes** (`whats-new-cache`, `NetworkFirst`, 3s timeout, 30d, max 5 entries for `/data/WHATS_NEW.md`)
 
 ---
 
@@ -52,7 +60,9 @@ Scripta is designed to feel as instantaneous as a native desktop editor while ru
 Before submitting performance-sensitive changes, run:
 
 ```sh
-pnpm test   # Unit tests (Vitest)
-pnpm lint   # Must exit with 0 errors and 0 warnings
-pnpm build  # Verify TypeScript compilation, chunk sizes, and zero ineffective dynamic imports
+pnpm test      # Unit tests (Vitest)
+pnpm lint      # Must exit with 0 errors and 0 warnings
+pnpm build     # Verify TypeScript compilation, chunk sizes, and zero ineffective dynamic imports
+pnpm budget    # Verify Critical JS+CSS, Workbox precache, and security budgets
+pnpm test:e2e  # End-to-end tests (Playwright)
 ```

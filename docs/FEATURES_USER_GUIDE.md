@@ -36,7 +36,8 @@ Scripta marries lightning speed and ergonomics with an interactive **Live File V
 - **Syntax**: Manually re-assign language syntax (Markdown, LaTeX, TS, JS, HTML, CSS, JSON, CSV, Python, SVG, Mermaid, Plaintext).
 - **Scripts**: Run pinned/folder-organized User Scripts (1-click for 0-input scripts) or open **Script Manager...**.
 - **Settings**: Preferences, Shortcut Mapper, UI Scale (85%–150%), Storage & offline resources.
-- **Help**: Welcome Guide, Sample Files, Install App, Check for Updates, Changelog, About.
+- **Help**: Welcome Guide, Sample Files, Install App, Check for Updates, **What's New**, View Changelog, About.
+  - **What's New** opens the current release notes (`WHATS_NEW.md`) as a read-only Markdown tab and opens automatically at the first unpinned slot after an app upgrade (disabled while the active workspace vault is locked).
 
 ### 2. Adaptive Mobile Workbench
 

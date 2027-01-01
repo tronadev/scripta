@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI Scale & Expanded Preferences:** Scale the entire interface between 85% and 150%, toggle colorful or monochrome menu icons, and customize Markdown, Mermaid, CSV/Tables, JSON Tree, and Autocomplete settings from a reorganized Preferences dialog.
 - **Encoding Reopen & Conversion:** Safely reopen or convert files between character encodings (such as UTF-8, UTF-16, Windows-1252, and ISO-8859-1) with accurate encoded byte sizes and protection against unintended data loss.
 - **Workspace ZIP & Safe Backups:** Export and import workspaces as ZIP archives with full metadata restoration and vault lock safety checks.
+- **What's New Release Notes:** View the current version's release notes anytime from **Help → What's New** as a read-only Markdown tab, opened automatically at the front after app upgrades.
 - **Domain Migration Notice:** Visitors on the legacy domain now receive a guided notice and quick toolbar shortcut to back up their workspaces and move smoothly to `scripta.tronadev.com`.
 - **Tab-Group Live Linking:** Preview CSS tabs linked together with sibling HTML tabs inside the same tab group.
 

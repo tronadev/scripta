@@ -36,6 +36,20 @@ $$
 | Markdown | Rich HTML + KaTeX | \`.md\` |
 | Mermaid | SVG Diagram | \`.mmd\` |
 | LaTeX | TeX Typesetting | \`.tex\` |
+
+## Project Structure
+
+\`\`\`tree
+scripta-app/
+├── src/
+│   ├── app/              # App shell & layouts
+│   ├── core/             # Types, constants & storage
+│   └── features/
+│       ├── editor/       // CodeMirror 6 integration
+│       └── preview/      // Live document renderers
+├── package.json
+└── README.md
+\`\`\`
 `,
   },
 

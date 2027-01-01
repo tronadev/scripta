@@ -55,6 +55,8 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   const breaks = useSettingsStore((s) => s.settings.markdownBreaks) ?? false;
   const interactiveCheckboxes =
     useSettingsStore((s) => s.settings.markdownInteractiveCheckboxes) ?? true;
+  const tabIconTheme =
+    useSettingsStore((s) => s.settings.tabIconTheme) ?? "vibrant";
   const updateSettings = useSettingsStore((s) => s.updateSettings);
   const updateTabContent = useEditorStore((s) => s.updateTabContent);
 
@@ -130,6 +132,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
       mermaidFlowchartCurve,
       vectorExportScale: exportScale,
       onChangeExportScale: setExportScale,
+      tabIconTheme,
       effectiveAppTheme,
       exportRoots: exportRootsRef.current,
       onExpandDiagram: setExpandedDiagram,
@@ -147,6 +150,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     mermaidFlowchartCurve,
     exportScale,
     setExportScale,
+    tabIconTheme,
     effectiveAppTheme,
     tab.name,
     handleJumpToLine,

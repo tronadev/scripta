@@ -358,4 +358,85 @@ describe("MarkdownAdapter", () => {
       expect(container.querySelector(".md-tok-keyword")?.textContent).toBe("export");
     });
   });
+
+  it("renders explicit tree blocks with icons, inline comments, collapse/expand, and Raw toggle", async () => {
+    const md = [
+      "```tree",
+      "demo/",
+      "├── src/",
+      "│   └── app.ts # entry",
+      "└── README.md",
+      "```",
+    ].join("\n");
+
+    const { container } = render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      expect(container.querySelector(".md-tree-block")).not.toBeNull();
+    });
+
+    expect(screen.getByText("File Tree")).toBeInTheDocument();
+    expect(screen.getByText("2 folders, 2 files")).toBeInTheDocument();
+    expect(screen.getByText("entry")).toBeInTheDocument();
+
+    // Collapse individual folder
+    const srcBtn = screen.getByRole("button", { name: /src/i });
+    expect(srcBtn).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(srcBtn);
+    expect(srcBtn).toHaveAttribute("aria-expanded", "false");
+    expect(srcBtn.closest(".md-tree-item")).toHaveAttribute(
+      "data-collapsed",
+      "true",
+    );
+
+    // Collapse all / Expand all
+    const collapseAllBtn = screen.getByRole("button", {
+      name: /collapse all folders/i,
+    });
+    fireEvent.click(collapseAllBtn);
+    expect(
+      screen.getByRole("button", { name: /expand all folders/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /expand all folders/i }),
+    );
+    expect(srcBtn).toHaveAttribute("aria-expanded", "true");
+
+    // Toggle Raw / Tree view
+    const rawBtn = screen.getByRole("button", { name: "Show raw tree text" });
+    const treeView = container.querySelector<HTMLElement>(".md-tree-view")!;
+    const rawPre = container.querySelector<HTMLElement>(".md-tree-block > pre")!;
+    expect(treeView.hidden).toBe(false);
+    expect(rawPre.hidden).toBe(true);
+
+    fireEvent.click(rawBtn);
+    expect(treeView.hidden).toBe(true);
+    expect(rawPre.hidden).toBe(false);
+    expect(
+      screen.getByRole("button", { name: "Show rendered file tree" }),
+    ).toBeInTheDocument();
+  });
+
+  it("auto-detects unlabeled Unicode trees and escapes XSS payloads in node names and comments", async () => {
+    const md = [
+      "```",
+      "root/",
+      "├── <img src=x onerror=window.__treeXss=1>.txt # <script>alert(1)</script>",
+      "└── notes.md",
+      "```",
+    ].join("\n");
+
+    const { container } = render(<MarkdownAdapter tab={makeMarkdownTab(md)} />);
+
+    await waitFor(() => {
+      expect(container.querySelector(".md-tree-block")).not.toBeNull();
+    });
+
+    expect(container.querySelector(".md-tree-view img")).toBeNull();
+    expect(container.querySelector(".md-tree-view script")).toBeNull();
+    expect(
+      screen.getByText("<img src=x onerror=window.__treeXss=1>.txt"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();
+  });
 });

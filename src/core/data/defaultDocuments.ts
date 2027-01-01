@@ -14,6 +14,7 @@ A high-performance hybrid text editor and live document viewer built for the mod
 - 📑 **Multi-Tab Workflow**: Work across dozens of files simultaneously with real-time modified indicators and drag-and-drop tab reordering.
 - 🖥️ **Full-Width Live Document Previews**:
   - **Markdown**: Extended GitHub-flavored markdown rendered across full width without narrow containers.
+  - **File Tree Blocks**: Interactive collapsible directory trees supporting Unicode, ASCII (\`tree /F /A\`), and inline comments.
   - **Mermaid Diagrams**: Interactive flowcharts, sequence diagrams, state machines, and Gantt charts.
   - **Vector Graphics & Media**: Real-time SVG rendering and image previews.
   - **Web Code**: Live HTML & CSS previews.
@@ -39,6 +40,20 @@ graph TD
     F --> G[Full-Width Markdown & Diagrams]
     E -->|Background Thread| H[Web Worker Scripts Engine]
     H -->|Pure Client Execution| I[Transformed Output Tab]
+\`\`\`
+
+---
+
+### 📁 Interactive File Tree Demo:
+
+\`\`\`tree
+my-project/
+├── src/
+│   ├── components/       # Reusable UI primitives
+│   ├── services/         # Pure domain logic
+│   └── index.ts          // Application entry point
+├── package.json
+└── README.md
 \`\`\`
 
 ---

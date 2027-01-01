@@ -6,6 +6,7 @@ import type {
   MermaidFlowchartCurve,
   MermaidLook,
   MermaidTheme,
+  TabIconTheme,
   ThemeMode,
   VectorExportBackground,
   VectorExportScale,
@@ -23,6 +24,7 @@ import {
   formatCodeLanguageLabel,
   highlightCodeElement,
 } from "./markdownCodeHighlight";
+import { fileTreeEnhancer } from "./fileTreeRenderer";
 
 export interface ExpandedDiagram {
   svgContent: string;
@@ -42,6 +44,7 @@ export interface MarkdownEnhancerContext {
   mermaidFlowchartCurve?: MermaidFlowchartCurve;
   vectorExportScale?: VectorExportScale;
   onChangeExportScale?: (scale: VectorExportScale) => void;
+  tabIconTheme?: TabIconTheme;
   effectiveAppTheme: ThemeMode;
   exportRoots: Map<HTMLElement, Root>;
   onExpandDiagram: (diagram: ExpandedDiagram) => void;
@@ -480,6 +483,7 @@ export const codeBlockEnhancer: MarkdownBlockEnhancer = (ctx) => {
 export const DEFAULT_MARKDOWN_ENHANCERS: readonly MarkdownBlockEnhancer[] = [
   svgEnhancer,
   mermaidEnhancer,
+  fileTreeEnhancer,
   codeBlockEnhancer,
 ];
 

@@ -27,6 +27,23 @@ blockquote p::before, blockquote p::after { content: none; }
 .md-code-block { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
 .md-code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.35rem 0.65rem; background: #e2e8f0; font-family: ui-monospace, monospace; font-size: 0.75rem; }
 .md-code-block > pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
+[hidden] { display: none !important; }
+.md-tree-title-group { display: inline-flex; align-items: baseline; gap: 0.5rem; }
+.md-tree-meta { font-family: system-ui, sans-serif; font-size: 0.6875rem; color: #64748b; }
+.md-tree-header-actions { display: inline-flex; align-items: center; gap: 0.35rem; }
+.md-tree-view { padding: 0.7rem 0.85rem; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; line-height: 1.5; }
+.md-tree-list { list-style: none; margin: 0; padding: 0; }
+.md-tree-list .md-tree-list { margin-left: 0.55rem; padding-left: 0.85rem; border-left: 1px solid #cbd5e1; }
+.md-tree-item[data-collapsed="true"] > .md-tree-list { display: none; }
+.md-tree-row { display: flex; align-items: center; gap: 0.35rem; width: 100%; padding: 0.16rem 0.4rem; border: 0; background: transparent; text-align: left; white-space: nowrap; color: inherit; font: inherit; }
+.md-tree-chevron, .md-tree-chevron-spacer { width: 0.8rem; height: 0.8rem; flex-shrink: 0; }
+.md-tree-icon { display: inline-flex; align-items: center; width: 0.95rem; height: 0.95rem; flex-shrink: 0; }
+.md-tree-icon-svg { width: 100%; height: 100%; }
+.md-tree-icon-closed, .md-tree-collapsed-count { display: none; }
+.md-tree-item[data-collapsed="true"] > .md-tree-row .md-tree-icon-open { display: none; }
+.md-tree-item[data-collapsed="true"] > .md-tree-row .md-tree-icon-closed { display: block; }
+.md-tree-folder-name { font-weight: 600; color: #0f172a; }
+.md-tree-comment { margin-left: 0.65rem; font-family: system-ui, sans-serif; font-size: 0.75rem; font-style: italic; color: #64748b; }
 .md-tok-keyword { color: #8839ef; font-weight: 500; }
 .md-tok-string { color: #40a02b; }
 .md-tok-comment { color: #6c6f85; font-style: italic; }
@@ -53,6 +70,9 @@ img, svg { max-width: 100%; height: auto; }
   blockquote { background: #252538; color: #9399b2; }
   .md-code-block { background: #252538; border-color: #313244; }
   .md-code-header { background: #1e1e2e; }
+  .md-tree-list .md-tree-list { border-color: #313244; }
+  .md-tree-folder-name { color: #cdd6f4; }
+  .md-tree-meta, .md-tree-comment { color: #9399b2; }
   .md-tok-keyword { color: #cba6f7; }
   .md-tok-string { color: #a6e3a1; }
   .md-tok-comment { color: #6c7086; }

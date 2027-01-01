@@ -63,6 +63,12 @@ const LANGUAGE_LABELS: Record<string, string> = {
   md: "Markdown",
   markdown: "Markdown",
   diff: "Diff",
+  tree: "File Tree",
+  filetree: "File Tree",
+  "file-tree": "File Tree",
+  dir: "File Tree",
+  directory: "File Tree",
+  dirtree: "File Tree",
   text: "Text",
   txt: "Text",
 };

@@ -20,7 +20,7 @@ vi.mock("../../services/mermaidRenderService", async () => {
 
 import { act, fireEvent } from "@testing-library/react";
 import { MarkdownAdapter } from "../MarkdownAdapter";
-import { clearMermaidSvgCache } from "../../services/markdownBlockEnhancers";
+import { clearMermaidSvgCache } from "../../services/mermaidRenderService";
 import { useSettingsStore } from "../../../settings/store/settingsStore";
 import { useEditorStore } from "../../../tabs/store";
 import type { FileTab } from "../../../../core/types/file.types";
@@ -438,5 +438,56 @@ describe("MarkdownAdapter", () => {
       screen.getByText("<img src=x onerror=window.__treeXss=1>.txt"),
     ).toBeInTheDocument();
     expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();
+  });
+
+  it("preserves File Tree collapse state and Mermaid DOM node when unrelated blocks are edited", async () => {
+    renderMermaidDiagramMock.mockResolvedValue({
+      svg: '<svg data-testid="stable-mermaid"><text>Stable</text></svg>',
+    });
+
+    const buildDoc = (intro: string) =>
+      [
+        intro,
+        "",
+        "```mermaid",
+        "flowchart TD",
+        "A-->B",
+        "```",
+        "",
+        "```tree",
+        "workspace/",
+        "├── src/",
+        "│   └── main.ts",
+        "└── README.md",
+        "```",
+      ].join("\n");
+
+    const { rerender } = render(
+      <MarkdownAdapter tab={makeMarkdownTab(buildDoc("First intro"))} />,
+    );
+
+    const mermaidEl = await screen.findByTestId("stable-mermaid");
+    const srcBtn = await screen.findByRole("button", { name: /src/i });
+
+    // Collapse the `src` folder in the File Tree
+    fireEvent.click(srcBtn);
+    expect(srcBtn).toHaveAttribute("aria-expanded", "false");
+
+    // Edit an unrelated paragraph above both blocks
+    rerender(
+      <MarkdownAdapter tab={makeMarkdownTab(buildDoc("Updated intro paragraph"))} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Updated intro paragraph")).toBeInTheDocument();
+    });
+
+    // Neither Mermaid SVG DOM node nor File Tree button was remounted or lost state
+    expect(screen.getByTestId("stable-mermaid")).toBe(mermaidEl);
+    expect(screen.getByRole("button", { name: /src/i })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(renderMermaidDiagramMock).toHaveBeenCalledTimes(1);
   });
 });

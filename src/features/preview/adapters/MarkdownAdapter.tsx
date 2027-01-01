@@ -1,7 +1,6 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import type { PreviewAdapterProps } from "./types";
 import { FileText } from "lucide-react";
-import type { Root } from "react-dom/client";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorStore } from "../../tabs/store";
 import { useMermaidRenderSettings } from "../hooks/useMermaidRenderSettings";
@@ -9,16 +8,19 @@ import { useVectorExportSettings } from "../hooks/useVectorExportSettings";
 import { useMarkdownScrollSync } from "../hooks/useMarkdownScrollSync";
 import { VectorLightboxModal } from "../components/VectorLightboxModal";
 import { MarkdownPreviewActions } from "../components/MarkdownPreviewActions";
+import { MarkdownBlockRenderer } from "../components/markdown/MarkdownBlockRenderer";
+import type { ExpandedDiagram } from "../components/markdown/types";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
 import {
-  renderMarkdownPipeline,
+  renderMarkdownBlocks,
+  type MarkdownBlock,
   type MarkdownHeadingItem,
 } from "../services/markdownPipeline";
 import {
-  applyMarkdownEnhancers,
-  type ExpandedDiagram,
-} from "../services/markdownBlockEnhancers";
+  createBlockIdGenerator,
+  reconcileBlockKeys,
+} from "../services/markdownBlockReconciler";
 import { exportMarkdownAsHtml } from "../services/markdownExportService";
 import { toggleTaskCheckboxText } from "../../editor/services/markdownCommands";
 import "../styles/markdownPreview.css";
@@ -27,7 +29,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
 }) => {
-  const [renderedHtml, setRenderedHtml] = useState<string>("");
+  const [blocks, setBlocks] = useState<MarkdownBlock[]>([]);
   const [headings, setHeadings] = useState<MarkdownHeadingItem[]>([]);
   const [hasRenderError, setHasRenderError] = useState<string | null>(null);
   const [expandedDiagram, setExpandedDiagram] =
@@ -35,7 +37,9 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const exportRootsRef = useRef<Map<HTMLElement, Root>>(new Map());
+  const prevBlocksRef = useRef<MarkdownBlock[]>([]);
+  const nextIdRef = useRef<() => string>(createBlockIdGenerator("md-blk"));
+  const prevTabIdRef = useRef<string>(tab.id);
 
   const {
     mermaidTheme,
@@ -62,29 +66,31 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
 
   const canToggleCheckboxes = interactiveCheckboxes && !tab.isLocked;
 
-  // Unmount any imperatively mounted block toolbar React roots on unmount
-  useEffect(() => {
-    const roots = exportRootsRef.current;
-    return () => {
-      roots.forEach((root) => queueMicrotask(() => root.unmount()));
-      roots.clear();
-    };
-  }, []);
-
-  // Compile Markdown via isolated pure pipeline
+  // Compile Markdown into reconciled typed blocks for fine-grained React updates
   useEffect(() => {
     let isCancelled = false;
 
     async function compile() {
       setHasRenderError(null);
       try {
-        const result = await renderMarkdownPipeline(tab.content || "", {
+        const result = await renderMarkdownBlocks(tab.content || "", {
           mathEnabled,
           breaks,
           interactiveCheckboxes: canToggleCheckboxes,
         });
         if (!isCancelled) {
-          setRenderedHtml(result.html);
+          const isNewTab = prevTabIdRef.current !== tab.id;
+          if (isNewTab) {
+            prevTabIdRef.current = tab.id;
+            prevBlocksRef.current = [];
+          }
+          const reconciled = reconcileBlockKeys(
+            prevBlocksRef.current,
+            result.blocks,
+            nextIdRef.current,
+          );
+          prevBlocksRef.current = reconciled;
+          setBlocks(reconciled);
           setHeadings(result.headings);
         }
       } catch (e: unknown) {
@@ -100,7 +106,13 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [tab.content, mathEnabled, breaks, canToggleCheckboxes]);
+  }, [tab.id, tab.content, mathEnabled, breaks, canToggleCheckboxes]);
+
+  // Lightweight version token that only changes when rendered block identities or content change
+  const renderVersion = useMemo(
+    () => blocks.map((b) => `${b.id}:${b.fingerprint}`).join("|"),
+    [blocks],
+  );
 
   const { handlePreviewDoubleClick, scrollToHeading, getBridge } =
     useMarkdownScrollSync({
@@ -108,7 +120,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
       contentRef: containerRef,
       syncMode,
       clickToJump,
-      renderVersion: renderedHtml,
+      renderVersion,
     });
 
   const handleJumpToLine = useCallback(
@@ -118,44 +130,6 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     [getBridge],
   );
 
-  // Apply post-render block enhancers (SVG, Mermaid with cache & error banners, Code Copy Header)
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    let isCancelled = false;
-    void applyMarkdownEnhancers({
-      container,
-      tabName: tab.name,
-      mermaidTheme,
-      mermaidLook,
-      mermaidFlowchartCurve,
-      vectorExportScale: exportScale,
-      onChangeExportScale: setExportScale,
-      tabIconTheme,
-      effectiveAppTheme,
-      exportRoots: exportRootsRef.current,
-      onExpandDiagram: setExpandedDiagram,
-      onJumpToLine: handleJumpToLine,
-      isCancelled: () => isCancelled,
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [
-    renderedHtml,
-    mermaidTheme,
-    mermaidLook,
-    mermaidFlowchartCurve,
-    exportScale,
-    setExportScale,
-    tabIconTheme,
-    effectiveAppTheme,
-    tab.name,
-    handleJumpToLine,
-  ]);
-
   const handleToggleSync = useCallback(() => {
     updateSettings({
       markdownScrollSync: syncMode === "off" ? "bidirectional" : "off",
@@ -163,9 +137,9 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   }, [syncMode, updateSettings]);
 
   const handleExportHtml = useCallback(() => {
-    const html = containerRef.current?.innerHTML || renderedHtml;
+    const html = containerRef.current?.innerHTML || "";
     exportMarkdownAsHtml(html, tab.name);
-  }, [renderedHtml, tab.name]);
+  }, [tab.name]);
 
   // Register Preview header actions (Outline TOC, Sync toggle, Export HTML)
   useEffect(() => {
@@ -217,7 +191,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   );
 
   // Two-way interactive task list checkboxes via native DOM `change` listener
-  // (React's synthetic `onChange` does not track raw inputs inside `dangerouslySetInnerHTML`).
+  // (React's synthetic `onChange` does not track raw inputs inside `MarkdownHtmlBlock`).
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !canToggleCheckboxes) return;
@@ -255,7 +229,7 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     return () => container.removeEventListener("change", handleChange);
   }, [
     canToggleCheckboxes,
-    renderedHtml,
+    renderVersion,
     tab.content,
     tab.id,
     tab.lineEnding,
@@ -293,8 +267,21 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
         data-reading-width={readingWidth}
         onClick={handleContainerClick}
         className="markdown-preview prose prose-sm dark:prose-invert break-words"
-        dangerouslySetInnerHTML={{ __html: renderedHtml }}
-      />
+      >
+        <MarkdownBlockRenderer
+          blocks={blocks}
+          tabName={tab.name}
+          mermaidTheme={mermaidTheme}
+          mermaidLook={mermaidLook}
+          mermaidFlowchartCurve={mermaidFlowchartCurve}
+          effectiveAppTheme={effectiveAppTheme}
+          tabIconTheme={tabIconTheme}
+          exportScale={exportScale}
+          onChangeExportScale={setExportScale}
+          onExpandDiagram={setExpandedDiagram}
+          onJumpToLine={handleJumpToLine}
+        />
+      </div>
       {expandedDiagram && (
         <VectorLightboxModal
           svgContent={expandedDiagram.svgContent}

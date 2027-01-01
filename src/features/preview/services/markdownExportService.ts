@@ -27,6 +27,7 @@ blockquote p::before, blockquote p::after { content: none; }
 .md-code-block { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #f1f5f9; }
 .md-code-header { display: flex; align-items: center; justify-content: space-between; padding: 0.35rem 0.65rem; background: #e2e8f0; font-family: ui-monospace, monospace; font-size: 0.75rem; }
 .md-code-block > pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.md-html-block { display: contents; }
 [hidden] { display: none !important; }
 .md-tree-title-group { display: inline-flex; align-items: baseline; gap: 0.5rem; }
 .md-tree-meta { font-family: system-ui, sans-serif; font-size: 0.6875rem; color: #64748b; }

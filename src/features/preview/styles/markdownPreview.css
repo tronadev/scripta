@@ -34,7 +34,12 @@
   max-width: none;
 }
 
-.markdown-preview > :first-child {
+.markdown-preview .md-html-block {
+  display: contents;
+}
+
+.markdown-preview > :first-child,
+.markdown-preview > .md-html-block:first-child > :first-child {
   margin-top: 0;
 }
 

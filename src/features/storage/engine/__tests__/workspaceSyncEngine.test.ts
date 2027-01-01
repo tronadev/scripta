@@ -167,6 +167,28 @@ describe("WorkspaceSyncEngine", () => {
     await expect(engine.uploadWorkspace(adapter, modifiedWs)).rejects.toMatchObject({
       code: "CONFLICT",
     });
+
+    // Explicit expectedRevOverride matching current remote rev succeeds
+    expect(first.tabHashes.t1).toBeTruthy();
+    const overridden = await engine.uploadWorkspace(adapter, modifiedWs, {
+      expectedRevOverride: "remote-other",
+    });
+    expect(overridden.skippedNoChange).toBe(false);
+    expect(overridden.tabHashes.t1).not.toBe(first.tabHashes.t1);
+  });
+
+  it("populates lastSyncedTabHashes when restoring a remote workspace", async () => {
+    const engine = new WorkspaceSyncEngine();
+    const adapter = new MockCasCloudAdapter();
+    const ws = makeWs();
+    const uploaded = await engine.uploadWorkspace(adapter, ws);
+
+    const restored = await engine.restoreWorkspace(adapter, uploaded.remotePath);
+    expect(restored.status).toBe("restored");
+    expect(restored.tabHashes?.t1).toBe(uploaded.tabHashes.t1);
+    expect(
+      restored.workspace?.syncMetaByProvider?.github?.lastSyncedTabHashes?.t1,
+    ).toBe(uploaded.tabHashes.t1);
   });
 
   it("refuses to upload a locked Encrypted Workspace (never leaks plaintext)", async () => {

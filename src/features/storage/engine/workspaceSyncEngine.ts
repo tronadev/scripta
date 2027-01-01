@@ -25,6 +25,7 @@ import {
   parseCloudPayload,
   parseRemoteFileInfo,
 } from "./payloadMigrator";
+import { computeTabSyncHashes } from "./tabConflictAnalyzer";
 
 export interface SyncedWorkspaceFileInfo {
   name: string;
@@ -46,6 +47,8 @@ export interface UploadWorkspaceOptions {
   dek?: CryptoKey;
   /** Skip CAS expectedRev check (used when user explicitly chooses Force Push) */
   forceOverwrite?: boolean;
+  /** Explicit CAS rev override (e.g. rev fetched when opening Conflict Resolver) */
+  expectedRevOverride?: string;
   /** Override skip-when-hash-unchanged optimization */
   forceUpload?: boolean;
   signal?: AbortSignal;
@@ -56,6 +59,7 @@ export interface UploadWorkspaceResult {
   remotePath: string;
   remoteRev: string;
   contentHash: string;
+  tabHashes: Record<string, string>;
   syncedAt: number;
   revisionAtStart: number;
   size?: number;
@@ -88,6 +92,7 @@ export interface RestoreWorkspaceResult {
   dek?: CryptoKey;
   remoteRev?: string;
   contentHash?: string;
+  tabHashes?: Record<string, string>;
   schemaVersion?: 1 | 2;
 }
 
@@ -154,19 +159,22 @@ export class WorkspaceSyncEngine {
         };
 
     const serializedContent = JSON.stringify(rawContent);
-    const contentHash = await sha256Hex(
-      JSON.stringify({
-        name: workspace.name,
-        content: rawContent,
-        vault: workspace.vault
-          ? {
-              salt: workspace.vault.salt,
-              wrappedDek: workspace.vault.wrappedDek,
-              wrappedDekIv: workspace.vault.wrappedDekIv,
-            }
-          : null,
-      }),
-    );
+    const [contentHash, tabHashes] = await Promise.all([
+      sha256Hex(
+        JSON.stringify({
+          name: workspace.name,
+          content: rawContent,
+          vault: workspace.vault
+            ? {
+                salt: workspace.vault.salt,
+                wrappedDek: workspace.vault.wrappedDek,
+                wrappedDekIv: workspace.vault.wrappedDekIv,
+              }
+            : null,
+        }),
+      ),
+      computeTabSyncHashes(rawContent.tabs),
+    ]);
 
     const canonicalPath = getCanonicalWorkspacePath(workspace.id);
     const existingMeta = workspace.syncMetaByProvider?.[adapter.providerId];
@@ -183,6 +191,7 @@ export class WorkspaceSyncEngine {
         remotePath: canonicalPath,
         remoteRev: existingMeta.baseRemoteRev,
         contentHash,
+        tabHashes,
         syncedAt: existingMeta.lastSyncedAt,
         revisionAtStart,
       };
@@ -205,10 +214,10 @@ export class WorkspaceSyncEngine {
       payload: envelopePayload,
     };
 
-    // 1. WRITE FIRST (atomic CAS when we already know baseRemoteRev)
+    // 1. WRITE FIRST (atomic CAS when we already know baseRemoteRev or explicit override)
     const expectedRev = options.forceOverwrite
       ? undefined
-      : existingMeta?.baseRemoteRev;
+      : (options.expectedRevOverride ?? existingMeta?.baseRemoteRev);
 
     const writeResult = await adapter.writeFile(
       canonicalPath,
@@ -246,6 +255,7 @@ export class WorkspaceSyncEngine {
       remotePath: canonicalPath,
       remoteRev: writeResult.rev,
       contentHash,
+      tabHashes,
       syncedAt: timestamp,
       revisionAtStart,
       size: writeResult.size,
@@ -415,6 +425,9 @@ export class WorkspaceSyncEngine {
     });
 
     const incoming = extracted.workspace;
+    const tabHashes = await computeTabSyncHashes(
+      extracted.decryptedContent?.tabs ?? incoming.tabs,
+    );
     const syncTime = Date.now();
     const nextMeta: WorkspaceProviderSyncMeta = {
       providerId: adapter.providerId,
@@ -426,6 +439,7 @@ export class WorkspaceSyncEngine {
       lastSyncedAt: syncTime,
       lastSyncedRevision: incoming.localRevision ?? 1,
       lastSyncedHash: extracted.contentHash,
+      lastSyncedTabHashes: tabHashes,
       status: "synced",
     };
 
@@ -443,6 +457,7 @@ export class WorkspaceSyncEngine {
           dek: extracted.dek,
           remoteRev,
           contentHash: extracted.contentHash,
+          tabHashes,
           schemaVersion: extracted.schemaVersion,
         };
       }
@@ -466,6 +481,7 @@ export class WorkspaceSyncEngine {
         dek: extracted.dek,
         remoteRev,
         contentHash: extracted.contentHash,
+        tabHashes,
         schemaVersion: extracted.schemaVersion,
       };
     }
@@ -485,6 +501,7 @@ export class WorkspaceSyncEngine {
       dek: extracted.dek,
       remoteRev,
       contentHash: extracted.contentHash,
+      tabHashes,
       schemaVersion: extracted.schemaVersion,
     };
   }

@@ -44,10 +44,12 @@ vi.mock("../../../../core/persistence", async (importOriginal) => {
 });
 
 import { WorkspaceSyncService } from "../workspaceSyncService";
-import type { CloudStorageAdapter, StorageItem } from "../../types/storage.types";
+import { CloudStorageError, type CloudStorageAdapter, type StorageItem } from "../../types/storage.types";
 import type { WorkspaceSession } from "../../../../core/types/workspace.types";
 import { useWorkspaceStore } from "../../../workspace/store/workspaceStore";
 import { workspaceCoordinator } from "../../../../app/coordinators/workspaceCoordinator";
+import { localSnapshotRepository } from "../../../../core/persistence";
+import { workspaceSyncEngine } from "../../engine/workspaceSyncEngine";
 
 class InMemoryCloudAdapter implements CloudStorageAdapter {
   readonly providerId = "github";
@@ -67,7 +69,16 @@ class InMemoryCloudAdapter implements CloudStorageAdapter {
     const content = await this.readFile(path);
     return { content, rev: `rev-${content.length}` };
   }
-  async writeFile(path: string, content: string) {
+  async writeFile(
+    path: string,
+    content: string,
+    options?: { expectedRev?: string },
+  ) {
+    const existing = this.files.get(path);
+    const existingRev = existing ? `rev-${existing.length}` : undefined;
+    if (options?.expectedRev && existingRev && existingRev !== options.expectedRev) {
+      throw new CloudStorageError("CONFLICT", "Remote rev mismatch");
+    }
     this.files.set(path, content);
     return {
       rev: `rev-${content.length}`,
@@ -185,6 +196,97 @@ describe("WorkspaceSyncService (Facade)", () => {
     });
     expect(applySpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: "local-id" }),
+      false,
+    );
+  });
+
+  it("fetches comparison snapshot and resolves conflict with CAS without touching local on stale rev", async () => {
+    const localWs = createWorkspace({
+      tabs: [
+        {
+          id: "tab-1",
+          name: "note.md",
+          content: "local change",
+          savedContent: "local change",
+          language: "markdown",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+    useWorkspaceStore.setState({ workspaces: [localWs], activeWorkspaceId: null });
+
+    const remoteWs = createWorkspace({
+      tabs: [
+        {
+          id: "tab-1",
+          name: "note.md",
+          content: "remote change",
+          savedContent: "remote change",
+          language: "markdown",
+          isModified: false,
+          encoding: "UTF-8",
+          lineEnding: "LF",
+        },
+      ],
+    });
+    const uploaded = await workspaceSyncEngine.uploadWorkspace(adapter, remoteWs);
+
+    const snap = await service.fetchRemoteWorkspaceForConflict(
+      adapter,
+      localWs,
+      uploaded.remotePath,
+    );
+    expect(snap.localContent.tabs[0].content).toBe("local change");
+    expect(snap.remoteContent.tabs[0].content).toBe("remote change");
+    expect(snap.fetchedRemoteRev).toBe(uploaded.remoteRev);
+
+    const applySpy = vi
+      .spyOn(workspaceCoordinator, "applyWorkspaceSession")
+      .mockImplementation(async (ws) => ws);
+    const saveSnapSpy = vi.spyOn(localSnapshotRepository, "saveSnapshot");
+
+    // Simulate another device pushing between open and Apply -> must throw CONFLICT & NOT mutate local
+    await adapter.writeFile(
+      uploaded.remotePath,
+      JSON.stringify({ ...remoteWs, name: "Edited Elsewhere" }),
+    );
+    await expect(
+      service.resolveWorkspaceConflict(adapter, localWs, {
+        mergedContent: snap.localContent,
+        fetchedRemoteRev: snap.fetchedRemoteRev,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(applySpy).not.toHaveBeenCalled();
+
+    // Reload fresh rev and apply -> uploads FIRST, saves safety snapshot, then applies
+    const freshSnap = await service.fetchRemoteWorkspaceForConflict(
+      adapter,
+      localWs,
+      uploaded.remotePath,
+    );
+    const resolved = await service.resolveWorkspaceConflict(adapter, localWs, {
+      mergedContent: freshSnap.localContent,
+      fetchedRemoteRev: freshSnap.fetchedRemoteRev,
+    });
+    expect(resolved.tabHashes["tab-1"]).toBeTruthy();
+    expect(saveSnapSpy).toHaveBeenCalledWith(
+      localWs.id,
+      "pre-restore",
+      expect.anything(),
+    );
+    expect(applySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: localWs.id,
+        syncMetaByProvider: expect.objectContaining({
+          github: expect.objectContaining({
+            status: "synced",
+            baseRemoteRev: resolved.remoteRev,
+            lastSyncedTabHashes: resolved.tabHashes,
+          }),
+        }),
+      }),
       false,
     );
   });

@@ -1,5 +1,6 @@
 import type { WorkspaceSession } from "../../../core/types/workspace.types";
 import { localSnapshotRepository } from "../../../core/persistence";
+import { encryptWithDek } from "../../../core/utils/cryptoUtils";
 import { formatDateTime } from "../../../core/utils/dateUtils";
 import { generateUUID } from "../../../core/utils/uuid";
 import { dialog, type ConfirmResult } from "../../../shared/dialog/dialogStore";
@@ -7,14 +8,24 @@ import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { workspaceKeyring } from "../../workspace/security/workspaceKeyring";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import {
+  CloudStorageError,
   isCloudStorageError,
   type CloudStorageAdapter,
 } from "../types/storage.types";
 import { useSyncRuntimeStore } from "../store/syncRuntimeStore";
 import {
+  getCanonicalWorkspacePath,
+  type SerializedWorkspaceContent,
+} from "../engine/envelope";
+import {
+  extractWorkspaceFromParsed,
+  parseCloudPayload,
+} from "../engine/payloadMigrator";
+import {
   workspaceSyncEngine,
   type ConflictResolution,
   type SyncedWorkspaceFileInfo,
+  type UploadWorkspaceResult,
   type WorkspaceConflictResolver,
 } from "../engine/workspaceSyncEngine";
 import { SyncBroadcastBus, withWorkspaceSyncLock } from "../engine/syncConcurrency";
@@ -22,8 +33,25 @@ import { SyncBroadcastBus, withWorkspaceSyncLock } from "../engine/syncConcurren
 export type {
   ConflictResolution,
   SyncedWorkspaceFileInfo,
+  UploadWorkspaceResult,
   WorkspaceConflictResolver,
 };
+
+export interface ConflictComparisonSnapshot {
+  remotePath: string;
+  fetchedRemoteRev?: string;
+  remoteUpdatedAt?: number;
+  remoteName: string;
+  localContent: SerializedWorkspaceContent;
+  remoteContent: SerializedWorkspaceContent;
+  baseTabHashes?: Record<string, string>;
+}
+
+export interface ResolveWorkspaceConflictParams {
+  mergedContent: SerializedWorkspaceContent;
+  fetchedRemoteRev?: string;
+  signal?: AbortSignal;
+}
 
 const syncBus = new SyncBroadcastBus();
 
@@ -133,6 +161,7 @@ export class WorkspaceSyncService {
             lastSyncedAt: result.syncedAt,
             lastSyncedRevision: result.revisionAtStart,
             lastSyncedHash: result.contentHash,
+            lastSyncedTabHashes: result.tabHashes,
             status: "synced",
           });
 
@@ -320,6 +349,206 @@ export class WorkspaceSyncService {
       workspaceId,
       signal,
     );
+  }
+
+  async fetchRemoteWorkspaceForConflict(
+    adapter: CloudStorageAdapter,
+    workspace: WorkspaceSession,
+    remotePath?: string,
+    signal?: AbortSignal,
+  ): Promise<ConflictComparisonSnapshot> {
+    if (useWorkspaceStore.getState().activeWorkspaceId === workspace.id) {
+      await workspaceCoordinator.saveCurrentWorkspaceState();
+    }
+
+    const freshWs =
+      useWorkspaceStore
+        .getState()
+        .workspaces.find((w) => w.id === workspace.id) ?? workspace;
+
+    const dek = freshWs.vault
+      ? workspaceKeyring.getKey(freshWs.id)
+      : undefined;
+    if (freshWs.vault && !dek) {
+      throw new CloudStorageError(
+        "VAULT_LOCKED",
+        `Workspace "${freshWs.name}" is locked. Unlock it before resolving conflicts.`,
+      );
+    }
+
+    const localContent = await workspaceCoordinator.getDecryptedContent(
+      freshWs.id,
+    );
+    const meta = freshWs.syncMetaByProvider?.[adapter.providerId];
+    const targetPath =
+      remotePath ?? meta?.remotePath ?? getCanonicalWorkspacePath(freshWs.id);
+
+    const { content: rawRemote, rev: fetchedRemoteRev, updatedAt } =
+      await adapter.readFileWithMeta(targetPath, signal);
+    const parsed = parseCloudPayload(rawRemote);
+    const extracted = await extractWorkspaceFromParsed(parsed, { dek });
+
+    const remoteContent: SerializedWorkspaceContent =
+      extracted.decryptedContent ?? {
+        description: extracted.workspace.description,
+        activeTabId: extracted.workspace.activeTabId,
+        tabs: extracted.workspace.tabs,
+        tabGroups: extracted.workspace.tabGroups ?? [],
+      };
+
+    return {
+      remotePath: targetPath,
+      fetchedRemoteRev,
+      remoteUpdatedAt: updatedAt ?? extracted.workspace.updatedAt,
+      remoteName: extracted.workspace.name,
+      localContent,
+      remoteContent,
+      baseTabHashes: meta?.lastSyncedTabHashes,
+    };
+  }
+
+  /**
+   * Resolves a sync conflict safely: uploads the merged workspace FIRST with
+   * CAS (`expectedRevOverride: fetchedRemoteRev`) so a concurrent remote edit
+   * leaves local untouched, then saves a local safety snapshot before applying.
+   */
+  async resolveWorkspaceConflict(
+    adapter: CloudStorageAdapter,
+    workspace: WorkspaceSession,
+    params: ResolveWorkspaceConflictParams,
+  ): Promise<UploadWorkspaceResult> {
+    const lockOutcome = await withWorkspaceSyncLock(workspace.id, async () => {
+      const freshWs =
+        useWorkspaceStore
+          .getState()
+          .workspaces.find((w) => w.id === workspace.id) ?? workspace;
+
+      const dek = freshWs.vault
+        ? workspaceKeyring.getKey(freshWs.id)
+        : undefined;
+      if (freshWs.vault && !dek) {
+        throw new CloudStorageError(
+          "VAULT_LOCKED",
+          `Workspace "${freshWs.name}" is locked. Unlock it before resolving conflicts.`,
+        );
+      }
+
+      useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+        phase: "syncing",
+        providerId: adapter.providerId,
+      });
+
+      let result: UploadWorkspaceResult;
+      try {
+        result = await workspaceSyncEngine.uploadWorkspace(adapter, freshWs, {
+          content: params.mergedContent,
+          dek,
+          expectedRevOverride: params.fetchedRemoteRev,
+          forceUpload: true,
+          signal: params.signal,
+        });
+      } catch (err) {
+        if (isCloudStorageError(err) && err.code === "CONFLICT") {
+          useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+            phase: "conflict",
+            providerId: adapter.providerId,
+            lastError: err.message,
+          });
+        } else {
+          useSyncRuntimeStore.getState().setStatus(freshWs.id, {
+            phase: "error",
+            providerId: adapter.providerId,
+            lastError: err instanceof Error ? err.message : String(err),
+          });
+        }
+        throw err;
+      }
+
+      // Remote CAS upload succeeded — save safety snapshot before replacing local
+      await localSnapshotRepository.saveSnapshot(
+        freshWs.id,
+        "pre-restore",
+        freshWs,
+      );
+
+      const nextRevision = (freshWs.localRevision ?? 0) + 1;
+      const nextMeta = {
+        providerId: adapter.providerId,
+        remotePath: result.remotePath,
+        baseRemoteRev: result.remoteRev,
+        lastSyncedAt: result.syncedAt,
+        lastSyncedRevision: nextRevision,
+        lastSyncedHash: result.contentHash,
+        lastSyncedTabHashes: result.tabHashes,
+        status: "synced" as const,
+      };
+
+      let resolvedWs: WorkspaceSession;
+      if (freshWs.vault && dek) {
+        const encryptedPayload = await encryptWithDek(
+          JSON.stringify(params.mergedContent),
+          dek,
+        );
+        resolvedWs = {
+          ...freshWs,
+          updatedAt: result.syncedAt,
+          localRevision: nextRevision,
+          encryptedPayload,
+          tabs: [],
+          tabGroups: [],
+          activeTabId: null,
+          tabCount: params.mergedContent.tabs.length,
+          syncMetaByProvider: {
+            ...(freshWs.syncMetaByProvider ?? {}),
+            [adapter.providerId]: nextMeta,
+          },
+          lastSyncedAt: result.syncedAt,
+          lastSyncedProvider: adapter.providerId,
+        };
+      } else {
+        resolvedWs = {
+          ...freshWs,
+          updatedAt: result.syncedAt,
+          localRevision: nextRevision,
+          description: params.mergedContent.description,
+          activeTabId: params.mergedContent.activeTabId,
+          tabs: params.mergedContent.tabs,
+          tabGroups: params.mergedContent.tabGroups ?? [],
+          tabCount: params.mergedContent.tabs.length,
+          syncMetaByProvider: {
+            ...(freshWs.syncMetaByProvider ?? {}),
+            [adapter.providerId]: nextMeta,
+          },
+          lastSyncedAt: result.syncedAt,
+          lastSyncedProvider: adapter.providerId,
+        };
+      }
+
+      await workspaceCoordinator.applyWorkspaceSession(resolvedWs, false);
+
+      useSyncRuntimeStore.getState().setStatus(resolvedWs.id, {
+        phase: "synced",
+        providerId: adapter.providerId,
+        lastSyncedAt: result.syncedAt,
+      });
+
+      syncBus.post({
+        type: "SYNC_COMPLETED",
+        workspaceId: resolvedWs.id,
+        providerId: adapter.providerId,
+        remoteRev: result.remoteRev,
+        syncedAt: result.syncedAt,
+        revision: nextRevision,
+      });
+
+      return result;
+    });
+
+    if (!lockOutcome.executed || !lockOutcome.result) {
+      throw new Error("This workspace is currently syncing in another tab.");
+    }
+
+    return lockOutcome.result;
   }
 
   async restoreLocalSnapshot(snapshotId: string, workspaceId: string) {

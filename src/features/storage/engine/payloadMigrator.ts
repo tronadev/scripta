@@ -159,6 +159,8 @@ export interface ExtractWorkspaceOptions {
 
 export interface ExtractedWorkspaceResult {
   workspace: WorkspaceSession;
+  /** Decrypted content in memory (populated for v2 encrypted vaults & plaintext envelopes) */
+  decryptedContent?: SerializedWorkspaceContent;
   dek?: CryptoKey;
   schemaVersion: 1 | 2;
   contentHash?: string;
@@ -222,6 +224,13 @@ export async function extractWorkspaceFromParsed(
         "The cloud envelope does not contain valid workspace tabs.",
       );
     }
+    const cleanTabs = content.tabs.map((t) => stripLegacyRawBuffer(t));
+    const decryptedContent: SerializedWorkspaceContent = {
+      description: content.description,
+      activeTabId: content.activeTabId,
+      tabs: cleanTabs,
+      tabGroups: content.tabGroups ?? [],
+    };
     return {
       workspace: {
         id: envelope.workspaceId,
@@ -231,10 +240,11 @@ export async function extractWorkspaceFromParsed(
         updatedAt: envelope.updatedAt,
         localRevision: envelope.localRevision ?? 1,
         activeTabId: content.activeTabId,
-        tabs: content.tabs.map((t) => stripLegacyRawBuffer(t)),
+        tabs: cleanTabs,
         tabGroups: content.tabGroups ?? [],
-        tabCount: content.tabs.length,
+        tabCount: cleanTabs.length,
       },
+      decryptedContent,
       schemaVersion: 2,
       contentHash: envelope.contentHash,
     };
@@ -268,8 +278,17 @@ export async function extractWorkspaceFromParsed(
   // Verify DEK decrypts payload cleanly before accepting restore
   const decryptedJson = await decryptWithDek(envelope.payload, dek);
   const content = JSON.parse(decryptedJson) as SerializedWorkspaceContent;
+  const cleanTabs = Array.isArray(content.tabs)
+    ? content.tabs.map((t) => stripLegacyRawBuffer(t))
+    : [];
+  const decryptedContent: SerializedWorkspaceContent = {
+    description: content.description,
+    activeTabId: content.activeTabId ?? null,
+    tabs: cleanTabs,
+    tabGroups: content.tabGroups ?? [],
+  };
   const tabCount = Array.isArray(content.tabs)
-    ? content.tabs.length
+    ? cleanTabs.length
     : envelope.tabCount;
 
   return {
@@ -287,6 +306,7 @@ export async function extractWorkspaceFromParsed(
       tabGroups: [],
       tabCount,
     },
+    decryptedContent,
     dek,
     schemaVersion: 2,
     contentHash: envelope.contentHash,

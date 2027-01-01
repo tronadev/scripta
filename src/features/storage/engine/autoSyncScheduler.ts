@@ -308,6 +308,7 @@ export class AutoSyncScheduler {
                 lastSyncedAt: result.syncedAt,
                 lastSyncedRevision: result.revisionAtStart,
                 lastSyncedHash: result.contentHash,
+                lastSyncedTabHashes: result.tabHashes,
                 status: "synced",
               });
 

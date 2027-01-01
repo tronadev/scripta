@@ -649,11 +649,11 @@
 }
 
 .cm-bookmark-gutter .cm-gutterElement {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 1.2em;
-  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .cm-bookmark-gutter .cm-gutterElement:hover {
@@ -666,8 +666,14 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--accent);
+  color: var(--accent-blue);
+  opacity: 0.8;
+  transition: opacity 150ms ease;
   cursor: pointer;
+}
+
+.cm-bookmark-gutter .cm-gutterElement:hover .cm-bookmark-gutter-icon {
+  opacity: 1;
 }
 
 /* Monochrome popup menu icons when user disables Colorful Menu Icons */

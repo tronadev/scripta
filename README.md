@@ -6,7 +6,7 @@
 
 **The Modern Hybrid Text Editor for the Web**
 
-[![Version](https://img.shields.io/badge/version-1.2.0-10b981.svg?style=for-the-badge&logo=semver&logoColor=white)](package.json)
+[![Version](https://img.shields.io/badge/version-1.4.0-10b981.svg?style=for-the-badge&logo=semver&logoColor=white)](package.json)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3b82f6.svg?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6.svg?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19.2-61dafb.svg?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -43,10 +43,11 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 ### 📑 Advanced Multi-Tab & Workspace System
 
-- **Tab Management & Tab Groups**: Pin (`Ctrl+Alt+P`), Lock (`Read-Only`), Rename (`File → Rename...` or tab menu), organize tabs into color-coded collapsible **Tab Groups**, reorder with drag & drop, close saved tabs, or close to the right.
-- **Sample Files**: Quickly open starter sample files for supported languages from **Help → Sample Files** or by holding / right-clicking the **`+`** button.
-- **Multi-Workspace & Folder Sync**: Group working contexts into isolated named workspaces with instant session switching, or link/export workspaces directly with local folders (`.workspace.scripta` manifest + `fflate` ZIP fallback for Safari/Firefox).
-- **Accountless Cloud Sync & Encryption**: Back up and synchronize workspaces peer-to-peer via **GitHub** (PAT) or **Dropbox** (OAuth PKCE) with client-side zero-knowledge **AES-GCM 256-bit** encryption.
+- **Side-by-Side Split Editor**: Edit two documents simultaneously side-by-side with quick pane swapping, independent tab selection, and a collapsible resize divider.
+- **Tab Management & Tab Groups**: Pin (`Ctrl+Alt+P`), Lock (`Read-Only`), Rename (`File → Rename...` or inside **Tab Information** `Alt+Shift+I`), middle-click to close unpinned tabs, wrap horizontal tabs across multiple rows, resize vertical tab bars, and organize tabs into color-coded collapsible **Tab Groups**.
+- **Sample Files & Welcome Showcase**: Brand-new sessions open both `welcome.md` and `showcase.md`. Open starter samples for supported languages from **Help → Sample Files** or by holding / right-clicking the **`+`** button.
+- **Multi-Workspace, Vault Lock & Folder Sync**: Group contexts into isolated named workspaces, protect sensitive workspaces with zero-knowledge **AES-256-GCM Encrypted Vaults** and recovery keys, or link/export workspaces via local folders and ZIP archives.
+- **Cloud Sync v2 & 3-Way Conflict Resolver**: Sync workspaces via **GitHub** (PAT) or **Dropbox** (OAuth PKCE) with opt-in periodic auto-sync, local safety snapshots with undo, and a per-file diff & conflict resolution modal.
 - **Crash Recovery & Auto-Save**: Seamless session persistence powered by IndexedDB. Never lose uncommitted work on refresh or browser close.
 - **Reopen Closed Files**: Quickly recover closed tabs with `Alt + Shift + T`.
 
@@ -56,32 +57,33 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 - **Cross-Browser Fallback**: Automatic graceful degradation via Blob downloads and `<input type="file">` for unsupported browsers.
 - **External Change Detection**: Live filesystem watchers alert you when opened files are modified by external applications.
 
-### 🔖 Line Bookmarks & Jumper (New in v1.1.4)
+### 🔖 Line Bookmarks & Dual-Mode Find / Insert Tools
 
 - **Gutter Marker & Direct Click**: Toggle bookmarks directly by clicking on the dedicated editor gutter or pressing `Ctrl + F2`.
 - **Wrap-Around Navigation**: Traverse through code marks using `F2` (Next) and `Shift + F2` (Previous).
-- **Session-Preserved**: Bookmarks automatically serialize into your tab session in IndexedDB.
+- **Dual-Mode Find & Replace**: Use either the full dialog or a compact in-editor search bar with live match highlights.
+- **Insert Character & Emoticon Picker**: Search and insert special Unicode characters (`Alt+I`) or Japanese kaomoji & ASCII emoticons (`Alt+E`) with favorites and recents.
 
-### 🎯 Dual-Zone Drag & Drop (New in v1.1.4)
+### 🎯 Hybrid Drag & Drop
 
-- Drag any file from your OS into the workspace with smart dual drop zones:
-  - **Left Zone (Open as New Tab)**: Spawns independent tabs with linked file handles.
-  - **Right Zone (Append to Cursor)**: Decodes and injects text directly at your cursor.
+- Drag files from your OS into the workspace with intuitive drop zones:
+  - **Tab Bar / Top Chrome**: Opens files directly as new tabs without covering the editor.
+  - **Editor Overlay (Left / Right Zones)**: Choose between **Open as New Tab(s)** and **Append to Current File**, with compact edge pills for single-screen setups and lock guards for read-only tabs.
 
 ### 📊 Real-Time Interactive Live Previews
 
-- **Markdown & GitHub Flavored Tables**: Formatted preview sanitized via `DOMPurify` with real-time sync.
+- **Markdown & GitHub Flavored Tables**: Formatted preview with GitHub-style alert icons, KaTeX math, interactive `tree` blocks, image lightbox, outline navigation, and 2-way scroll sync.
 - **Mermaid.js Diagrams**: Interactive flowcharts, sequence, Gantt, ER, class diagrams with touch drag-to-pan, pinch-to-zoom, mouse-wheel zoom, and vector SVG/PNG export.
-- **LaTeX & Math (KaTeX)**: Full `.tex` document support & live preview, inline/block equations, and scientific notation.
-- **CSV / JSON DataTable & Conditional Formatting**: Interactive sortable/filterable grid with custom cell decoration rules and merged-view options.
-- **HTML & CSS Live Runner**: Interactive sandboxed iframe for web snippets.
-- **Python WASM (Pyodide)**: Run Python scripts directly in-browser using WebAssembly.
-- **Vector SVG & Image Viewer**: Inspect raw vector SVGs or preview `.png`, `.jpg`, `.webp`, `.gif` with zoom & pan.
+- **LaTeX & Math (KaTeX)**: Full `.tex` document support with autocomplete, diagnostics, numbering, and live preview.
+- **CSV / JSON DataTable & Diagnostics**: Rainbow CSV editor highlighting, sortable/filterable grid preview, interactive JSON tree search, inline diagnostics, and JSONPath tooltips.
+- **HTML, CSS & Inline Color Swatches**: Interactive sandboxed iframe, tab-group CSS/HTML live linking, and inline color pickers for CSS, HTML, and SVG.
+- **Python WASM (Pyodide)**: Run Python scripts directly in-browser using WebAssembly with offline caching.
+- **Vector SVG & Image Viewer**: Inspect raw vector SVGs with element inspector & export options, or preview `.png`, `.jpg`, `.webp`, `.gif` with zoom & pan.
 
-### ⚙️ Script Automation & Custom Macros
+### ⚙️ Script Automation v2 & Adaptive Mobile UI
 
-- **Client-Side Script Engine**: Write custom JavaScript automation functions to manipulate text buffers, perform batch transformations, and execute custom macros safely in Web Workers.
-- **Built-in Sample Runner**: Test and inspect your transformations in real-time before applying.
+- **Client-Side Script Engine v2**: Write JavaScript automation scripts in a 2-column editor with folders, drag-and-drop ordering, live dry-run testing, 40+ built-in helpers, smart autocomplete, and isolated Web Worker execution.
+- **Adaptive Desktop & Mobile Workbench**: Seamless mobile app bar, dual swipeable drawers, touch bottom sheets, drill-down menus, and customizable **UI Scale (85%–150%)**.
 
 ### 🎨 Themes & Modern Ergonomics
 

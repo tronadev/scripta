@@ -67,7 +67,7 @@ export const DATA_SAMPLES = {
     filename: "sample.json",
     content: `{
   "name": "scripta-sample-config",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "editor": {
     "tabSize": 2,
     "wordWrap": true,

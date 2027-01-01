@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import packageJson from "./package.json" with { type: "json" };
+import { extractWhatsNewMarkdown } from "./scripts/generateWhatsNew.ts";
 import type { Plugin } from "vite";
 
 function generateVersionJsonPlugin(): Plugin {
@@ -20,6 +23,57 @@ function generateVersionJsonPlugin(): Plugin {
           null,
           2,
         ),
+      });
+    },
+  };
+}
+
+function readWhatsNewFromChangelog(): string {
+  const changelogPath = path.resolve(process.cwd(), "CHANGELOG.md");
+  const changelog = fs.existsSync(changelogPath)
+    ? fs.readFileSync(changelogPath, "utf8")
+    : "";
+  return extractWhatsNewMarkdown(changelog, packageJson.version);
+}
+
+/**
+ * Generates `data/WHATS_NEW.md` once per Vite process (startup/restart) with zero
+ * filesystem watchers or per-request disk reads:
+ * - In `vite dev`, serves `/data/WHATS_NEW.md` from memory.
+ * - In `vite build` / CI, emits `dist/data/WHATS_NEW.md`.
+ */
+function generateWhatsNewPlugin(): Plugin {
+  let cachedSource = "";
+
+  return {
+    name: "generate-whats-new",
+    buildStart() {
+      cachedSource = readWhatsNewFromChangelog();
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? "").split("?")[0];
+        if (pathname !== "/data/WHATS_NEW.md") {
+          next();
+          return;
+        }
+        if (!cachedSource) {
+          cachedSource = readWhatsNewFromChangelog();
+        }
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(cachedSource);
+      });
+    },
+    generateBundle() {
+      if (!cachedSource) {
+        cachedSource = readWhatsNewFromChangelog();
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: "data/WHATS_NEW.md",
+        source: cachedSource,
       });
     },
   };
@@ -121,6 +175,7 @@ export default defineConfig({
     tailwindcss(),
     stripLegacyKatexFontsPlugin(),
     generateVersionJsonPlugin(),
+    generateWhatsNewPlugin(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
@@ -268,6 +323,21 @@ export default defineConfig({
               cacheName: "optional-assets-cache",
               expiration: {
                 maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /\/data\/WHATS_NEW\.md/i,
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "whats-new-cache",
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 5,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {

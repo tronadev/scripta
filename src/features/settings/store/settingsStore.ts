@@ -5,6 +5,10 @@ import type {
   VectorExportScale,
 } from "../../../core/types/file.types";
 import { settingsRepository } from "../../../core/persistence";
+import {
+  TAB_BAR_WIDTH,
+  clampTabBarWidth,
+} from "../../../core/constants/tabBar";
 
 export const MIN_UI_SCALE = 85;
 export const MAX_UI_SCALE = 150;
@@ -46,6 +50,8 @@ export const DEFAULT_SETTINGS: EditorSettings = {
   autoSave: false,
   previewWidthRatio: 0.5,
   tabBarPosition: "top",
+  tabBarWidth: TAB_BAR_WIDTH.DEFAULT,
+  tabBarWrap: false,
   showToolbar: true,
   showStatusBar: true,
   showTabBar: true,
@@ -156,6 +162,9 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
           ...DEFAULT_SETTINGS,
           ...savedSettings,
           uiScale: clampUiScale(savedSettings.uiScale ?? DEFAULT_UI_SCALE),
+          tabBarWidth: clampTabBarWidth(
+            savedSettings.tabBarWidth ?? TAB_BAR_WIDTH.DEFAULT,
+          ),
           vectorExportScale:
             savedSettings.vectorExportScale ?? legacyScale ?? 2,
         };
@@ -287,10 +296,15 @@ export const useSettingsStore = create<SettingsStoreState>((set) => ({
 
   updateSettings: (partial) => {
     set((state) => {
-      const normalizedPartial: Partial<EditorSettings> =
-        partial.uiScale !== undefined
-          ? { ...partial, uiScale: clampUiScale(partial.uiScale) }
-          : partial;
+      const normalizedPartial: Partial<EditorSettings> = {
+        ...partial,
+        ...(partial.uiScale !== undefined
+          ? { uiScale: clampUiScale(partial.uiScale) }
+          : {}),
+        ...(partial.tabBarWidth !== undefined
+          ? { tabBarWidth: clampTabBarWidth(partial.tabBarWidth) }
+          : {}),
+      };
       const nextSettings = { ...state.settings, ...normalizedPartial };
       debouncedSaveSettings(nextSettings);
       if (normalizedPartial.theme) {

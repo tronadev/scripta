@@ -4,11 +4,14 @@ import { MenuBar } from "./app/layout/MenuBar";
 import { MobileAppBar } from "./app/layout/MobileAppBar";
 import { Toolbar } from "./features/editor/components/Toolbar";
 import { TabBar } from "./features/tabs/components/TabBar";
+import { useVerticalTabBarResize } from "./features/tabs/hooks/useVerticalTabBarResize";
 import { SplitEditorWorkspace } from "./features/editor/components/SplitEditorWorkspace";
 import { useSplitEditorStore } from "./features/editor/store/splitEditorStore";
 import { PreviewPanel } from "./features/preview/components/PreviewPanel";
 import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
+import { SplitResizer } from "./shared/components/SplitResizer";
+import { TAB_BAR_WIDTH } from "./core/constants/tabBar";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
 import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
@@ -159,6 +162,23 @@ export const App: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
   const setPreviewRatio = useSettingsStore((s) => s.setPreviewRatio);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const tabBarWidth = settings.tabBarWidth ?? TAB_BAR_WIDTH.DEFAULT;
+  const handleTabBarWidthChange = useCallback(
+    (nextWidth: number) => {
+      updateSettings({ tabBarWidth: nextWidth });
+    },
+    [updateSettings],
+  );
+  const {
+    isDragging: isDraggingTabBar,
+    handleMouseDown: handleTabBarMouseDown,
+    handleDoubleClick: handleTabBarDoubleClick,
+  } = useVerticalTabBarResize({
+    position: settings.tabBarPosition,
+    width: tabBarWidth,
+    onWidthChange: handleTabBarWidthChange,
+  });
   const isSplitEditorOpen = useSplitEditorStore((s) => s.isSplitEditorOpen);
 
   // External file watcher state & actions
@@ -335,14 +355,29 @@ export const App: React.FC = () => {
 
       {/* 4. Outer Content Container */}
       <div className="flex-1 flex overflow-hidden relative">
-        {settings.tabBarPosition === "left" && (
-          <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
-            <TabBar
-              orientation="vertical"
-              workspaceMenuAlign="left"
-              placeholderMode={tabBarPlaceholderMode}
+        {settings.tabBarPosition === "left" && !isMobile && (
+          <>
+            <div
+              style={{
+                width: `${tabBarWidth}px`,
+                minWidth: `${TAB_BAR_WIDTH.MIN}px`,
+                maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
+              }}
+              className="h-full shrink-0 overflow-hidden"
+            >
+              <TabBar
+                orientation="vertical"
+                workspaceMenuAlign="left"
+                placeholderMode={tabBarPlaceholderMode}
+              />
+            </div>
+            <SplitResizer
+              onMouseDown={handleTabBarMouseDown}
+              onDoubleClick={handleTabBarDoubleClick}
+              isDragging={isDraggingTabBar}
+              title="Drag to resize tab bar (double-click to reset)"
             />
-          </div>
+          </>
         )}
 
         <main className="flex-1 overflow-hidden relative">
@@ -558,14 +593,29 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {settings.tabBarPosition === "right" && (
-          <div className="hidden md:block w-60 border-l border-[var(--border-color)] h-full shrink-0">
-            <TabBar
-              orientation="vertical"
-              workspaceMenuAlign="right"
-              placeholderMode={tabBarPlaceholderMode}
+        {settings.tabBarPosition === "right" && !isMobile && (
+          <>
+            <SplitResizer
+              onMouseDown={handleTabBarMouseDown}
+              onDoubleClick={handleTabBarDoubleClick}
+              isDragging={isDraggingTabBar}
+              title="Drag to resize tab bar (double-click to reset)"
             />
-          </div>
+            <div
+              style={{
+                width: `${tabBarWidth}px`,
+                minWidth: `${TAB_BAR_WIDTH.MIN}px`,
+                maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
+              }}
+              className="h-full shrink-0 overflow-hidden"
+            >
+              <TabBar
+                orientation="vertical"
+                workspaceMenuAlign="right"
+                placeholderMode={tabBarPlaceholderMode}
+              />
+            </div>
+          </>
         )}
       </div>
 

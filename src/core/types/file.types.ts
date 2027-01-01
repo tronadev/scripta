@@ -174,6 +174,8 @@ export interface EditorSettings {
   autoSave: boolean;
   previewWidthRatio: number; // Ratio of split pane width (e.g. 0.5)
   tabBarPosition: TabBarPosition;
+  tabBarWidth?: number; // Vertical tab bar width in pixels (clamped by TAB_BAR_WIDTH config)
+  tabBarWrap?: boolean; // Multi-row wrapped horizontal tab bar (desktop top position only)
   showToolbar: boolean;
   showStatusBar: boolean;
   showTabBar: boolean;

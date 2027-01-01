@@ -282,3 +282,40 @@ export function renderMermaidDiagram(
   mermaidRenderQueue = task.catch(() => {});
   return task;
 }
+
+const MAX_MERMAID_CACHE_ENTRIES = 60;
+const mermaidSvgCache = new Map<string, string>();
+
+/**
+ * Reads a rendered Mermaid SVG from the in-memory LRU cache (refreshing recency).
+ */
+export function getCachedMermaidSvg(key: string): string | undefined {
+  const hit = mermaidSvgCache.get(key);
+  if (hit !== undefined) {
+    mermaidSvgCache.delete(key);
+    mermaidSvgCache.set(key, hit);
+  }
+  return hit;
+}
+
+/**
+ * Stores a rendered Mermaid SVG in the in-memory LRU cache.
+ */
+export function setCachedMermaidSvg(key: string, svg: string): void {
+  if (mermaidSvgCache.has(key)) {
+    mermaidSvgCache.delete(key);
+  } else if (mermaidSvgCache.size >= MAX_MERMAID_CACHE_ENTRIES) {
+    const oldestKey = mermaidSvgCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      mermaidSvgCache.delete(oldestKey);
+    }
+  }
+  mermaidSvgCache.set(key, svg);
+}
+
+/**
+ * Clears the in-memory Mermaid SVG cache (exported for tests).
+ */
+export function clearMermaidSvgCache(): void {
+  mermaidSvgCache.clear();
+}

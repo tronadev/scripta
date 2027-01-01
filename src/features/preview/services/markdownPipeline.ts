@@ -2,10 +2,17 @@ import {
   Marked,
   type Token,
   type Tokens,
+  type TokensList,
   type TokenizerAndRendererExtension,
 } from "marked";
 import DOMPurify from "dompurify";
 import { loadKatex, renderKatexExpression } from "./katexLoader";
+import {
+  isExplicitFileTreeLanguage,
+  parseFileTree,
+  shouldRenderAsFileTree,
+  type FileTreeParseResult,
+} from "./fileTreeParser";
 
 export interface MarkdownHeadingItem {
   id: string;
@@ -25,6 +32,55 @@ export interface MarkdownPipelineOptions {
 
 export interface MarkdownPipelineResult {
   html: string;
+  headings: MarkdownHeadingItem[];
+  hasMath: boolean;
+}
+
+export type MarkdownBlock =
+  | {
+      kind: "html";
+      id: string;
+      fingerprint: string;
+      sourceLine: number;
+      html: string;
+    }
+  | {
+      kind: "code";
+      id: string;
+      fingerprint: string;
+      sourceLine: number;
+      lang: string;
+      code: string;
+    }
+  | {
+      kind: "file-tree";
+      id: string;
+      fingerprint: string;
+      sourceLine: number;
+      lang: string;
+      rawText: string;
+      parsed: FileTreeParseResult;
+    }
+  | {
+      kind: "mermaid";
+      id: string;
+      fingerprint: string;
+      sourceLine: number;
+      code: string;
+      blockIndex: number;
+    }
+  | {
+      kind: "svg";
+      id: string;
+      fingerprint: string;
+      sourceLine: number;
+      svg: string;
+      origin: "fenced" | "inline";
+      blockIndex: number;
+    };
+
+export interface MarkdownBlocksResult {
+  blocks: MarkdownBlock[];
   headings: MarkdownHeadingItem[];
   hasMath: boolean;
 }
@@ -309,24 +365,81 @@ function createMathExtensions(
   return [mathBlock, mathInline];
 }
 
-/**
- * Pure Markdown compilation pipeline:
- * - Uses an isolated `Marked` instance (never mutates global `marked`).
- * - Attaches 1-based `data-source-line` anchors for 2-way scroll sync & click-to-jump.
- * - Extracts deduplicated heading outline (TOC).
- * - Renders GFM Alert Callouts (`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]`).
- * - Lazy-loads KaTeX only when math syntax exists and `mathEnabled` is true.
- * - Sanitizes final HTML via DOMPurify with strict tag/attribute allowlists.
- */
-export async function renderMarkdownPipeline(
-  rawContent: string,
-  options: MarkdownPipelineOptions = {},
-): Promise<MarkdownPipelineResult> {
-  const source = rawContent || "";
-  if (!source.trim()) {
-    return { html: "", headings: [], hasMath: false };
-  }
+const VOID_HTML_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
 
+const STANDALONE_SVG_RE = /^<svg[\s>][\s\S]*<\/svg>$/i;
+
+/** Computes a fast deterministic 32-bit FNV-1a fingerprint with length suffix. */
+function computeFingerprint(value: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `${(hash >>> 0).toString(36)}:${value.length}`;
+}
+
+/**
+ * Estimates open/close tag depth delta for a raw HTML token so multi-token
+ * HTML containers (like `<details>...</details>`) stay grouped in one slice.
+ */
+function computeHtmlTagDepthDelta(rawHtml: string): number {
+  const withoutComments = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+  const tagRe = /<(\/?)([a-zA-Z][\w:-]*)(?:\s[^>]*)?(\/?)>/g;
+  let delta = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tagRe.exec(withoutComments)) !== null) {
+    const isClosing = match[1] === "/";
+    const tagName = match[2].toLowerCase();
+    const isSelfClosing = match[3] === "/";
+    if (VOID_HTML_TAGS.has(tagName) || isSelfClosing) continue;
+    delta += isClosing ? -1 : 1;
+  }
+  return delta;
+}
+
+function sanitizeMarkdownHtml(rawHtml: string): string {
+  ensurePurifyCheckboxHook();
+  return DOMPurify.sanitize(rawHtml, {
+    USE_PROFILES: { html: true, svg: true, svgFilters: true },
+    ADD_TAGS: MATHML_TAGS,
+    ADD_ATTR: EXTRA_ALLOWED_ATTRS,
+  });
+}
+
+function sanitizeSvgMarkup(rawSvg: string): string | null {
+  if (!rawSvg.trim()) return null;
+  const cleanSvg = DOMPurify.sanitize(rawSvg, {
+    USE_PROFILES: { svg: true, svgFilters: true },
+  });
+  return cleanSvg.includes("<svg") ? cleanSvg : null;
+}
+
+interface ConfiguredMarkdownParser {
+  instance: Marked;
+  headings: MarkdownHeadingItem[];
+  hasMath: boolean;
+}
+
+async function createConfiguredMarkdownParser(
+  source: string,
+  options: MarkdownPipelineOptions,
+): Promise<ConfiguredMarkdownParser> {
   const mathEnabled = options.mathEnabled ?? true;
   const breaks = options.breaks ?? false;
   const interactiveCheckboxes = options.interactiveCheckboxes ?? true;
@@ -460,22 +573,215 @@ export async function renderMarkdownPipeline(
     },
   });
 
+  return { instance, headings, hasMath: Boolean(katex) };
+}
+
+/**
+ * Pure Markdown compilation pipeline returning a single sanitized HTML string.
+ */
+export async function renderMarkdownPipeline(
+  rawContent: string,
+  options: MarkdownPipelineOptions = {},
+): Promise<MarkdownPipelineResult> {
+  const source = rawContent || "";
+  if (!source.trim()) {
+    return { html: "", headings: [], hasMath: false };
+  }
+
+  const { instance, headings, hasMath } = await createConfiguredMarkdownParser(
+    source,
+    options,
+  );
   const tokens = instance.lexer(source);
   const lineOffsets = computeLineOffsets(source);
   attachSourceLines(tokens, source, lineOffsets, 0);
 
   const rawHtml = instance.parser(tokens);
-  ensurePurifyCheckboxHook();
+  const sanitized = sanitizeMarkdownHtml(rawHtml);
 
-  const sanitized = DOMPurify.sanitize(rawHtml, {
-    USE_PROFILES: { html: true, svg: true, svgFilters: true },
-    ADD_TAGS: MATHML_TAGS,
-    ADD_ATTR: EXTRA_ALLOWED_ATTRS,
-  });
+  return { html: sanitized, headings, hasMath };
+}
 
-  return {
-    html: sanitized,
-    headings,
-    hasMath: Boolean(katex),
+/**
+ * Pure block-level Markdown compilation pipeline for fine-grained React rendering.
+ * Splits top-level tokens into typed `MarkdownBlock` items while preserving
+ * `tokens.links` for reference-style links and grouping multi-token raw HTML blocks.
+ */
+export async function renderMarkdownBlocks(
+  rawContent: string,
+  options: MarkdownPipelineOptions = {},
+): Promise<MarkdownBlocksResult> {
+  const source = rawContent || "";
+  if (!source.trim()) {
+    return { blocks: [], headings: [], hasMath: false };
+  }
+
+  const { instance, headings, hasMath } = await createConfiguredMarkdownParser(
+    source,
+    options,
+  );
+  const tokens: TokensList = instance.lexer(source);
+  const lineOffsets = computeLineOffsets(source);
+  attachSourceLines(tokens, source, lineOffsets, 0);
+
+  const blocks: MarkdownBlock[] = [];
+  let htmlBuffer: Token[] = [];
+  let htmlDepth = 0;
+  let mermaidCount = 0;
+  let svgCount = 0;
+
+  const flushHtmlBuffer = () => {
+    if (htmlBuffer.length === 0) return;
+    const hasMeaningful = htmlBuffer.some(
+      (t) => t.type !== "space" && t.type !== "def",
+    );
+    if (!hasMeaningful) {
+      htmlBuffer = [];
+      return;
+    }
+    const slice = Object.assign([...htmlBuffer], {
+      links: tokens.links,
+    }) as TokensList;
+    const firstLine =
+      (htmlBuffer.find((t) => t.type !== "space" && t.type !== "def") as
+        | SourcedToken
+        | undefined)?.sourceLine ?? 1;
+    const rawHtml = instance.parser(slice);
+    const sanitized = sanitizeMarkdownHtml(rawHtml);
+    if (sanitized.trim()) {
+      blocks.push({
+        kind: "html",
+        id: "",
+        fingerprint: computeFingerprint(sanitized),
+        sourceLine: firstLine,
+        html: sanitized,
+      });
+    }
+    htmlBuffer = [];
   };
+
+  for (const token of tokens) {
+    if (token.type === "space" || token.type === "def") {
+      if (htmlDepth > 0) {
+        htmlBuffer.push(token);
+      }
+      continue;
+    }
+
+    if (htmlDepth > 0) {
+      htmlBuffer.push(token);
+      if (token.type === "html") {
+        htmlDepth = Math.max(0, htmlDepth + computeHtmlTagDepthDelta(token.raw));
+      }
+      if (htmlDepth === 0) {
+        flushHtmlBuffer();
+      }
+      continue;
+    }
+
+    const line = (token as SourcedToken).sourceLine ?? 1;
+
+    if (token.type === "html" || token.type === "paragraph") {
+      const trimmed = token.raw.trim();
+      if (STANDALONE_SVG_RE.test(trimmed)) {
+        const cleanSvg = sanitizeSvgMarkup(trimmed);
+        if (cleanSvg) {
+          flushHtmlBuffer();
+          svgCount += 1;
+          blocks.push({
+            kind: "svg",
+            id: "",
+            fingerprint: computeFingerprint(cleanSvg),
+            sourceLine: line,
+            svg: cleanSvg,
+            origin: "inline",
+            blockIndex: svgCount,
+          });
+          continue;
+        }
+      }
+    }
+
+    if (token.type === "html") {
+      const delta = computeHtmlTagDepthDelta(token.raw);
+      htmlBuffer.push(token);
+      if (delta > 0) {
+        htmlDepth = delta;
+      } else {
+        flushHtmlBuffer();
+      }
+      continue;
+    }
+
+    if (token.type === "code") {
+      flushHtmlBuffer();
+      const codeToken = token as Tokens.Code;
+      const lang = (codeToken.lang || "").trim().split(/\s+/)[0]?.toLowerCase() || "";
+      const codeText = codeToken.text ?? "";
+
+      if (lang === "mermaid") {
+        mermaidCount += 1;
+        blocks.push({
+          kind: "mermaid",
+          id: "",
+          fingerprint: computeFingerprint(`mermaid:${codeText}`),
+          sourceLine: line,
+          code: codeText,
+          blockIndex: mermaidCount,
+        });
+        continue;
+      }
+
+      if (lang === "svg") {
+        const cleanSvg = sanitizeSvgMarkup(codeText);
+        if (cleanSvg) {
+          svgCount += 1;
+          blocks.push({
+            kind: "svg",
+            id: "",
+            fingerprint: computeFingerprint(`svg:${cleanSvg}`),
+            sourceLine: line,
+            svg: cleanSvg,
+            origin: "fenced",
+            blockIndex: svgCount,
+          });
+          continue;
+        }
+      }
+
+      if (shouldRenderAsFileTree(lang, codeText)) {
+        const parsed = parseFileTree(codeText, {
+          allowIndentOnly: isExplicitFileTreeLanguage(lang),
+        });
+        if (parsed) {
+          blocks.push({
+            kind: "file-tree",
+            id: "",
+            fingerprint: computeFingerprint(`tree:${lang}:${codeText}`),
+            sourceLine: line,
+            lang,
+            rawText: codeText,
+            parsed,
+          });
+          continue;
+        }
+      }
+
+      blocks.push({
+        kind: "code",
+        id: "",
+        fingerprint: computeFingerprint(`code:${lang}:${codeText}`),
+        sourceLine: line,
+        lang,
+        code: codeText,
+      });
+      continue;
+    }
+
+    htmlBuffer.push(token);
+  }
+
+  flushHtmlBuffer();
+
+  return { blocks, headings, hasMath };
 }

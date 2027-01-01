@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   hasMarkdownMathSyntax,
+  renderMarkdownBlocks,
   renderMarkdownPipeline,
 } from "../markdownPipeline";
 
@@ -92,5 +93,69 @@ describe("markdownPipeline", () => {
     const checkbox = doc.querySelector('input[type="checkbox"]');
     expect(checkbox).not.toBeNull();
     expect(checkbox?.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("splits documents into typed React blocks, resolves reference links, and groups raw HTML", async () => {
+    const md = [
+      "# Title",
+      "",
+      "Read [Scripta][home].",
+      "",
+      "```mermaid",
+      "flowchart TD",
+      "  A --> B",
+      "```",
+      "",
+      "```tree",
+      "app/",
+      "└── index.ts",
+      "```",
+      "",
+      "```ts",
+      "const x = 1;",
+      "```",
+      "",
+      "```svg",
+      '<svg width="20" height="20"><rect width="20" height="20" /></svg>',
+      "```",
+      "",
+      '<svg width="10" height="10"><circle cx="5" cy="5" r="4" /></svg>',
+      "",
+      "<details>",
+      "<summary>More</summary>",
+      "",
+      "**Hidden bold**",
+      "",
+      "</details>",
+      "",
+      "[home]: https://example.com",
+    ].join("\n");
+
+    const result = await renderMarkdownBlocks(md, { mathEnabled: false });
+    expect(result.blocks.map((b) => b.kind)).toEqual([
+      "html",
+      "mermaid",
+      "file-tree",
+      "code",
+      "svg",
+      "svg",
+      "html",
+    ]);
+
+    const firstHtml = result.blocks[0];
+    expect(firstHtml.kind === "html" && firstHtml.html).toContain(
+      'href="https://example.com"',
+    );
+
+    const fencedSvg = result.blocks[4];
+    const inlineSvg = result.blocks[5];
+    expect(fencedSvg.kind === "svg" && fencedSvg.origin).toBe("fenced");
+    expect(inlineSvg.kind === "svg" && inlineSvg.origin).toBe("inline");
+
+    const detailsHtml = result.blocks[6];
+    expect(detailsHtml.kind === "html" && detailsHtml.html).toContain("<details>");
+    expect(detailsHtml.kind === "html" && detailsHtml.html).toContain(
+      "<strong>Hidden bold</strong>",
+    );
   });
 });

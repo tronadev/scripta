@@ -69,6 +69,7 @@ export const createSettingsViewSlice: EditorSliceCreator<SettingsViewSlice> = (
           selectedChars: 0,
         },
       });
+      return { isFreshSession: false };
     } else {
       const defaultTabs = await loadInitialTabs();
       const activeTab = defaultTabs[0];
@@ -82,6 +83,7 @@ export const createSettingsViewSlice: EditorSliceCreator<SettingsViewSlice> = (
           selectedChars: 0,
         },
       });
+      return { isFreshSession: true };
     }
   },
 

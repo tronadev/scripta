@@ -120,7 +120,7 @@ export interface SettingsViewSlice {
   isSearching: boolean;
   bypassedPreviewTabIds: string[];
 
-  initStore: () => Promise<void>;
+  initStore: () => Promise<{ isFreshSession: boolean }>;
   bypassPreviewThreshold: (tabId: string) => void;
   resetBypassedPreviewThreshold: (tabId?: string) => void;
   setPreviewMode: (mode: PreviewMode) => void;

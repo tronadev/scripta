@@ -271,9 +271,18 @@ export const App: React.FC = () => {
     let disposeCloudSync: (() => void) | null = null;
 
     const initApp = async () => {
-      await initStore();
+      const { isFreshSession } = await initStore();
       await initScriptStore();
       await workspaceCoordinator.init();
+
+      if (!disposed) {
+        const { syncWhatsNewOnLaunch } = await import(
+          "./features/settings/services/whatsNewService"
+        );
+        if (!disposed) {
+          await syncWhatsNewOnLaunch({ isFreshSession });
+        }
+      }
 
       if (!disposed) {
         const { bootstrapCloudSync } = await import(
@@ -312,6 +321,24 @@ export const App: React.FC = () => {
       cleanupSystemTheme();
     };
   }, [initStore, initScriptStore]);
+
+  // Retry opening pending What's New tab after unlocking or switching to an unlocked workspace
+  useEffect(() => {
+    if (isActiveWorkspaceLocked) return;
+    let hasPending = false;
+    try {
+      hasPending = Boolean(
+        window.localStorage.getItem("scripta-whats-new-pending"),
+      );
+    } catch {
+      return;
+    }
+    if (!hasPending) return;
+
+    void import("./features/settings/services/whatsNewService").then(
+      ({ flushPendingWhatsNew }) => flushPendingWhatsNew(),
+    );
+  }, [isActiveWorkspaceLocked, activeWorkspaceId]);
 
   // External File Watcher: Check for changes on window focus and periodically
   useEffect(() => {

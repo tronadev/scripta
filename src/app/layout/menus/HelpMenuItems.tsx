@@ -5,10 +5,13 @@ import {
   Download,
   FileText,
   Info,
+  Newspaper,
   Shield,
   Sparkles,
 } from "lucide-react";
 import { useEditorStore } from "../../../features/tabs/store";
+import { useWorkspaceStore } from "../../../features/workspace/store/workspaceStore";
+import { useIsWorkspaceLocked } from "../../../features/workspace/hooks/useWorkspaceVault";
 import { useUiStore } from "../../store/uiStore";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { SampleFilesMenuItems } from "../../../features/tabs/components/SampleFilesMenuItems";
@@ -32,6 +35,8 @@ export const HelpMenuItems: React.FC<HelpMenuItemsProps> = ({
   const tabs = useEditorStore((s) => s.tabs);
   const createTab = useEditorStore((s) => s.createTab);
   const openModal = useUiStore((s) => s.openModal);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
 
   return (
     <>
@@ -75,6 +80,21 @@ export const HelpMenuItems: React.FC<HelpMenuItemsProps> = ({
         label="Check for Updates..."
         icon={<Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />}
         onSelect={() => openModal("appUpdate")}
+      />
+      <DropdownMenu.Item
+        label="What's New"
+        icon={<Newspaper className="w-3.5 h-3.5 text-[var(--accent)]" />}
+        disabled={isWorkspaceLocked}
+        title={
+          isWorkspaceLocked
+            ? "Unlock the active workspace to view What's New"
+            : undefined
+        }
+        onSelect={() => {
+          void import("../../../features/settings/services/whatsNewService").then(
+            ({ openWhatsNewTab }) => openWhatsNewTab(),
+          );
+        }}
       />
       <DropdownMenu.Item
         label="View Changelog"

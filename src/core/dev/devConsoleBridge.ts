@@ -1,5 +1,6 @@
 import { useUiStore } from "../../app/store/uiStore";
 import type { BeforeInstallPromptEvent } from "../../features/settings/services/pwaInstallService";
+import { clearDomainMigrationDismissal } from "../../features/domain-migration/domainMigrationService";
 
 type MockInstallOutcome = "accepted" | "dismissed" | "unavailable";
 
@@ -42,6 +43,16 @@ export interface ScriptaDevBridge {
      * Force open install app modal.
      */
     openModal: () => void;
+  };
+  domainMigration: {
+    /**
+     * Simulate a legacy domain visit: show the MenuBar/Drawer button and open the modal.
+     */
+    mock: () => void;
+    /**
+     * Clear the dismissal cooldown and hide the mocked button.
+     */
+    reset: () => void;
   };
 }
 
@@ -162,6 +173,28 @@ export function initDevConsoleBridge(): void {
         useUiStore.getState().openModal("installApp");
       },
     },
+    domainMigration: {
+      mock: () => {
+        window.__mockLegacyDomainHost = true;
+        window.dispatchEvent(new Event("scripta:domain-migration-change"));
+        useUiStore.getState().openModal("domainMigration");
+        console.info(
+          `%c[Scripta Dev]%c Mocked legacy domain (button shown & modal opened).`,
+          "color: #10b981; font-weight: bold",
+          "color: inherit",
+        );
+      },
+      reset: () => {
+        window.__mockLegacyDomainHost = false;
+        window.dispatchEvent(new Event("scripta:domain-migration-change"));
+        clearDomainMigrationDismissal();
+        console.info(
+          `%c[Scripta Dev]%c Reset Domain Migration mock & cooldown.`,
+          "color: #10b981; font-weight: bold",
+          "color: inherit",
+        );
+      },
+    },
   };
 
   window.__SCRIPTA__ = devBridge;
@@ -177,7 +210,9 @@ export function initDevConsoleBridge(): void {
 - window.__SCRIPTA__.updates.mock('1.2.0')       (or __triggerAppUpdate('1.2.0'))
 - window.__SCRIPTA__.updates.reset()              (or __resetAppUpdate())
 - window.__SCRIPTA__.pwa.mock('dismissed')        (or __triggerInstallPrompt('accepted' | 'dismissed' | 'unavailable'))
-- window.__SCRIPTA__.pwa.reset()                  (or __resetInstallPrompt())`,
+- window.__SCRIPTA__.pwa.reset()                  (or __resetInstallPrompt())
+- window.__SCRIPTA__.domainMigration.mock()
+- window.__SCRIPTA__.domainMigration.reset()`,
     "color: #10b981; font-weight: bold",
     "color: #64748b",
   );

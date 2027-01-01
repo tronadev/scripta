@@ -19,6 +19,22 @@ export const DONATE_LINKS = {
   AUTHOR_DONATE: "https://www.tronadev.com/donate",
 } as const;
 
+export const DOMAIN_MIGRATION = {
+  /**
+   * Legacy hostnames where the domain migration dialog should appear automatically.
+   * Keep localhost / preview hosts excluded so local dev stays quiet.
+   */
+  LEGACY_HOSTS: ["scripta.trongajtt.com"] as readonly string[],
+  /* New production URL users should migrate to. */
+  TARGET_URL: "https://scripta.tronadev.com",
+  /* Short hostname label displayed inside the migration dialog. */
+  TARGET_DISPLAY_HOST: "scripta.tronadev.com",
+  /* Date displayed in the notice before the old domain redirects automatically. */
+  REDIRECT_DATE: "June 30, 2027",
+  /* Cooldown period (in days) before reminding again after dismissal. */
+  REMIND_AFTER_DAYS: 3,
+} as const;
+
 export const CLOUD_STORAGE = {
   // Public Client ID (App key) for Dropbox OAuth 2.0 PKCE
   DROPBOX_APP_KEY: "k2vouwk391dsfug",

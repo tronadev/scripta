@@ -96,6 +96,13 @@ const CloudSyncModal = lazy(() =>
     default: m.CloudSyncModal,
   })),
 );
+const DomainMigrationModal = lazy(() =>
+  import("./features/domain-migration/components/DomainMigrationModal").then(
+    (m) => ({
+      default: m.DomainMigrationModal,
+    }),
+  ),
+);
 const WorkspaceInfoModal = lazy(() =>
   import("./features/workspace/components/WorkspaceInfoModal").then((m) => ({
     default: m.WorkspaceInfoModal,
@@ -241,6 +248,16 @@ export const App: React.FC = () => {
           cleanup();
         } else {
           disposeCloudSync = cleanup;
+        }
+      }
+
+      // Prompt users visiting a legacy domain to migrate safely (lazy-checked to keep critical bundle small)
+      if (!disposed) {
+        const { shouldShowDomainMigrationPrompt } = await import(
+          "./features/domain-migration/domainMigrationService"
+        );
+        if (!disposed && shouldShowDomainMigrationPrompt()) {
+          useUiStore.getState().openModal("domainMigration");
         }
       }
 
@@ -447,6 +464,14 @@ export const App: React.FC = () => {
               <CloudSyncModal
                 isOpen={true}
                 onClose={() => closeModal("cloudSync")}
+              />
+            )}
+
+            {openModals.domainMigration && (
+              <DomainMigrationModal
+                isOpen={true}
+                onClose={() => closeModal("domainMigration")}
+                onOpenCloudSync={() => openModal("cloudSync")}
               />
             )}
 

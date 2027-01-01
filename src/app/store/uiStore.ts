@@ -19,7 +19,8 @@ export type AppModalId =
   | "cloudSync"
   | "workspaceInfo"
   | "tabInfo"
-  | "goTo";
+  | "goTo"
+  | "domainMigration";
 
 export interface OpenModalOptions {
   category?: SettingsCategory;

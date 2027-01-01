@@ -35,6 +35,7 @@ import { HelpMenuItems } from "./menus/HelpMenuItems";
 import { DonateMenuItems } from "./DonateMenuItems";
 
 const InstallAppButton = lazy(() => import("./InstallAppButton"));
+const DomainMigrationButton = lazy(() => import("./DomainMigrationButton"));
 
 export interface MobileNavigationDrawerProps {
   isOpen: boolean;
@@ -223,7 +224,8 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
 
   const footer = (
     <Suspense fallback={null}>
-      <div className="px-3 py-2.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] empty:hidden">
+      <div className="px-3 py-2.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] flex flex-col gap-2 empty:hidden">
+        <DomainMigrationButton variant="drawer" onAfterClick={handleClose} />
         <InstallAppButton variant="drawer" onAfterClick={handleClose} />
       </div>
     </Suspense>

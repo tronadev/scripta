@@ -17,6 +17,7 @@ import { LanguageMenuItems } from "./menus/LanguageMenuItems";
 import { HelpMenuItems } from "./menus/HelpMenuItems";
 
 const InstallAppButton = lazy(() => import("./InstallAppButton"));
+const DomainMigrationButton = lazy(() => import("./DomainMigrationButton"));
 
 export const MenuBar: React.FC = () => {
   const openModal = useUiStore((s) => s.openModal);
@@ -81,6 +82,7 @@ export const MenuBar: React.FC = () => {
       <div className="flex-1 min-w-2 shrink-0" />
 
       <Suspense fallback={null}>
+        <DomainMigrationButton />
         <InstallAppButton />
       </Suspense>
 

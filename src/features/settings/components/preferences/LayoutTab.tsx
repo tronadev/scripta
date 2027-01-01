@@ -95,6 +95,14 @@ export const LayoutTab: React.FC = () => {
           />
         </div>
 
+        <ToggleSwitch
+          label="Multi-row Tabs (Wrap)"
+          description="Wrap horizontal tabs onto multiple rows (up to 4 visible rows before scrolling). Only applies when Tab Bar is on Top."
+          checked={settings.tabBarWrap ?? false}
+          disabled={(settings.tabBarPosition || "top") !== "top"}
+          onChange={(tabBarWrap: boolean) => updateSettings({ tabBarWrap })}
+        />
+
         <SettingSelect<TabIconTheme>
           label="Tab File Icon Color"
           description="Icon palette for saved file tabs."

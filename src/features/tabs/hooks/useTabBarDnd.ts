@@ -29,12 +29,14 @@ interface UseTabBarDndOptions {
   tabs: FileTab[];
   tabGroups: TabGroup[];
   isVertical: boolean;
+  isWrapped?: boolean;
 }
 
 export function useTabBarDnd({
   tabs,
   tabGroups,
   isVertical,
+  isWrapped = false,
 }: UseTabBarDndOptions) {
   const reorderTabs = useEditorStore((s) => s.reorderTabs);
   const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);
@@ -71,7 +73,7 @@ export function useTabBarDnd({
       return;
     }
 
-    const nextIntent = isCrossAxisDetach(event.delta, isVertical);
+    const nextIntent = !isWrapped && isCrossAxisDetach(event.delta, isVertical);
     if (nextIntent !== isDetachIntent) {
       setIsDetachIntent(nextIntent);
     }
@@ -85,8 +87,8 @@ export function useTabBarDnd({
 
     const sourceGroupId = parseGroupHeaderId(activeId);
 
-    // 0. Cross-axis pull gesture detaches a grouped tab from its group
-    if (sourceGroupId === null) {
+    // 0. Cross-axis pull gesture detaches a grouped tab from its group (single-axis strips only)
+    if (sourceGroupId === null && !isWrapped) {
       const draggedTab = tabs.find((t) => t.id === activeId);
       if (draggedTab?.groupId && isCrossAxisDetach(delta, isVertical)) {
         assignTabToGroup(draggedTab.id, null);

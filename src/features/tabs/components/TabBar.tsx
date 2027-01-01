@@ -9,14 +9,16 @@ import {
 import {
   SortableContext,
   horizontalListSortingStrategy,
+  rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Check, Eye, Layout, Lock, Plus } from "lucide-react";
+import { Check, Eye, Layout, Lock, Plus, Rows3 } from "lucide-react";
 import { useEditorStore } from "../store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { WorkspaceSwitcherPill } from "../../workspace/components/WorkspaceSwitcherPill";
 import type { FileTab, TabBarPosition, TabGroup } from "../../../core/types/file.types";
 import { TAB_BAR_POSITION_OPTIONS } from "../../../core/constants/tabBarPositions";
+import { TAB_BAR_WRAP } from "../../../core/constants/tabBar";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
 import { Z_INDEX } from "../../../core/constants/zIndex";
 import { dialog } from "../../../shared/dialog/dialogStore";
@@ -51,10 +53,11 @@ export interface TabBarProps {
   placeholderMode?: TabBarPlaceholderMode;
 }
 
-const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> = ({
-  isVertical,
-  isDragging,
-}) => {
+const TabBarEndDropZone: React.FC<{
+  isVertical: boolean;
+  isWrapped: boolean;
+  isDragging: boolean;
+}> = ({ isVertical, isWrapped, isDragging }) => {
   const { setNodeRef, isOver } = useDroppable({ id: TABBAR_END_ID });
   return (
     <div
@@ -67,7 +70,7 @@ const TabBarEndDropZone: React.FC<{ isVertical: boolean; isDragging: boolean }> 
                 ? "border-t-2 border-[var(--accent)] bg-[var(--accent)]/10"
                 : ""
             }`
-          : `h-full flex-1 min-w-[24px] rounded transition-colors ${
+          : `${isWrapped ? "h-[28px]" : "h-full"} flex-1 min-w-[24px] rounded transition-colors ${
               isOver && isDragging
                 ? "border-l-2 border-[var(--accent)] bg-[var(--accent)]/10"
                 : ""
@@ -98,6 +101,7 @@ export const TabBar: React.FC<TabBarProps> = ({
     (s) => s.settings.tabIconTheme || "vibrant",
   );
   const tabBarPosition = useSettingsStore((s) => s.settings.tabBarPosition);
+  const tabBarWrap = useSettingsStore((s) => s.settings.tabBarWrap ?? false);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   // Context Menu state
@@ -130,6 +134,12 @@ export const TabBar: React.FC<TabBarProps> = ({
   };
 
   const isVertical = orientation === "vertical";
+  const isWrapped = !isVertical && tabBarWrap;
+  const sortingStrategy = isVertical
+    ? verticalListSortingStrategy
+    : isWrapped
+      ? rectSortingStrategy
+      : horizontalListSortingStrategy;
 
   const {
     sensors,
@@ -142,7 +152,7 @@ export const TabBar: React.FC<TabBarProps> = ({
     handleDragMove,
     handleDragEnd,
     handleDragCancel,
-  } = useTabBarDnd({ tabs, tabGroups, isVertical });
+  } = useTabBarDnd({ tabs, tabGroups, isVertical, isWrapped });
 
   const pinnedTabs = tabs.filter((t) => t.isPinned);
   const unpinnedTabs = tabs.filter((t) => !t.isPinned);
@@ -211,14 +221,18 @@ export const TabBar: React.FC<TabBarProps> = ({
 
   const rootClass = isVertical
     ? "w-full h-full bg-[var(--bg-toolbar)] flex flex-col select-none shrink-0"
-    : "h-8 bg-[var(--bg-toolbar)] flex items-center border-b border-[var(--border-color)] select-none shrink-0";
+    : isWrapped
+      ? "min-h-8 bg-[var(--bg-toolbar)] flex items-start border-b border-[var(--border-color)] select-none shrink-0"
+      : "h-8 bg-[var(--bg-toolbar)] flex items-center border-b border-[var(--border-color)] select-none shrink-0";
 
   const pinnedSwitcher = showWorkspaceSwitcher && (
     <div
       className={
         isVertical
           ? "shrink-0 p-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)]/60 flex items-center gap-1"
-          : "shrink-0 h-full flex items-center px-1.5 gap-0.5 border-l border-[var(--border-subtle)]"
+          : isWrapped
+            ? "shrink-0 h-8 flex items-center px-1.5 gap-0.5 border-l border-[var(--border-subtle)] self-start"
+            : "shrink-0 h-full flex items-center px-1.5 gap-0.5 border-l border-[var(--border-subtle)]"
       }
     >
       <div className={isVertical ? "flex-1 min-w-0" : ""}>
@@ -273,6 +287,30 @@ export const TabBar: React.FC<TabBarProps> = ({
             />
           );
         })}
+        {tabBarPosition === "top" && (
+          <>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item
+              label={
+                <span className="flex items-center justify-between w-full">
+                  <span>Multi-row (Wrap)</span>
+                  {tabBarWrap && (
+                    <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 ml-2" />
+                  )}
+                </span>
+              }
+              icon={<Rows3 className="w-3.5 h-3.5" />}
+              className={
+                tabBarWrap
+                  ? "text-[var(--accent)] font-medium bg-[var(--accent)]/10"
+                  : ""
+              }
+              onSelect={() => {
+                updateSettings({ tabBarWrap: !tabBarWrap });
+              }}
+            />
+          </>
+        )}
       </DropdownMenu>
     </div>
   );
@@ -313,7 +351,9 @@ export const TabBar: React.FC<TabBarProps> = ({
         className={
           isVertical
             ? "flex-1 min-h-0 flex flex-col overflow-hidden"
-            : "flex-1 min-w-0 h-full flex items-center overflow-hidden"
+            : isWrapped
+              ? "flex-1 min-w-0 flex items-start overflow-hidden"
+              : "flex-1 min-w-0 h-full flex items-center overflow-hidden"
         }
       >
         <DndContext
@@ -328,21 +368,24 @@ export const TabBar: React.FC<TabBarProps> = ({
             onDoubleClick={(e) => {
               if (e.target === e.currentTarget) createTab();
             }}
+            style={
+              isWrapped
+                ? { maxHeight: `${TAB_BAR_WRAP.MAX_HEIGHT_PX}px` }
+                : undefined
+            }
             className={
               isVertical
                 ? "flex-1 min-h-0 w-full bg-[var(--bg-toolbar)] flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain select-none p-1.5 gap-1"
-                : "flex-1 min-w-0 h-full bg-[var(--bg-toolbar)] flex items-center overflow-x-auto overflow-y-hidden overscroll-contain select-none px-1.5 gap-1"
+                : isWrapped
+                  ? "flex-1 min-w-0 bg-[var(--bg-toolbar)] flex flex-wrap content-start items-center overflow-y-auto overflow-x-hidden overscroll-contain select-none px-1.5 py-1 gap-1"
+                  : "flex-1 min-w-0 h-full bg-[var(--bg-toolbar)] flex items-center overflow-x-auto overflow-y-hidden overscroll-contain select-none px-1.5 gap-1"
             }
           >
         {/* Pinned Tabs Group */}
         {pinnedTabs.length > 0 && (
           <SortableContext
             items={pinnedTabs.map((t) => t.id)}
-            strategy={
-              isVertical
-                ? verticalListSortingStrategy
-                : horizontalListSortingStrategy
-            }
+            strategy={sortingStrategy}
           >
             {pinnedTabs.map((tab) => {
               const isActive = tab.id === activeTabId;
@@ -383,11 +426,7 @@ export const TabBar: React.FC<TabBarProps> = ({
         {/* Unpinned Tabs & Groups */}
         <SortableContext
           items={visibleUnpinnedTabIds}
-          strategy={
-            isVertical
-              ? verticalListSortingStrategy
-              : horizontalListSortingStrategy
-          }
+          strategy={sortingStrategy}
         >
           {unpinnedBlocks.map((block) => {
             if (block.type === "tab") {
@@ -453,7 +492,9 @@ export const TabBar: React.FC<TabBarProps> = ({
                 className={
                   isVertical
                     ? "relative flex flex-col gap-1 w-full shrink-0"
-                    : "relative flex items-center gap-1 shrink-0"
+                    : isWrapped
+                      ? "relative flex flex-wrap items-center gap-1 max-w-full"
+                      : "relative flex items-center gap-1 shrink-0"
                 }
               >
                 <TabGroupChip
@@ -548,6 +589,7 @@ export const TabBar: React.FC<TabBarProps> = ({
         {/* Trailing end drop zone for ungrouping tabs or moving groups to end */}
         <TabBarEndDropZone
           isVertical={isVertical}
+          isWrapped={isWrapped}
           isDragging={activeDragId !== null}
         />
 

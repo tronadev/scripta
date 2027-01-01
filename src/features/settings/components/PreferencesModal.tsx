@@ -89,6 +89,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       minimap: false,
       autoSave: false,
       tabBarPosition: "top",
+      tabBarWrap: false,
       showToolbar: true,
       showStatusBar: true,
       colorfulMenuIcons: true,

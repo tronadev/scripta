@@ -153,13 +153,19 @@
 .markdown-preview .md-alert-title {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--md-alert-accent);
   margin-bottom: 0.25rem;
+}
+
+.markdown-preview .md-alert-icon {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
 }
 
 .markdown-preview .md-alert > p:last-child {

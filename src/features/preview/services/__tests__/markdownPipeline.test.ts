@@ -56,6 +56,7 @@ describe("markdownPipeline", () => {
     const alert = doc.querySelector(".md-alert.md-alert-tip");
     expect(alert).not.toBeNull();
     expect(alert?.getAttribute("data-alert-type")).toBe("tip");
+    expect(alert?.querySelector(".md-alert-title svg.md-alert-icon")).not.toBeNull();
     expect(alert?.textContent).toContain("Tip");
     expect(alert?.textContent).toContain("Helpful note here.");
 

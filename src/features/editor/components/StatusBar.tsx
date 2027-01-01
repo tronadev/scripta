@@ -180,9 +180,10 @@ export const StatusBar: React.FC = () => {
           )}
         </div>
 
-        <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+        <div className="hidden sm:block h-3 w-[1px] bg-[var(--border-color)]" />
 
         <span
+          className="hidden sm:inline"
           title={`Line ending: ${activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}`}
         >
           {activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}

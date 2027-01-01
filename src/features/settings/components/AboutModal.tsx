@@ -36,6 +36,12 @@ const libs: OpenSourceLib[] = [
   { name: "Lucide Icons", url: "https://lucide.dev/" },
   { name: "idb", url: "https://github.com/jakearchibald/idb" },
   { name: "fflate", url: "https://github.com/101arrowz/fflate" },
+  {
+    name: "kaomoji-collection",
+    url: "https://github.com/kaomojiya-collection/kaomoji-collection",
+  },
+  { name: "asciilib", url: "https://github.com/iansinnott/asciilib" },
+  { name: "node-kaomoji", url: "https://github.com/omnidan/node-kaomoji" },
 ];
 
 interface AboutModalProps {

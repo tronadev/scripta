@@ -10,6 +10,7 @@ export interface InlineBannerProps {
   dismissible?: boolean;
   compact?: boolean;
   autoDismissMs?: number;
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -61,6 +62,7 @@ export const InlineBanner: React.FC<InlineBannerProps> = ({
   dismissible = true,
   compact = false,
   autoDismissMs,
+  action,
   className = "",
 }) => {
   // Track last seen message so dismiss only applies to that specific message instance
@@ -99,6 +101,7 @@ export const InlineBanner: React.FC<InlineBannerProps> = ({
         {config.icon}
         <span className="leading-snug break-words">{message}</span>
       </div>
+      {action && <div className="shrink-0">{action}</div>}
       {dismissible && (
         <button
           type="button"

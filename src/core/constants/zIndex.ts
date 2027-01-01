@@ -15,10 +15,17 @@ export const Z_INDEX = {
   TOOLBAR: 30,
   MENUBAR: 40,
 
-  // Floating widgets inside workspace
-  WORKSPACE_FLOATING: 50, // e.g. Drag overlay, find/replace floating box
+  // Main CodeMirror tooltips (autocomplete, CSV col hint, color picker) —
+  // above editor/toolbars/menubar, strictly below floating dialogs, overlays, and modals.
+  WORKSPACE_TOOLTIP: 45,
 
-  // Standard Modals (Preferences, ShortcutMapper, ScriptManager, InsertCharacter)
+  // Floating widgets & dialogs inside workspace (e.g. Drag overlay, Find & Replace, status toast)
+  WORKSPACE_FLOATING: 50,
+
+  // Mobile navigation & tab drawers — above workspace chrome, strictly below standard modals
+  DRAWER: 900,
+
+  // Standard Modals (Preferences, ShortcutMapper, ScriptManager, CloudSync, InsertCharacter)
   MODAL_BASE: 1000,
   MODAL_CONTENT: 1010,
 

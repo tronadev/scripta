@@ -1,4 +1,11 @@
 import { create } from "zustand";
+import type { CssCanvasTheme } from "../services/tabGroupAssetResolver";
+import type { VectorCanvasBackground } from "../components/vectorCanvasOptions";
+import type {
+  LatexFontFamily,
+  LatexPaperLayout,
+  LatexScrollSyncMode,
+} from "../services/latex/latexTypes";
 
 /**
  * Per-tab snapshot of the preview panel's interactive state.
@@ -8,17 +15,41 @@ import { create } from "zustand";
 export interface TabPreviewSession {
   filterQuery: string;
   currentPage: number;
-  pageSize: number;
+  /** Optional per-tab overrides; undefined inherits from global Preferences. */
+  pageSize?: number;
   sortState: { column: string | null; direction: "asc" | "desc" | null };
-  isMergedView: boolean;
+  showRowNumbers?: boolean;
+  /** CSS preview session preferences (reset on reload, cleared on tab close). */
+  cssTemplateId?: string;
+  cssCustomHtml?: string;
+  cssShowHtmlEditor?: boolean;
+  cssHtmlPaneRatio?: number;
+  cssCanvasTheme?: CssCanvasTheme;
+  cssTargetHtmlTabId?: string;
+  /** Vector preview (Mermaid / SVG) pan/zoom/background state. */
+  vectorZoom?: number;
+  vectorPan?: { x: number; y: number };
+  vectorCanvasBg?: VectorCanvasBackground;
+  /** Standalone SVG preview inspection overlays (per-tab). */
+  svgShowViewBox?: boolean;
+  svgShowWireframe?: boolean;
+  /** LaTeX preview display preferences (per-tab). */
+  latexNumberSections?: boolean;
+  latexNumberEquations?: boolean;
+  latexPaperLayout?: LatexPaperLayout;
+  latexFontFamily?: LatexFontFamily;
+  latexScrollSync?: LatexScrollSyncMode;
+  /** JSON preview display state (per-tab). */
+  jsonViewMode?: "tree" | "table";
+  jsonSelectedTableId?: string;
+  jsonTreeFilterQuery?: string;
+  jsonSortKeysView?: boolean;
 }
 
 const DEFAULT_SESSION: TabPreviewSession = {
   filterQuery: "",
   currentPage: 1,
-  pageSize: 50,
   sortState: { column: null, direction: null },
-  isMergedView: false,
 };
 
 interface PreviewSessionState {

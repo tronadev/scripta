@@ -1,30 +1,49 @@
 import React, { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import { useEditorStore } from "./features/tabs/store";
 import { MenuBar } from "./app/layout/MenuBar";
+import { MobileAppBar } from "./app/layout/MobileAppBar";
 import { Toolbar } from "./features/editor/components/Toolbar";
 import { TabBar } from "./features/tabs/components/TabBar";
-import { CodeEditor } from "./features/editor/components/CodeEditor";
+import { useVerticalTabBarResize } from "./features/tabs/hooks/useVerticalTabBarResize";
+import { SplitEditorWorkspace } from "./features/editor/components/SplitEditorWorkspace";
+import { useSplitEditorStore } from "./features/editor/store/splitEditorStore";
 import { PreviewPanel } from "./features/preview/components/PreviewPanel";
 import { StatusBar } from "./features/editor/components/StatusBar";
 import { SplitPane } from "./shared/components/SplitPane";
-import type { SettingsCategory } from "./features/settings/components/PreferencesModal";
+import { SplitResizer } from "./shared/components/SplitResizer";
+import { TAB_BAR_WIDTH } from "./core/constants/tabBar";
 import { useScriptStore } from "./features/scripts/store/scriptStore";
+import { useSettingsStore } from "./features/settings/store/settingsStore";
 import { useWorkspaceStore } from "./features/workspace/store/workspaceStore";
-import { useCloudStorageStore } from "./features/storage/store/cloudStorageStore";
+import { useIsWorkspaceLocked } from "./features/workspace/hooks/useWorkspaceVault";
+import { workspaceKeyring } from "./features/workspace/security/workspaceKeyring";
+import { workspaceCoordinator } from "./app/coordinators/workspaceCoordinator";
 import { initSystemThemeListener } from "./features/settings/services/themeService";
 import {
   checkForUpdates,
   shouldPerformAutoCheck,
 } from "./features/settings/services/updateService";
-import type { ScriptMetadata } from "./features/scripts/types/script.types";
 import { FileCode2 } from "lucide-react";
-import { GlobalDialogHost } from "./shared/dialog/GlobalDialogHost";
+import { useDialogStore } from "./shared/dialog/dialogStore";
 import { EmptyState } from "./shared/components/EmptyState";
+import { InlineBanner } from "./shared/components/InlineBanner";
+import {
+  ModalFrame,
+  ModalLoadingBody,
+} from "./shared/components/ModalLoadingFallback";
 import { useEditorCommands } from "./features/editor/hooks/useEditorCommands";
 import { useGlobalShortcuts } from "./features/editor/hooks/useGlobalShortcuts";
 import { useFileDrop } from "./features/editor/hooks/useFileDrop";
 import { FileDropOverlay } from "./features/editor/components/FileDropOverlay";
+import { useUiStore } from "./app/store/uiStore";
+import { useAppCommands } from "./app/commands/useAppCommands";
+import { useIsMobileViewport } from "./shared/hooks/useViewportMode";
 
+const MobileNavigationDrawer = lazy(() =>
+  import("./app/layout/MobileNavigationDrawer").then((m) => ({
+    default: m.MobileNavigationDrawer,
+  })),
+);
 const MobileTabDrawer = lazy(() =>
   import("./features/tabs/components/MobileTabDrawer").then((m) => ({
     default: m.MobileTabDrawer,
@@ -80,6 +99,13 @@ const CloudSyncModal = lazy(() =>
     default: m.CloudSyncModal,
   })),
 );
+const DomainMigrationModal = lazy(() =>
+  import("./features/domain-migration/components/DomainMigrationModal").then(
+    (m) => ({
+      default: m.DomainMigrationModal,
+    }),
+  ),
+);
 const WorkspaceInfoModal = lazy(() =>
   import("./features/workspace/components/WorkspaceInfoModal").then((m) => ({
     default: m.WorkspaceInfoModal,
@@ -100,6 +126,14 @@ const GoToModal = lazy(() =>
     default: m.GoToModal,
   })),
 );
+const LockedWorkspaceView = lazy(
+  () => import("./features/workspace/components/LockedWorkspaceView"),
+);
+const GlobalDialogHost = lazy(() =>
+  import("./shared/dialog/GlobalDialogHost").then((m) => ({
+    default: m.GlobalDialogHost,
+  })),
+);
 
 export const App: React.FC = () => {
   const initStore = useEditorStore((s) => s.initStore);
@@ -109,13 +143,43 @@ export const App: React.FC = () => {
   const previewMode = useEditorStore((s) => s.previewMode);
   const createTab = useEditorStore((s) => s.createTab);
   const isSearching = useEditorStore((s) => s.isSearching);
+  const isMobile = useIsMobileViewport();
+  const findReplaceMode = useSettingsStore(
+    (s) => s.settings.findReplaceMode ?? "dialog",
+  );
+  const shouldMountFindDialog = !isMobile && findReplaceMode === "dialog";
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
-  if (isSearching && !hasOpenedSearch) {
+  if (isSearching && shouldMountFindDialog && !hasOpenedSearch) {
     setHasOpenedSearch(true);
   }
-  const settings = useEditorStore((s) => s.settings);
+  const hasActiveDialog = useDialogStore((s) => s.currentDialog !== null);
+  const [hasOpenedDialog, setHasOpenedDialog] = useState(false);
+  if (hasActiveDialog && !hasOpenedDialog) {
+    setHasOpenedDialog(true);
+  }
+  const [hasOpenedMobileNav, setHasOpenedMobileNav] = useState(false);
+  const [hasOpenedMobileTab, setHasOpenedMobileTab] = useState(false);
+  const settings = useSettingsStore((s) => s.settings);
   const previewRatio = settings.previewWidthRatio;
-  const setPreviewRatio = useEditorStore((s) => s.setPreviewRatio);
+  const setPreviewRatio = useSettingsStore((s) => s.setPreviewRatio);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const tabBarWidth = settings.tabBarWidth ?? TAB_BAR_WIDTH.DEFAULT;
+  const handleTabBarWidthChange = useCallback(
+    (nextWidth: number) => {
+      updateSettings({ tabBarWidth: nextWidth });
+    },
+    [updateSettings],
+  );
+  const {
+    isDragging: isDraggingTabBar,
+    handleMouseDown: handleTabBarMouseDown,
+    handleDoubleClick: handleTabBarDoubleClick,
+  } = useVerticalTabBarResize({
+    position: settings.tabBarPosition,
+    width: tabBarWidth,
+    onWidthChange: handleTabBarWidthChange,
+  });
+  const isSplitEditorOpen = useSplitEditorStore((s) => s.isSplitEditorOpen);
 
   // External file watcher state & actions
   const externalAlert = useEditorStore((s) => s.externalAlert);
@@ -136,27 +200,48 @@ export const App: React.FC = () => {
   );
   const clearExternalAlert = useEditorStore((s) => s.clearExternalAlert);
 
-  const [isShortcutMapperOpen, setIsShortcutMapperOpen] = useState(false);
-  const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
-  const [preferencesCategory, setPreferencesCategory] =
-    useState<SettingsCategory>("general");
-  const [isScriptManagerOpen, setIsScriptManagerOpen] = useState(false);
-  const [isInsertCharacterOpen, setIsInsertCharacterOpen] = useState(false);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [isInstallAppOpen, setIsInstallAppOpen] = useState(false);
-  const [isMobileTabDrawerOpen, setIsMobileTabDrawerOpen] = useState(false);
-  const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
-  const [isWorkspaceInfoOpen, setIsWorkspaceInfoOpen] = useState(false);
-  const [isTabInfoOpen, setIsTabInfoOpen] = useState(false);
-  const [isGoToOpen, setIsGoToOpen] = useState(false);
-  const [runningScript, setRunningScript] = useState<ScriptMetadata | null>(
-    null,
-  );
+  // Centralized UI modal state
+  const openModals = useUiStore((s) => s.openModals);
+  if (openModals.mobileNavDrawer && !hasOpenedMobileNav) {
+    setHasOpenedMobileNav(true);
+  }
+  if (openModals.mobileTabDrawer && !hasOpenedMobileTab) {
+    setHasOpenedMobileTab(true);
+  }
+  const preferencesCategory = useUiStore((s) => s.preferencesCategory);
+  const insertPickerTab = useUiStore((s) => s.insertPickerTab);
+  const tabInfoTabId = useUiStore((s) => s.tabInfoTabId);
+  const runningScript = useUiStore((s) => s.runningScript);
+  const scriptRunInitialResult = useUiStore((s) => s.scriptRunInitialResult);
+  const scriptNotification = useUiStore((s) => s.scriptNotification);
+  const openModal = useUiStore((s) => s.openModal);
+  const closeModal = useUiStore((s) => s.closeModal);
+  const openScriptRunner = useUiStore((s) => s.openScriptRunner);
+  const closeScriptRunner = useUiStore((s) => s.closeScriptRunner);
+  const clearScriptNotification = useUiStore((s) => s.clearScriptNotification);
 
   const editorCmds = useEditorCommands();
-  const initScriptStore = useScriptStore((s) => s.initScriptStore);
-  const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
+  const initScriptStore = useScriptStore((s) => s.init);
+  const workspaces = useWorkspaceStore((s) => s.workspaces);
+  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  const isActiveWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId);
+  const vaultAutoLockMinutes = settings.vaultAutoLockMinutes ?? 15;
+
+  useEffect(() => {
+    workspaceKeyring.setIdleTimeoutMinutes(vaultAutoLockMinutes);
+  }, [vaultAutoLockMinutes]);
+
+  const appendDisabledReason = !activeTab
+    ? "No active tab is open to append into"
+    : activeTab.isLocked
+      ? `"${activeTab.name}" is locked (read-only)`
+      : activeTab.imageDataUrl
+        ? "Cannot append text into an image tab"
+        : previewMode === "preview-only"
+          ? "Switch to Editor or Split view to append text"
+          : undefined;
+  const canAppendToActiveTab = !appendDisabledReason;
 
   const handleInsertDroppedText = useCallback(
     (text: string) => editorCmds.insertText(text),
@@ -164,81 +249,96 @@ export const App: React.FC = () => {
   );
   const {
     isDragOver,
+    isOverTabBar,
     dragTargetZone,
     setDragTargetZone,
     handleDragEnter,
     handleDragOver,
+    handleTabBarDragOver,
     handleDragLeave,
     handleDrop,
-  } = useFileDrop(handleInsertDroppedText);
-
-  useGlobalShortcuts({
-    editorCmds,
-    onOpenGoTo: useCallback(() => setIsGoToOpen(true), []),
-    onOpenShortcutMapper: useCallback(() => setIsShortcutMapperOpen(true), []),
-    onOpenPreferences: useCallback(() => setIsPreferencesOpen(true), []),
-    onOpenScriptManager: useCallback(() => setIsScriptManagerOpen(true), []),
-    onOpenInsertCharacter: useCallback(
-      () => setIsInsertCharacterOpen(true),
-      [],
-    ),
-    onOpenTabInfo: useCallback(() => setIsTabInfoOpen(true), []),
-    onOpenWorkspaceInfo: useCallback(() => setIsWorkspaceInfoOpen(true), []),
+  } = useFileDrop(handleInsertDroppedText, {
+    canAppend: canAppendToActiveTab,
   });
 
-  // Init store, load session, and check automated updates
+  useAppCommands(editorCmds);
+  useGlobalShortcuts();
+
+  // Init store, load session, defer cloud sync bootstrap, and check automated updates
   useEffect(() => {
     const cleanupSystemTheme = initSystemThemeListener();
-
-    const handleOpenCloudSync = () => setIsCloudSyncOpen(true);
-    const handleOpenWorkspaceInfo = () => setIsWorkspaceInfoOpen(true);
-    const handleOpenPreferencesModal = (e: Event) => {
-      const customEvent = e as CustomEvent<{ category?: SettingsCategory }>;
-      if (customEvent.detail?.category) {
-        setPreferencesCategory(customEvent.detail.category);
-      }
-      setIsPreferencesOpen(true);
-    };
-
-    window.addEventListener("open-cloud-sync-modal", handleOpenCloudSync);
-    window.addEventListener(
-      "open-workspace-info-modal",
-      handleOpenWorkspaceInfo,
-    );
-    window.addEventListener(
-      "open-preferences-modal",
-      handleOpenPreferencesModal,
-    );
+    let disposed = false;
+    let disposeCloudSync: (() => void) | null = null;
 
     const initApp = async () => {
-      await initStore();
+      const { isFreshSession } = await initStore();
       await initScriptStore();
-      await useWorkspaceStore.getState().initWorkspaces();
-      await initCloudStatus();
+      await workspaceCoordinator.init();
+
+      if (!disposed) {
+        const { syncWhatsNewOnLaunch } = await import(
+          "./features/settings/services/whatsNewService"
+        );
+        if (!disposed) {
+          await syncWhatsNewOnLaunch({ isFreshSession });
+        }
+      }
+
+      if (!disposed) {
+        const { bootstrapCloudSync } = await import(
+          "./features/storage/bootstrap/initCloudSync"
+        );
+        const cleanup = await bootstrapCloudSync();
+        if (disposed) {
+          cleanup();
+        } else {
+          disposeCloudSync = cleanup;
+        }
+      }
+
+      // Prompt users visiting a legacy domain to migrate safely (lazy-checked to keep critical bundle small)
+      if (!disposed) {
+        const { shouldShowDomainMigrationPrompt } = await import(
+          "./features/domain-migration/domainMigrationService"
+        );
+        if (!disposed && shouldShowDomainMigrationPrompt()) {
+          useUiStore.getState().openModal("domainMigration");
+        }
+      }
 
       // Automated update check based on interval settings
-      if (shouldPerformAutoCheck()) {
+      if (!disposed && shouldPerformAutoCheck()) {
         const updateInfo = await checkForUpdates();
-        if (updateInfo.hasUpdate) {
-          // Open the update center if a new version is detected
-          setIsUpdateModalOpen(true);
+        if (!disposed && updateInfo.hasUpdate) {
+          useUiStore.getState().openModal("appUpdate");
         }
       }
     };
     void initApp();
     return () => {
+      disposed = true;
+      disposeCloudSync?.();
       cleanupSystemTheme();
-      window.removeEventListener("open-cloud-sync-modal", handleOpenCloudSync);
-      window.removeEventListener(
-        "open-workspace-info-modal",
-        handleOpenWorkspaceInfo,
-      );
-      window.removeEventListener(
-        "open-preferences-modal",
-        handleOpenPreferencesModal,
-      );
     };
-  }, [initStore, initScriptStore, initCloudStatus]);
+  }, [initStore, initScriptStore]);
+
+  // Retry opening pending What's New tab after unlocking or switching to an unlocked workspace
+  useEffect(() => {
+    if (isActiveWorkspaceLocked) return;
+    let hasPending = false;
+    try {
+      hasPending = Boolean(
+        window.localStorage.getItem("scripta-whats-new-pending"),
+      );
+    } catch {
+      return;
+    }
+    if (!hasPending) return;
+
+    void import("./features/settings/services/whatsNewService").then(
+      ({ flushPendingWhatsNew }) => flushPendingWhatsNew(),
+    );
+  }, [isActiveWorkspaceLocked, activeWorkspaceId]);
 
   // External File Watcher: Check for changes on window focus and periodically
   useEffect(() => {
@@ -259,6 +359,11 @@ export const App: React.FC = () => {
 
   // Check if active tab supports preview
   const canPreview = activeTab && activeTab.previewType !== "none";
+  const tabBarPlaceholderMode = isActiveWorkspaceLocked
+    ? "locked"
+    : settings.showTabBar
+      ? "none"
+      : "hidden";
 
   const showPreview =
     previewMode === "preview-only" ||
@@ -271,68 +376,87 @@ export const App: React.FC = () => {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={(e) => void handleDrop(e)}
-      className="h-screen w-screen flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
+      className="h-full w-full flex flex-col overflow-hidden bg-[var(--bg-app)] relative select-none"
     >
-      {/* 1. Top Menu Bar */}
-      <MenuBar
-        onOpenShortcutMapper={() => setIsShortcutMapperOpen(true)}
-        onOpenPreferences={() => setIsPreferencesOpen(true)}
-        onOpenScriptManager={() => setIsScriptManagerOpen(true)}
-        onOpenInsertCharacter={() => setIsInsertCharacterOpen(true)}
-        onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenInstallApp={() => setIsInstallAppOpen(true)}
-        onRunScript={(script) => setRunningScript(script)}
-        onOpenWorkspaceInfo={() => setIsWorkspaceInfoOpen(true)}
-        onOpenTabInfo={() => setIsTabInfoOpen(true)}
-        onOpenGoTo={() => setIsGoToOpen(true)}
-      />
+      {/* 1-3. Top Chrome (acts as quick "Open as New Tab" drop zone when TabBar is on top) */}
+      <div
+        onDragOver={
+          settings.tabBarPosition === "top" ? handleTabBarDragOver : undefined
+        }
+        onDrop={
+          settings.tabBarPosition === "top"
+            ? (e) => void handleDrop(e, "open")
+            : undefined
+        }
+        className={`shrink-0 transition-shadow ${
+          settings.tabBarPosition === "top" &&
+          isDragOver &&
+          isOverTabBar &&
+          !isActiveWorkspaceLocked
+            ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10 relative z-20"
+            : ""
+        }`}
+      >
+        <MenuBar />
+        <MobileAppBar />
 
-      {/* 2. Main Toolbar */}
-      {settings.showToolbar && <Toolbar />}
+        {settings.showToolbar && <Toolbar />}
 
-      {/* 3. Horizontal Tab Bar
-          - Always rendered on desktop if tabBarPosition === 'top'
-          - On mobile (<md), if tabBarPosition is 'left' or 'right', render horizontal bar as a compact top bar with drawer button
-      */}
-      {settings.showTabBar && (
-        <div
-          className={
-            settings.tabBarPosition === "top" ? "block" : "block md:hidden"
-          }
-        >
-          <TabBar
-            orientation="horizontal"
-            onOpenDrawer={() => setIsMobileTabDrawerOpen(true)}
-          />
-        </div>
-      )}
-
-      {/* 4. Outer Content Container (Handles Left/Right TabBar on desktop + Center Workspace) */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* TabBar on Left (Outermost Sidebar - Hidden on mobile) */}
-        {settings.showTabBar && settings.tabBarPosition === "left" && (
-          <div className="hidden md:block w-60 border-r border-[var(--border-color)] h-full shrink-0">
-            <TabBar orientation="vertical" />
+        {settings.tabBarPosition === "top" && (
+          <div className="hidden md:block">
+            <TabBar
+              orientation="horizontal"
+              workspaceMenuAlign="right"
+              placeholderMode={tabBarPlaceholderMode}
+            />
           </div>
         )}
+      </div>
 
-        {/* Editor & Preview Workspace */}
+      {/* 4. Outer Content Container */}
+      <div className="flex-1 flex overflow-hidden relative">
+        {settings.tabBarPosition === "left" && !isMobile && (
+          <>
+            <div
+              onDragOver={handleTabBarDragOver}
+              onDrop={(e) => void handleDrop(e, "open")}
+              style={{
+                width: `${tabBarWidth}px`,
+                minWidth: `${TAB_BAR_WIDTH.MIN}px`,
+                maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
+              }}
+              className={`h-full shrink-0 overflow-hidden transition-shadow ${
+                isDragOver && isOverTabBar && !isActiveWorkspaceLocked
+                  ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10"
+                  : ""
+              }`}
+            >
+              <TabBar
+                orientation="vertical"
+                workspaceMenuAlign="left"
+                placeholderMode={tabBarPlaceholderMode}
+              />
+            </div>
+            <SplitResizer
+              onMouseDown={handleTabBarMouseDown}
+              onDoubleClick={handleTabBarDoubleClick}
+              isDragging={isDraggingTabBar}
+              title="Drag to resize tab bar (double-click to reset)"
+            />
+          </>
+        )}
+
         <main className="flex-1 overflow-hidden relative">
-          {activeTab ? (
+          {isActiveWorkspaceLocked && activeWorkspace ? (
+            <Suspense fallback={null}>
+              <LockedWorkspaceView workspace={activeWorkspace} />
+            </Suspense>
+          ) : activeTab ? (
             <SplitPane
-              left={
-                <CodeEditor
-                  key={activeTab.id}
-                  tabId={activeTab.id}
-                  initialContent={activeTab.content}
-                  content={activeTab.content}
-                  language={activeTab.language}
-                />
-              }
+              left={<SplitEditorWorkspace activeTab={activeTab} />}
               right={<PreviewPanel tab={activeTab} />}
-              previewMode={previewMode}
-              showPreview={Boolean(showPreview)}
+              previewMode={isSplitEditorOpen ? "editor-only" : previewMode}
+              showPreview={Boolean(showPreview) && !isSplitEditorOpen}
               initialRatio={previewRatio}
               onRatioChange={setPreviewRatio}
             />
@@ -354,7 +478,6 @@ export const App: React.FC = () => {
           )}
 
           <Suspense fallback={null}>
-            {/* External File Alert Modal */}
             {externalAlert && (
               <ExternalFileAlertModal
                 alert={externalAlert}
@@ -366,123 +489,177 @@ export const App: React.FC = () => {
               />
             )}
 
-            {/* Shortcut Mapper Dialog */}
-            {isShortcutMapperOpen && (
-              <ShortcutMapperModal
-                isOpen={isShortcutMapperOpen}
-                onClose={() => setIsShortcutMapperOpen(false)}
-              />
+            {openModals.shortcutMapper && (
+              <ModalFrame
+                onClose={() => closeModal("shortcutMapper")}
+                maxWidthClass="max-w-3xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title="Shortcut Mapper"
+                      variant="list"
+                      onClose={() => closeModal("shortcutMapper")}
+                    />
+                  }
+                >
+                  <ShortcutMapperModal
+                    isOpen={true}
+                    onClose={() => closeModal("shortcutMapper")}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
-            {/* Preferences Modal */}
-            {isPreferencesOpen && (
-              <PreferencesModal
-                isOpen={isPreferencesOpen}
-                onClose={() => setIsPreferencesOpen(false)}
-                initialCategory={preferencesCategory}
-                onOpenShortcutMapper={() => {
-                  setIsPreferencesOpen(false);
-                  setIsShortcutMapperOpen(true);
-                }}
-                onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
-              />
+            {openModals.preferences && (
+              <ModalFrame
+                onClose={() => closeModal("preferences")}
+                maxWidthClass="max-w-3xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title="Preferences"
+                      variant="sidebar"
+                      onClose={() => closeModal("preferences")}
+                    />
+                  }
+                >
+                  <PreferencesModal
+                    isOpen={true}
+                    onClose={() => closeModal("preferences")}
+                    initialCategory={preferencesCategory}
+                    onOpenShortcutMapper={() => {
+                      closeModal("preferences");
+                      openModal("shortcutMapper");
+                    }}
+                    onOpenUpdateModal={() => openModal("appUpdate")}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
-            {/* App Update & Cache Control Modal */}
-            {isUpdateModalOpen && (
+            {openModals.appUpdate && (
               <AppUpdateModal
-                isOpen={isUpdateModalOpen}
-                onClose={() => setIsUpdateModalOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("appUpdate")}
               />
             )}
 
-            {/* About Application Modal */}
-            {isAboutOpen && (
+            {openModals.about && (
               <AboutModal
-                isOpen={isAboutOpen}
-                onClose={() => setIsAboutOpen(false)}
-                onOpenUpdateModal={() => setIsUpdateModalOpen(true)}
+                isOpen={true}
+                onClose={() => closeModal("about")}
+                onOpenUpdateModal={() => openModal("appUpdate")}
               />
             )}
 
-            {/* Install App (PWA) Modal */}
-            {isInstallAppOpen && (
+            {openModals.installApp && (
               <InstallAppModal
-                isOpen={isInstallAppOpen}
-                onClose={() => setIsInstallAppOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("installApp")}
               />
             )}
 
-            {/* Cloud Sync & Encryption Modal */}
-            {isCloudSyncOpen && (
+            {openModals.cloudSync && (
               <CloudSyncModal
-                isOpen={isCloudSyncOpen}
-                onClose={() => setIsCloudSyncOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("cloudSync")}
               />
             )}
 
-            {/* Workspace Information Modal */}
-            {isWorkspaceInfoOpen && (
+            {openModals.domainMigration && (
+              <DomainMigrationModal
+                isOpen={true}
+                onClose={() => closeModal("domainMigration")}
+                onOpenCloudSync={() => openModal("cloudSync")}
+              />
+            )}
+
+            {openModals.workspaceInfo && (
               <WorkspaceInfoModal
-                isOpen={isWorkspaceInfoOpen}
-                onClose={() => setIsWorkspaceInfoOpen(false)}
-                onOpenCloudSync={() => setIsCloudSyncOpen(true)}
+                isOpen={true}
+                onClose={() => closeModal("workspaceInfo")}
+                onOpenCloudSync={() => openModal("cloudSync")}
               />
             )}
 
-            {/* Tab Information Modal */}
-            {isTabInfoOpen && (
+            {openModals.tabInfo && (
               <TabInfoModal
-                isOpen={isTabInfoOpen}
-                tab={activeTab ?? null}
-                onClose={() => setIsTabInfoOpen(false)}
+                isOpen={true}
+                tab={
+                  (tabInfoTabId
+                    ? tabs.find((t) => t.id === tabInfoTabId)
+                    : null) ??
+                  activeTab ??
+                  null
+                }
+                onClose={() => closeModal("tabInfo")}
               />
             )}
 
-            {/* Script Manager Modal */}
-            {isScriptManagerOpen && (
+            {openModals.scriptManager && (
               <ScriptManagerModal
-                isOpen={isScriptManagerOpen}
-                onClose={() => setIsScriptManagerOpen(false)}
+                isOpen={true}
+                onClose={() => closeModal("scriptManager")}
                 onRunScript={(script) => {
-                  setIsScriptManagerOpen(false);
-                  setRunningScript(script);
+                  closeModal("scriptManager");
+                  openScriptRunner(script);
                 }}
               />
             )}
 
-            {/* Script Run Modal */}
             {runningScript && (
               <ScriptRunModal
                 script={runningScript}
-                isOpen={Boolean(runningScript)}
-                onClose={() => setRunningScript(null)}
+                isOpen={true}
+                initialResult={scriptRunInitialResult}
+                onClose={closeScriptRunner}
               />
             )}
 
-            {/* Insert Character Modal */}
-            {isInsertCharacterOpen && (
-              <InsertCharacterModal
-                isOpen={isInsertCharacterOpen}
-                onClose={() => setIsInsertCharacterOpen(false)}
-                onInsert={(char) => editorCmds.insertText(char)}
-              />
+            {openModals.insertCharacter && (
+              <ModalFrame
+                onClose={() => closeModal("insertCharacter")}
+                maxWidthClass="max-w-4xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title={
+                        insertPickerTab === "emoticons"
+                          ? "Insert Emoticon"
+                          : "Insert Character"
+                      }
+                      variant="list"
+                      onClose={() => closeModal("insertCharacter")}
+                    />
+                  }
+                >
+                  <InsertCharacterModal
+                    isOpen={true}
+                    initialTab={insertPickerTab}
+                    onClose={() => closeModal("insertCharacter")}
+                    onInsert={(char) => editorCmds.insertText(char)}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
-            {/* Go To Line/Offset/Bookmark Modal */}
-            {isGoToOpen && (
+            {openModals.goTo && (
               <GoToModal
-                isOpen={isGoToOpen}
-                onClose={() => setIsGoToOpen(false)}
-                editorCmds={editorCmds}
+                isOpen={true}
+                onClose={() => closeModal("goTo")}
+                navigator={editorCmds}
               />
             )}
           </Suspense>
 
-          {/* Drag & Drop Dual-Zone Visual Overlay */}
-          {isDragOver && (
+          {isDragOver && !isActiveWorkspaceLocked && !isOverTabBar && (
             <FileDropOverlay
               activeFileName={activeTab?.name}
+              canAppend={canAppendToActiveTab}
+              appendDisabledReason={appendDisabledReason}
               dragTargetZone={dragTargetZone}
               onSelectZone={setDragTargetZone}
               onDropZone={(e, zone) => void handleDrop(e, zone)}
@@ -490,29 +667,64 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {/* TabBar on Right (Outermost Sidebar - Hidden on mobile) */}
-        {settings.showTabBar && settings.tabBarPosition === "right" && (
-          <div className="hidden md:block w-60 border-l border-[var(--border-color)] h-full shrink-0">
-            <TabBar orientation="vertical" />
-          </div>
+        {settings.tabBarPosition === "right" && !isMobile && (
+          <>
+            <SplitResizer
+              onMouseDown={handleTabBarMouseDown}
+              onDoubleClick={handleTabBarDoubleClick}
+              isDragging={isDraggingTabBar}
+              title="Drag to resize tab bar (double-click to reset)"
+            />
+            <div
+              onDragOver={handleTabBarDragOver}
+              onDrop={(e) => void handleDrop(e, "open")}
+              style={{
+                width: `${tabBarWidth}px`,
+                minWidth: `${TAB_BAR_WIDTH.MIN}px`,
+                maxWidth: `min(${TAB_BAR_WIDTH.MAX}px, ${TAB_BAR_WIDTH.MAX_VIEWPORT_RATIO * 100}vw)`,
+              }}
+              className={`h-full shrink-0 overflow-hidden transition-shadow ${
+                isDragOver && isOverTabBar && !isActiveWorkspaceLocked
+                  ? "ring-2 ring-inset ring-[var(--accent)] bg-[var(--accent)]/10"
+                  : ""
+              }`}
+            >
+              <TabBar
+                orientation="vertical"
+                workspaceMenuAlign="right"
+                placeholderMode={tabBarPlaceholderMode}
+              />
+            </div>
+          </>
         )}
       </div>
 
-      {/* 5. Status Bar */}
       {settings.showStatusBar && <StatusBar />}
 
+      {scriptNotification && (
+        <div className="fixed bottom-9 right-4 z-50 max-w-md shadow-lg">
+          <InlineBanner
+            message={scriptNotification.message}
+            variant={scriptNotification.variant}
+            autoDismissMs={4000}
+            onDismiss={clearScriptNotification}
+          />
+        </div>
+      )}
+
       <Suspense fallback={null}>
-        {/* 6. Find & Replace Floating Draggable Dialog */}
-        {hasOpenedSearch && <FindReplaceModal />}
-
-        {/* 7. Global Dialog Host (Imperative Promise-based alert, confirm, prompt) */}
-        <GlobalDialogHost />
-
-        {/* 8. Mobile Tab Drawer (Sliding vertical tab drawer for mobile) */}
-        {isMobileTabDrawerOpen && (
+        {hasOpenedSearch && shouldMountFindDialog && <FindReplaceModal />}
+        {hasOpenedDialog && <GlobalDialogHost />}
+        {hasOpenedMobileNav && (
+          <MobileNavigationDrawer
+            isOpen={Boolean(openModals.mobileNavDrawer)}
+            onClose={() => closeModal("mobileNavDrawer")}
+          />
+        )}
+        {hasOpenedMobileTab && (
           <MobileTabDrawer
-            isOpen={isMobileTabDrawerOpen}
-            onClose={() => setIsMobileTabDrawerOpen(false)}
+            isOpen={Boolean(openModals.mobileTabDrawer)}
+            onClose={() => closeModal("mobileTabDrawer")}
           />
         )}
       </Suspense>

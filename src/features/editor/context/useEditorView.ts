@@ -9,3 +9,7 @@ export function useEditorView(): EditorViewContextType {
   }
   return ctx;
 }
+
+export function useOptionalEditorView(): EditorViewContextType | null {
+  return useContext(EditorViewContext);
+}

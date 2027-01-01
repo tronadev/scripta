@@ -21,7 +21,7 @@ export const DonateMenuItems: React.FC = () => {
       />
       <DropdownMenu.Item
         label="GitHub Sponsors"
-        icon={<Heart className="w-3.5 h-3.5 text-pink-500" />}
+        icon={<Heart className="w-3.5 h-3.5 text-[var(--accent-red)]" />}
         onSelect={() => openExternalLink(DONATE_LINKS.GITHUB_SPONSOR)}
       />
       <DropdownMenu.Item
@@ -38,7 +38,7 @@ export const DonateMenuItems: React.FC = () => {
       />
 
       <DropdownMenu.Separator />
-      <div className="px-3 py-1.5 text-[11px] text-[var(--text-muted)] max-w-[230px] leading-snug">
+      <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-muted)] max-w-[230px] leading-snug">
         <span className="font-semibold text-[var(--text-main)]">
           Support {APP_NAME}:
         </span>{" "}

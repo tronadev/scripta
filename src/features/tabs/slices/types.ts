@@ -2,9 +2,8 @@ import type { StateCreator } from "zustand";
 import type {
   FileTab,
   PreviewMode,
-  ThemeMode,
-  EditorSettings,
   CursorPosition,
+  SupportedEncoding,
   SupportedLanguage,
   RecentFileEntry,
   DroppedFileItem,
@@ -12,7 +11,18 @@ import type {
   TabGroupColor,
 } from "../../../core/types/file.types";
 import type { ExternalAlertData } from "../../editor/components/ExternalFileAlertModal";
-import type { SupportedEncoding } from "../../../core/utils/encodingUtils";
+
+export type TabGroupMoveTarget =
+  | { type: "end" }
+  | { type: "tab"; tabId: string }
+  | { type: "group"; groupId: string };
+
+export interface CreateTabInGroupOptions {
+  name?: string;
+  content?: string;
+  language?: SupportedLanguage;
+  activate?: boolean;
+}
 
 export interface TabsSlice {
   tabs: FileTab[];
@@ -35,7 +45,10 @@ export interface TabsSlice {
   toggleTabGroupCollapse: (groupId: string) => void;
   ungroupTabGroup: (groupId: string) => void;
   closeTabGroup: (groupId: string) => Promise<void>;
-  createTabInGroup: (groupId: string) => void;
+  createTabInGroup: (
+    groupId: string,
+    options?: CreateTabInGroupOptions,
+  ) => string;
   closeTab: (id: string) => void;
   closeOtherTabs: (id: string) => Promise<void>;
   closeToRightTabs: (id: string) => Promise<void>;
@@ -45,19 +58,23 @@ export interface TabsSlice {
   togglePinTab: (id: string) => void;
   toggleLockTab: (id: string) => void;
   renameTab: (id: string, newName: string) => void;
-  moveTabToWorkspace: (
-    tabId: string,
-    targetWorkspaceId: string,
-  ) => Promise<void>;
+  extractTab: (tabId: string) => FileTab | null;
+  hydrateSession: (
+    tabs: FileTab[],
+    activeTabId: string | null,
+    tabGroups?: TabGroup[],
+  ) => void;
   reorderTabs: (fromIndex: number, toIndex: number) => void;
+  moveTabToEnd: (tabId: string) => void;
+  moveTabGroupToTarget: (groupId: string, target: TabGroupMoveTarget) => void;
   setActiveTab: (id: string) => void;
   updateTabContent: (id: string, content: string) => void;
   updateCursorPos: (id: string, pos: CursorPosition) => void;
   updateTabBookmarks: (id: string, bookmarks: number[]) => void;
   setLanguageForActiveTab: (lang: SupportedLanguage) => void;
   convertLineEnding: (tabId: string, target: "CRLF" | "LF") => void;
-  setEncodingForActiveTab: (encoding: SupportedEncoding) => void;
-  convertEncodingForActiveTab: (encoding: SupportedEncoding) => void;
+  setEncodingForActiveTab: (encoding: SupportedEncoding) => Promise<void>;
+  convertEncodingForActiveTab: (encoding: SupportedEncoding) => Promise<void>;
   insertDateTime: (tabId: string, format?: "short" | "long") => void;
 }
 
@@ -91,6 +108,8 @@ export interface ExternalWatcherSlice {
     tabId: string,
     newContent: string,
     diskLastModified: number,
+    newEncoding?: SupportedEncoding,
+    newRawBytes?: Uint8Array,
   ) => void;
   handleExternalKeepMyChanges: (tabId: string) => void;
   clearExternalAlert: () => void;
@@ -99,26 +118,13 @@ export interface ExternalWatcherSlice {
 export interface SettingsViewSlice {
   previewMode: PreviewMode;
   isSearching: boolean;
-  settings: EditorSettings;
   bypassedPreviewTabIds: string[];
 
-  initStore: () => Promise<void>;
+  initStore: () => Promise<{ isFreshSession: boolean }>;
   bypassPreviewThreshold: (tabId: string) => void;
   resetBypassedPreviewThreshold: (tabId?: string) => void;
   setPreviewMode: (mode: PreviewMode) => void;
   toggleSearch: (show?: boolean) => void;
-
-  setTheme: (theme: ThemeMode) => void;
-  setFontSize: (delta: number) => void;
-  resetFontSize: () => void;
-  setPreviewRatio: (ratio: number) => void;
-  updateSettings: (partial: Partial<EditorSettings>) => void;
-  toggleToolbar: () => void;
-  toggleStatusBar: () => void;
-  toggleTabBar: () => void;
-  toggleLineWrapping: () => void;
-  toggleLineNumbers: () => void;
-  toggleWhitespace: () => void;
 }
 
 export type EditorState = TabsSlice &

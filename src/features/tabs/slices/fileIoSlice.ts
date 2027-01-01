@@ -2,16 +2,11 @@ import type {
   DroppedFileItem,
   FileTab,
   RecentFileEntry,
+  SupportedEncoding,
 } from "../../../core/types/file.types";
-import {
-  detectLanguageFromFilename,
-  detectLineEnding,
-} from "../../../core/utils/fileDetection";
-import {
-  decodeBuffer,
-  detectEncodingFromBuffer,
-  type SupportedEncoding,
-} from "../../../core/utils/encodingUtils";
+import { detectLanguageFromFilename } from "../../../core/utils/fileDetection";
+import { generateUUID } from "../../../core/utils/uuid";
+import { decodeFileBytes, setRawBuffer } from "../../../core/encoding";
 import {
   openLocalFile,
   saveExistingFile,
@@ -20,6 +15,7 @@ import {
 import { RecentFilesService } from "../../file-system/services/recentFilesService";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import {
+  canMutateTabs,
   debouncedSaveSession,
   readFileAsDataURLHelper,
 } from "./sessionHelpers";
@@ -37,6 +33,7 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
   closedFilesStack: [],
 
   openFileAction: async () => {
+    if (!canMutateTabs()) return;
     const openedTab = await openLocalFile();
     if (!openedTab) return;
 
@@ -132,27 +129,29 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
         }
       }
 
+      const tabId = generateUUID();
       const isImage =
         file.type.startsWith("image/") && !file.name.endsWith(".svg");
       let content = "";
       let imageDataUrl: string | undefined;
-      let rawBuffer: Uint8Array | undefined;
       let detectedEncoding: SupportedEncoding = "UTF-8";
+      let lineEnding: "LF" | "CRLF" = "LF";
 
       if (isImage) {
         imageDataUrl = await readFileAsDataURLHelper(file);
         content = `/* Image Viewer: ${file.name} */`;
       } else {
         const arrayBuf = await file.arrayBuffer();
-        rawBuffer = new Uint8Array(arrayBuf);
-        const det = detectEncodingFromBuffer(rawBuffer);
-        detectedEncoding = det.encoding;
-        content = decodeBuffer(rawBuffer, detectedEncoding);
+        const decoded = decodeFileBytes(new Uint8Array(arrayBuf));
+        detectedEncoding = decoded.encoding;
+        content = decoded.content;
+        lineEnding = decoded.lineEnding;
+        setRawBuffer(tabId, decoded.rawBytes);
       }
 
       const { language, previewType } = detectLanguageFromFilename(file.name);
       newTabs.push({
-        id: crypto.randomUUID(),
+        id: tabId,
         name: file.name,
         content,
         savedContent: content,
@@ -160,8 +159,8 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
         fileHandle: handle,
         isModified: false,
         encoding: detectedEncoding,
-        rawBuffer,
-        lineEnding: detectLineEnding(content),
+        savedEncoding: detectedEncoding,
+        lineEnding,
         previewType: isImage ? "image" : previewType,
         imageDataUrl,
         fileLastModified: file.lastModified,
@@ -228,10 +227,8 @@ export const createFileIoSlice: EditorSliceCreator<FileIoSlice> = (
       } else {
         try {
           const arrayBuf = await file.arrayBuffer();
-          const rawBuffer = new Uint8Array(arrayBuf);
-          const det = detectEncodingFromBuffer(rawBuffer);
-          const decoded = decodeBuffer(rawBuffer, det.encoding);
-          textPieces.push(decoded);
+          const decoded = decodeFileBytes(new Uint8Array(arrayBuf));
+          textPieces.push(decoded.content);
         } catch {
           const text = await file.text();
           textPieces.push(text);

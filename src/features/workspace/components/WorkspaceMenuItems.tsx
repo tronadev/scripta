@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Plus,
   Info,
@@ -6,55 +6,78 @@ import {
   Check,
   Cloud,
   FolderOpen,
-  FolderDown,
   Save,
-  HardDrive,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { useWorkspaceKeyringVersion } from "../hooks/useWorkspaceVault";
+import { workspaceKeyring } from "../security/workspaceKeyring";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import {
   promptCreateWorkspace,
   promptDeleteWorkspace,
 } from "../services/workspaceService";
-import { workspaceFolderService } from "../services/workspaceFolderService";
+import { loadWorkspaceFolderService } from "../utils/folderSyncSupport";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { dialog } from "../../../shared/dialog/dialogStore";
+import { useUiStore } from "../../../app/store/uiStore";
 
 export interface WorkspaceMenuItemsProps {
   onAfterSelect?: () => void;
-  onOpenWorkspaceInfo?: () => void;
 }
-
-const isFSASupported = "showDirectoryPicker" in window;
 
 export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
   onAfterSelect,
-  onOpenWorkspaceInfo,
 }) => {
+  useWorkspaceKeyringVersion();
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const switchWorkspace = useWorkspaceStore((s) => s.switchWorkspace);
 
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const isActiveEncrypted = Boolean(activeWorkspace?.vault);
+  const isActiveUnlocked =
+    isActiveEncrypted &&
+    Boolean(activeWorkspace && workspaceKeyring.hasKey(activeWorkspace.id));
 
   const isLinked = Boolean(
     activeWorkspace?.folderLinkedAt && activeWorkspace?.folderName,
   );
 
+  // Prefetch folder/ZIP service when a linked workspace menu opens.
+  useEffect(() => {
+    if (isLinked) {
+      void loadWorkspaceFolderService();
+    }
+  }, [isLinked]);
+
   const handleSaveWorkspace = async () => {
     if (!activeWorkspace) return;
     onAfterSelect?.();
-    const result = await workspaceFolderService.saveWorkspace(
-      activeWorkspace.id,
-    );
-    if (result === "no-folder") {
-      // No folder linked — open picker to save as folder
-      await workspaceFolderService.saveWorkspaceToFolder(activeWorkspace);
-    } else if (result === "permission-denied") {
+    try {
+      const { workspaceFolderService } = await loadWorkspaceFolderService();
+      const result = await workspaceFolderService.saveWorkspace(
+        activeWorkspace.id,
+      );
+      if (result === "no-folder") {
+        // No folder linked — open picker to save as folder
+        await workspaceFolderService.saveWorkspaceToFolder(activeWorkspace);
+      } else if (result === "permission-denied") {
+        await dialog.alert({
+          title: "Permission Denied",
+          message:
+            "Scripta was denied write access to the linked folder. Please try again or re-link the folder from Workspace Information.",
+          variant: "warning",
+        });
+      }
+    } catch (err) {
       await dialog.alert({
-        title: "Permission Denied",
+        title: "Export Failed",
         message:
-          "Scripta was denied write access to the linked folder. Please try again or re-link the folder from Workspace Information.",
+          err instanceof Error
+            ? err.message
+            : "Could not export the workspace.",
         variant: "warning",
       });
     }
@@ -67,6 +90,11 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
         const isActive = ws.id === activeWorkspaceId;
         const isSynced = Boolean(ws.lastSyncedAt);
         const wsIsLinked = Boolean(ws.folderLinkedAt && ws.folderName);
+        const wsIsEncrypted = Boolean(ws.vault);
+        const wsIsLocked = wsIsEncrypted && !workspaceKeyring.hasKey(ws.id);
+        const wsTabCount = ws.vault
+          ? (ws.tabCount ?? ws.tabs.length)
+          : ws.tabs.length;
 
         return (
           <DropdownMenu.Item
@@ -86,11 +114,27 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
                   {ws.name}
                 </span>
                 <div className="flex items-center gap-1.5 ml-2 shrink-0">
+                  {wsIsEncrypted && (
+                    <span
+                      title={
+                        wsIsLocked
+                          ? "Encrypted Workspace (Locked)"
+                          : "Encrypted Workspace (Unlocked)"
+                      }
+                      className="inline-flex items-center"
+                    >
+                      {wsIsLocked ? (
+                        <Lock className="w-3 h-3 text-[var(--status-warning-text)] shrink-0" />
+                      ) : (
+                        <LockOpen className="w-3 h-3 text-[var(--accent)] shrink-0" />
+                      )}
+                    </span>
+                  )}
                   {isSynced && (
                     <span
                       title={
                         ws.lastSyncedProvider
-                          ? `Synced to ${ws.lastSyncedProvider === "dropbox" ? "Dropbox" : "GitHub"}`
+                          ? `Synced to ${ws.lastSyncedProvider}`
                           : "Synced to Cloud"
                       }
                       className="inline-flex items-center"
@@ -103,14 +147,14 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
                       <FolderOpen className="w-3 h-3 text-[var(--accent-yellow)] shrink-0" />
                     </span>
                   )}
-                  <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                    {ws.tabs.length} {ws.tabs.length === 1 ? "tab" : "tabs"}
+                  <span className="text-[0.625rem] text-[var(--text-muted)] font-mono">
+                    {wsTabCount} {wsTabCount === 1 ? "tab" : "tabs"}
                   </span>
                 </div>
               </div>
             }
             onSelect={() => {
-              void switchWorkspace(ws.id);
+              void workspaceCoordinator.switchWorkspace(ws.id);
               onAfterSelect?.();
             }}
           />
@@ -134,41 +178,35 @@ export const WorkspaceMenuItems: React.FC<WorkspaceMenuItemsProps> = ({
           {/* View Workspace Information */}
           <DropdownMenu.Item
             icon={<Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
-            label="View Information"
+            label="View Information..."
             commandId="workspace.info"
             onSelect={() => {
-              if (onOpenWorkspaceInfo) {
-                onOpenWorkspaceInfo();
-              } else {
-                window.dispatchEvent(
-                  new CustomEvent("open-workspace-info-modal"),
-                );
-              }
+              useUiStore.getState().openModal("workspaceInfo");
               onAfterSelect?.();
             }}
           />
 
-          {/* Save Workspace — Alt+S */}
-          <DropdownMenu.Item
-            icon={
-              isLinked ? (
-                <Save className="w-3.5 h-3.5 text-[var(--accent)]" />
-              ) : isFSASupported ? (
-                <FolderDown className="w-3.5 h-3.5 text-[var(--accent)]" />
-              ) : (
-                <HardDrive className="w-3.5 h-3.5 text-[var(--accent)]" />
-              )
-            }
-            label={
-              isLinked
-                ? `Save to "${activeWorkspace.folderName}"`
-                : isFSASupported
-                  ? "Save Workspace..."
-                  : "Download as ZIP"
-            }
-            commandId="workspace.save"
-            onSelect={() => void handleSaveWorkspace()}
-          />
+          {/* Lock Encrypted Workspace */}
+          {isActiveUnlocked && (
+            <DropdownMenu.Item
+              icon={<Lock className="w-3.5 h-3.5 text-[var(--status-warning-text)]" />}
+              label="Lock Workspace"
+              onSelect={() => {
+                void workspaceCoordinator.lockWorkspace(activeWorkspace.id);
+                onAfterSelect?.();
+              }}
+            />
+          )}
+
+          {/* Save Workspace (only shown when linked to a local folder — Alt+S) */}
+          {isLinked && (
+            <DropdownMenu.Item
+              icon={<Save className="w-3.5 h-3.5 text-[var(--accent)]" />}
+              label={`Save to "${activeWorkspace.folderName}"`}
+              commandId="workspace.save"
+              onSelect={() => void handleSaveWorkspace()}
+            />
+          )}
 
           {/* Delete — only if more than 1 workspace */}
           {workspaces.length > 1 && (

@@ -36,7 +36,7 @@ export const TabGroupContextMenu: React.FC<TabGroupContextMenuProps> = ({
   const closeTabGroup = useEditorStore((s) => s.closeTabGroup);
 
   return (
-    <ContextMenu x={x} y={y} onClose={onClose}>
+    <ContextMenu x={x} y={y} onClose={onClose} mobileTitle={group.name}>
       {/* Color Swatch Picker */}
       <div className="px-3 py-1.5 flex items-center justify-between gap-1.5">
         {TAB_GROUP_COLORS.map((c) => {

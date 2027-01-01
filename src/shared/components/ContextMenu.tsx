@@ -1,17 +1,23 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
-import { Z_INDEX } from '../../core/constants/zIndex';
-import { DropdownContext } from './dropdownContext';
+import React, { useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
+import { Z_INDEX } from "../../core/constants/zIndex";
+import {
+  useIsMobileViewport,
+  useIsTouchInput,
+} from "../hooks/useViewportMode";
+import { DropdownContext } from "./dropdownContext";
 import {
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSeparator,
-} from './DropdownMenu';
+  DropdownSubScopeProvider,
+} from "./dropdown/DropdownMenuItems";
 import type {
   DropdownMenuItemProps,
   DropdownMenuSubProps,
-} from './DropdownMenu';
+} from "./dropdown/DropdownMenuItems";
+import { MobilePopupSurface } from "./dropdown/MobilePopupSurface";
 
 /**
  * Props for the ContextMenu component.
@@ -27,6 +33,8 @@ export interface ContextMenuProps {
   children: ReactNode;
   /** When true, items without an icon render an empty spacer matching the icon width for neat vertical alignment. */
   alignGutter?: boolean;
+  /** Optional header title rendered inside the mobile bottom sheet. */
+  mobileTitle?: string;
   /** Custom CSS class names applied to the context menu popup. */
   className?: string;
 }
@@ -34,17 +42,9 @@ export interface ContextMenuProps {
 /**
  * Generic Context Menu component for right-click / long-press interactions.
  *
- * Design & Architecture:
- * - **Coordinate Clamping**: Clamps `x` and `y` coordinates to ensure the menu remains fully
- *   inside the viewport on initial open, preventing off-screen positioning.
- * - **Reuses Compound Components**: Shares `<ContextMenu.Item>`, `<ContextMenu.Sub>`, and `<ContextMenu.Separator>`
- *   from the standard `DropdownMenu` ecosystem for consistent styling and accessibility.
- * - **Responsive Submenus**:
- *   - On Desktop: Submenus automatically inspect viewport boundaries with `getBoundingClientRect()`
- *     and flip orientation (`flipLeft`, `flipTop`) when placed near screen edges (e.g., right-side vertical tab bars).
- *   - On Mobile: Submenus transform into expandable inline accordions, preventing clipping against safe areas.
- * - **Dismiss Safety**: Features a 250ms threshold filter to prevent synthetic touch events or pointerup
- *   events from immediately dismissing the menu after a long-press gesture.
+ * - **Desktop**: Viewport-clamped floating menu at `(x, y)` with auto-flipping flyout submenus.
+ * - **Mobile (<768px)**: Thumb-friendly bottom sheet via `MobilePopupSurface` with swipe-to-dismiss,
+ *   exclusive accordion submenus, and a 250ms dismiss guard after long-press release.
  */
 export const ContextMenu: React.FC<ContextMenuProps> & {
   Item: React.FC<DropdownMenuItemProps>;
@@ -56,31 +56,23 @@ export const ContextMenu: React.FC<ContextMenuProps> & {
   onClose,
   children,
   alignGutter = false,
-  className = '',
+  mobileTitle,
+  className = "",
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const mountTimeRef = useRef(0);
-
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  const isMobile = useIsMobileViewport();
+  const isTouchInput = useIsTouchInput();
 
   const close = useCallback(() => {
     onClose();
   }, [onClose]);
 
-  // Click outside / pointerdown / escape listener
   useEffect(() => {
     mountTimeRef.current = Date.now();
 
     const handleClickOutside = (e: MouseEvent | PointerEvent) => {
-      // Ignore click/pointer events firing immediately after long-press release (< 250ms)
+      if (isMobile) return;
       if (Date.now() - mountTimeRef.current < 250) {
         return;
       }
@@ -90,67 +82,93 @@ export const ContextMenu: React.FC<ContextMenuProps> & {
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
+        e.stopPropagation();
         close();
       }
     };
 
-    window.addEventListener('pointerdown', handleClickOutside);
-    window.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("pointerdown", handleClickOutside);
+    window.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      window.removeEventListener('pointerdown', handleClickOutside);
-      window.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("pointerdown", handleClickOutside);
+      window.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [close]);
+  }, [close, isMobile]);
 
-  // Safe coordinate boundaries
   const safeX = Number.isFinite(x) ? x : 16;
   const safeY = Number.isFinite(y) ? y : 16;
-  const menuWidth = isMobile ? Math.min(260, window.innerWidth - 32) : 210;
+  const menuWidth = 210;
   const menuHeight = 360;
   const posX = Math.max(12, Math.min(safeX, window.innerWidth - menuWidth - 12));
-  const posY = Math.max(12, Math.min(safeY, window.innerHeight - menuHeight - 12));
+  const posY = Math.max(
+    12,
+    Math.min(safeY, window.innerHeight - menuHeight - 12),
+  );
 
   return createPortal(
-    <DropdownContext.Provider value={{ isOpen: true, close, isMobile, alignGutter }}>
-      {/* Backdrop for click outside / mobile tap dismiss */}
-      <div
-        style={{ zIndex: Z_INDEX.DROPDOWN_PORTAL }}
-        className="fixed inset-0 select-none bg-black/25 md:bg-transparent"
-        onPointerDown={(e) => {
-          if (Date.now() - mountTimeRef.current < 250) return;
-          e.stopPropagation();
-          close();
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          close();
-        }}
-      />
+    <DropdownContext.Provider
+      value={{
+        isOpen: true,
+        close,
+        isMobile,
+        isTouchInput,
+        mobilePresentation: isMobile ? "sheet" : "anchored",
+        alignGutter,
+      }}
+    >
+      {isMobile ? (
+        <MobilePopupSurface
+          variant="sheet"
+          backdrop="dim"
+          title={mobileTitle}
+          onClose={close}
+          panelRef={menuRef}
+          dismissGuardMs={250}
+          className={className}
+        >
+          <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
+        </MobilePopupSurface>
+      ) : (
+        <>
+          <div
+            style={{ zIndex: Z_INDEX.DROPDOWN_PORTAL }}
+            className="fixed inset-0 select-none bg-transparent"
+            onPointerDown={(e) => {
+              if (Date.now() - mountTimeRef.current < 250) return;
+              e.stopPropagation();
+              close();
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              close();
+            }}
+          />
 
-      <div
-        ref={menuRef}
-        role="menu"
-        style={{
-          position: 'fixed',
-          top: posY,
-          left: posX,
-          width: isMobile ? menuWidth : undefined,
-          zIndex: Z_INDEX.DROPDOWN_PORTAL + 1,
-        }}
-        className={`${
-          isMobile ? 'w-64 max-h-[85vh] overflow-y-auto' : 'w-52'
-        } py-1 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-md shadow-2xl select-none backdrop-blur-md animate-fade-in text-xs ${className}`}
-        onClick={(e) => e.stopPropagation()}
-        onTouchStart={(e) => e.stopPropagation()}
-      >
-        {children}
-      </div>
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{
+              position: "fixed",
+              top: posY,
+              left: posX,
+              zIndex: Z_INDEX.DROPDOWN_PORTAL + 1,
+              borderColor: "var(--border-popover)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+            className={`w-52 py-1 bg-[var(--bg-surface)] border rounded-md select-none backdrop-blur-md animate-fade-in text-xs ${className}`}
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
+            <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
+          </div>
+        </>
+      )}
     </DropdownContext.Provider>,
-    document.body
+    document.body,
   );
 };
 

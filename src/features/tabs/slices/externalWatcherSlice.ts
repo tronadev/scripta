@@ -1,3 +1,5 @@
+import { setRawBuffer } from "../../../core/encoding";
+import { detectLineEnding } from "../../../core/utils/fileDetection";
 import { checkExternalFileChanges } from "../../file-system/data/fileWatcher";
 import { debouncedSaveSession } from "./sessionHelpers";
 import type { EditorSliceCreator, ExternalWatcherSlice } from "./types";
@@ -31,6 +33,8 @@ export const createExternalWatcherSlice: EditorSliceCreator<
           type: "MODIFIED_EXTERNALLY",
           newContent: event.newContent,
           diskLastModified: event.diskLastModified,
+          newEncoding: event.newEncoding,
+          newRawBytes: event.newRawBytes,
         },
       });
     }
@@ -61,14 +65,23 @@ export const createExternalWatcherSlice: EditorSliceCreator<
     tabId: string,
     newContent: string,
     diskLastModified: number,
+    newEncoding,
+    newRawBytes,
   ) => {
+    if (newRawBytes) {
+      setRawBuffer(tabId, newRawBytes);
+    }
     const { tabs, activeTabId } = get();
     const nextTabs = tabs.map((t) => {
       if (t.id === tabId) {
+        const resolvedEncoding = newEncoding ?? t.encoding;
         return {
           ...t,
           content: newContent,
           savedContent: newContent,
+          encoding: resolvedEncoding,
+          savedEncoding: resolvedEncoding,
+          lineEnding: detectLineEnding(newContent),
           fileLastModified: diskLastModified,
           isModified: false,
         };

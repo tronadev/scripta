@@ -4,6 +4,7 @@ import type { FileTab } from "../../../core/types/file.types";
 import type { ThresholdCheckResult } from "../../../core/constants/previewLimits";
 import { formatBytes } from "../../../core/constants/previewLimits";
 import { useEditorStore } from "../../tabs/store";
+import { useUiStore } from "../../../app/store/uiStore";
 
 interface PreviewThresholdFallbackProps {
   tab: FileTab;
@@ -17,11 +18,7 @@ export const PreviewThresholdFallback: React.FC<
   const setPreviewMode = useEditorStore((s) => s.setPreviewMode);
 
   const handleOpenPreferences = () => {
-    window.dispatchEvent(
-      new CustomEvent("open-preferences-modal", {
-        detail: { category: "preview" },
-      }),
-    );
+    useUiStore.getState().openModal("preferences", { category: "performance" });
   };
 
   const isLinesExceeded = checkResult.lineCount > checkResult.maxLines;
@@ -66,19 +63,19 @@ export const PreviewThresholdFallback: React.FC<
                 : "bg-[var(--bg-editor)] border-[var(--border-subtle)] text-[var(--text-muted)]"
             }`}
           >
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-muted)] mb-1">
               Line Count
             </div>
             <div className="text-sm font-mono font-bold text-[var(--text-main)]">
               {checkResult.lineCount.toLocaleString()}{" "}
-              <span className="text-[11px] font-normal text-[var(--text-muted)]">
+              <span className="text-[0.6875rem] font-normal text-[var(--text-muted)]">
                 /{" "}
                 {checkResult.maxLines === Infinity
                   ? "∞"
                   : checkResult.maxLines.toLocaleString()}
               </span>
             </div>
-            <div className="text-[10px] mt-1 text-[var(--text-muted)]">
+            <div className="text-[0.625rem] mt-1 text-[var(--text-muted)]">
               {isLinesExceeded ? "Exceeds soft limit" : "Within limit"}
             </div>
           </div>
@@ -100,16 +97,16 @@ export const PreviewThresholdFallback: React.FC<
                 : "bg-[var(--bg-editor)] border-[var(--border-subtle)] text-[var(--text-muted)]"
             }`}
           >
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            <div className="text-[0.625rem] font-medium uppercase tracking-wider text-[var(--text-muted)] mb-1">
               Payload Size
             </div>
             <div className="text-sm font-mono font-bold text-[var(--text-main)]">
               {formatBytes(checkResult.byteCount)}{" "}
-              <span className="text-[11px] font-normal text-[var(--text-muted)]">
+              <span className="text-[0.6875rem] font-normal text-[var(--text-muted)]">
                 / {formatBytes(checkResult.maxBytes)}
               </span>
             </div>
-            <div className="text-[10px] mt-1 text-[var(--text-muted)]">
+            <div className="text-[0.625rem] mt-1 text-[var(--text-muted)]">
               {isBytesExceeded ? "Exceeds soft limit" : "Within limit"}
             </div>
           </div>
@@ -141,7 +138,7 @@ export const PreviewThresholdFallback: React.FC<
           <button
             type="button"
             onClick={handleOpenPreferences}
-            className="w-full py-1.5 px-3 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-highlight)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full py-1.5 px-3 text-[0.6875rem] text-[var(--text-muted)] hover:text-[var(--text-highlight)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
             <span>Configure Performance Presets</span>

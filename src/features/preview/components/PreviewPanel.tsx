@@ -13,9 +13,10 @@ import {
   Palette,
   Table as TableIcon,
   Printer,
-  Binary,
+  Sigma,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
 import { checkPreviewThreshold } from "../../../core/constants/previewLimits";
 import { PreviewThresholdFallback } from "./PreviewThresholdFallback";
 import { printLiveElement } from "../../../core/utils/printUtils";
@@ -26,10 +27,13 @@ interface PreviewPanelProps {
 
 export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
   const [headerActions, setHeaderActions] = useState<React.ReactNode>(null);
-  const [printHandler, setPrintHandler] = useState<(() => void) | null>(null);
+  const [printHandler, setPrintHandler] = useState<
+    (() => void | Promise<void>) | null
+  >(null);
+  const [isPrinting, setIsPrinting] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const previewMode = useEditorStore((s) => s.previewMode);
-  const settings = useEditorStore((s) => s.settings);
+  const settings = useSettingsStore((s) => s.settings);
   const bypassedPreviewTabIds = useEditorStore((s) => s.bypassedPreviewTabIds);
   const bypassPreviewThreshold = useEditorStore(
     (s) => s.bypassPreviewThreshold,
@@ -62,17 +66,23 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
 
   // Stable wrapper so React state setter accepts (fn | null) correctly
   const handleSetPrintHandler = useCallback(
-    (fn: (() => void) | null) => setPrintHandler(() => fn),
+    (fn: (() => void | Promise<void>) | null) => setPrintHandler(() => fn),
     [],
   );
 
-  const handlePrint = useCallback(() => {
-    if (printHandler) {
-      printHandler();
-    } else if (contentRef.current) {
-      printLiveElement(contentRef.current);
+  const handlePrint = useCallback(async () => {
+    if (isPrinting) return;
+    setIsPrinting(true);
+    try {
+      if (printHandler) {
+        await printHandler();
+      } else if (contentRef.current) {
+        printLiveElement(contentRef.current, { title: tab.name });
+      }
+    } finally {
+      setIsPrinting(false);
     }
-  }, [printHandler]);
+  }, [isPrinting, printHandler, tab.name]);
 
   const renderIcon = () => {
     switch (adapter.iconType) {
@@ -91,11 +101,11 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
       case "json":
         return <Braces className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />;
       case "css":
-        return <Palette className="w-3.5 h-3.5 text-pink-400" />;
+        return <Palette className="w-3.5 h-3.5 text-[var(--accent-red)]" />;
       case "csv":
-        return <TableIcon className="w-3.5 h-3.5 text-emerald-500" />;
+        return <TableIcon className="w-3.5 h-3.5 text-[var(--accent)]" />;
       case "latex":
-        return <Binary className="w-3.5 h-3.5 text-[var(--accent-purple)]" />;
+        return <Sigma className="w-3.5 h-3.5 text-[var(--accent-purple)]" />;
       case "mermaid":
       case "markdown":
         return <Eye className="w-3.5 h-3.5 text-[var(--accent)]" />;
@@ -107,32 +117,30 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ tab }) => {
   return (
     <div className="h-full w-full flex flex-col bg-[var(--bg-preview)] border-l border-[var(--border-color)] overflow-hidden">
       {/* Unified Single Header Bar */}
-      <div className="min-h-9 py-1 sm:py-0 sm:h-9 px-2 sm:px-3 flex flex-wrap items-center justify-between gap-1.5 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] text-xs text-[var(--text-muted)] font-medium shrink-0 select-none">
-        {/* Leading: Icon + Fixed PREVIEW PANEL Title + optional CONSOLE Badge */}
+      <div className="min-h-7 py-0.5 sm:py-0 sm:h-[29px] px-2 sm:px-3 flex flex-wrap items-center justify-between gap-1.5 bg-[var(--bg-toolbar)] border-b border-[var(--border-color)] text-xs text-[var(--text-muted)] font-medium shrink-0 select-none">
+        {/* Leading: Icon + Context-aware Panel Title */}
         <div className="flex items-center gap-2 min-w-0">
           {renderIcon()}
           <span
-            className={`uppercase tracking-wider font-bold text-xs text-[var(--text-main)] truncate ${
+            className={`uppercase tracking-wider font-semibold text-[0.6875rem] text-[var(--text-main)] truncate ${
               !thresholdResult && headerActions ? "hidden sm:inline" : ""
             }`}
           >
-            PREVIEW PANEL
+            {adapter.badge === "CONSOLE" ? "CONSOLE" : "PREVIEW PANEL"}
           </span>
-          {adapter.badge === "CONSOLE" && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] tracking-wide">
-              CONSOLE
-            </span>
-          )}
         </div>
 
         {/* Trailing: Injected UI actions from active adapter + Print button */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!thresholdResult && headerActions}
-          {!thresholdResult && (
+          {!thresholdResult && adapter.type !== "none" && (
             <button
-              onClick={handlePrint}
+              type="button"
+              onClick={() => void handlePrint()}
+              disabled={isPrinting}
               title="Print / Export preview"
-              className="p-1 text-[var(--text-muted)] hover:text-[var(--text-highlight)] transition-colors rounded hover:bg-[var(--bg-surface-elevated)]"
+              aria-label="Print preview"
+              className="p-1 text-[var(--text-muted)] hover:text-[var(--text-highlight)] disabled:opacity-50 disabled:cursor-wait transition-colors rounded hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
             </button>

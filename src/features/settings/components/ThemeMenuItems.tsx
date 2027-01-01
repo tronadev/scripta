@@ -1,7 +1,7 @@
 import React from "react";
 import { Moon, Sun, Laptop, WrapText } from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../store/settingsStore";
 import { setThemeMode } from "../services/themeService";
 
 interface ThemeMenuItemsProps {
@@ -13,8 +13,8 @@ export const ThemeMenuItems: React.FC<ThemeMenuItemsProps> = ({
   includeWordWrap = false,
   onAfterSelect,
 }) => {
-  const settings = useEditorStore((s) => s.settings);
-  const toggleLineWrapping = useEditorStore((s) => s.toggleLineWrapping);
+  const settings = useSettingsStore((s) => s.settings);
+  const toggleLineWrapping = useSettingsStore((s) => s.toggleLineWrapping);
 
   return (
     <>

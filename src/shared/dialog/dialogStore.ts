@@ -43,7 +43,7 @@ export interface PromptOptions {
   validate?: (value: string) => string | null | undefined;
 }
 
-export type DialogState =
+type DialogPayload =
   | {
       type: "alert";
       options: AlertOptions;
@@ -58,19 +58,35 @@ export type DialogState =
       type: "prompt";
       options: PromptOptions;
       resolve: (result: string | null) => void;
-    }
-  | null;
+    };
+
+export type DialogState = (DialogPayload & { id: number }) | null;
+
+let nextDialogId = 1;
 
 interface DialogStore {
   currentDialog: DialogState;
-  showDialog: (dialog: NonNullable<DialogState>) => void;
-  closeDialog: () => void;
+  showDialog: (dialog: DialogPayload) => number;
+  closeDialog: (expectedId?: number) => void;
 }
 
 export const useDialogStore = create<DialogStore>((set) => ({
   currentDialog: null,
-  showDialog: (dialog) => set({ currentDialog: dialog }),
-  closeDialog: () => set({ currentDialog: null }),
+  showDialog: (dialog) => {
+    const id = nextDialogId++;
+    set({ currentDialog: { ...dialog, id } });
+    return id;
+  },
+  closeDialog: (expectedId) =>
+    set((state) => {
+      if (
+        expectedId !== undefined &&
+        state.currentDialog?.id !== expectedId
+      ) {
+        return state;
+      }
+      return { currentDialog: null };
+    }),
 }));
 
 /**
@@ -85,11 +101,11 @@ export const dialog = {
         : optionsOrMessage;
 
     return new Promise<boolean>((resolve) => {
-      useDialogStore.getState().showDialog({
+      const id = useDialogStore.getState().showDialog({
         type: "alert",
         options,
         resolve: (checked: boolean) => {
-          useDialogStore.getState().closeDialog();
+          useDialogStore.getState().closeDialog(id);
           resolve(checked);
         },
       });
@@ -105,11 +121,11 @@ export const dialog = {
         : optionsOrMessage;
 
     return new Promise<boolean & ConfirmResult>((resolve) => {
-      useDialogStore.getState().showDialog({
+      const id = useDialogStore.getState().showDialog({
         type: "confirm",
         options,
         resolve: (res: boolean | ConfirmResult) => {
-          useDialogStore.getState().closeDialog();
+          useDialogStore.getState().closeDialog(id);
           const confirmed = typeof res === "boolean" ? res : res.confirmed;
           const checked = typeof res === "boolean" ? false : res.checked;
 
@@ -137,11 +153,11 @@ export const dialog = {
         : optionsOrMessage;
 
     return new Promise<string | null>((resolve) => {
-      useDialogStore.getState().showDialog({
+      const id = useDialogStore.getState().showDialog({
         type: "prompt",
         options,
         resolve: (result: string | null) => {
-          useDialogStore.getState().closeDialog();
+          useDialogStore.getState().closeDialog(id);
           resolve(result);
         },
       });

@@ -1,0 +1,395 @@
+/* Lazy-loaded LaTeX Academic Paper Preview Styles */
+
+.latex-paper-article {
+  font-family: var(--font-serif);
+}
+
+.latex-paper-article[data-font="sans"] {
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+.latex-preview-content {
+  font-family: inherit;
+  line-height: 1.75;
+  color: var(--text-main);
+}
+
+.latex-preview-content .latex-h1,
+.latex-preview-content .latex-h2,
+.latex-preview-content .latex-h3,
+.latex-preview-content .latex-h4 {
+  font-family: inherit;
+  color: var(--text-highlight);
+  scroll-margin-top: 1rem;
+}
+
+.latex-preview-content .latex-h1 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.latex-preview-content .latex-h2 {
+  font-size: 1.12rem;
+  font-weight: 600;
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.latex-preview-content .latex-h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 1.15rem;
+  margin-bottom: 0.35rem;
+  color: var(--text-main);
+}
+
+.latex-preview-content .latex-h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-top: 0.9rem;
+  margin-bottom: 0.25rem;
+  color: var(--text-main);
+}
+
+.latex-preview-content .latex-sec-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.2em;
+}
+
+.latex-preview-content p {
+  margin: 0.65rem 0;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  line-height: 1.75;
+}
+
+/* Classic typographic LaTeX / TeX logo */
+.latex-logo {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+}
+
+.latex-logo .latex-a {
+  font-size: 0.72em;
+  vertical-align: 0.22em;
+  margin-left: -0.2em;
+  margin-right: -0.06em;
+  line-height: 0;
+}
+
+.latex-logo .latex-e {
+  font-size: 0.82em;
+  vertical-align: -0.18em;
+  margin-left: -0.06em;
+  margin-right: -0.03em;
+  line-height: 0;
+}
+
+/* Math & numbered equation rows */
+.latex-preview-content .katex {
+  font-size: 1.08em;
+}
+
+.latex-preview-content .latex-math-block {
+  margin: 1.25rem 0;
+  padding: 0.35rem 0;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  scroll-margin-top: 1rem;
+}
+
+.latex-preview-content .latex-eq-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  padding: 0.35rem 0;
+  scroll-margin-top: 1rem;
+}
+
+.latex-preview-content .latex-eq-math {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.latex-preview-content .latex-eq-num {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Lists */
+.latex-preview-content .latex-itemize {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0;
+}
+
+.latex-preview-content .latex-enumerate {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.65rem 0;
+}
+
+.latex-preview-content li {
+  margin: 0.25rem 0;
+}
+
+.latex-preview-content li > p:first-child {
+  margin-top: 0;
+}
+
+.latex-preview-content li > p:last-child {
+  margin-bottom: 0;
+}
+
+.latex-preview-content .latex-item-custom {
+  list-style: none;
+  margin-left: -1rem;
+}
+
+.latex-preview-content .latex-item-label {
+  font-weight: 600;
+  margin-right: 0.45rem;
+  color: var(--text-highlight);
+}
+
+/* Tables */
+.latex-preview-content .latex-table-wrap {
+  margin: 1.1rem 0;
+  overflow-x: auto;
+}
+
+.latex-preview-content .latex-tabular {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  border-top: 1.5px solid var(--border-color);
+  border-bottom: 1.5px solid var(--border-color);
+}
+
+.latex-preview-content .latex-tabular th,
+.latex-preview-content .latex-tabular td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.latex-preview-content .latex-tabular thead th {
+  background: var(--bg-surface-elevated);
+  color: var(--text-highlight);
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--border-color);
+}
+
+.latex-preview-content .latex-tabular tr.latex-tr-ruled td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Abstract, quotes, verbatim, theorems, proofs */
+.latex-preview-content .latex-abstract {
+  margin: 1.25rem 1rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: 0.5rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.latex-preview-content .latex-abstract-title {
+  display: block;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+  color: var(--text-main);
+}
+
+.latex-preview-content .latex-quote {
+  margin: 0.9rem 1.25rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 3px solid var(--border-color);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.latex-preview-content .latex-verbatim {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-radius: 0.4rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.latex-preview-content .latex-theorem {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--accent-purple);
+  background: var(--status-info-bg);
+  border-radius: 0 0.4rem 0.4rem 0;
+  scroll-margin-top: 1rem;
+}
+
+.latex-preview-content .latex-theorem-title {
+  font-weight: 700;
+  color: var(--text-highlight);
+}
+
+.latex-preview-content .latex-proof {
+  margin: 0.9rem 0;
+  padding-bottom: 0.25rem;
+}
+
+.latex-preview-content .latex-proof-title {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--text-highlight);
+}
+
+.latex-preview-content .latex-proof::after {
+  content: "\25a1";
+  float: right;
+  color: var(--text-muted);
+  font-size: 0.95em;
+}
+
+/* Figures & captions */
+.latex-preview-content .latex-float {
+  margin: 1.25rem 0;
+  text-align: center;
+  scroll-margin-top: 1rem;
+}
+
+.latex-preview-content .latex-img {
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border-color);
+}
+
+.latex-preview-content .latex-caption {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Inline code, links, cross-refs, TOC, footnotes */
+.latex-preview-content .latex-code {
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  background: var(--bg-surface-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--accent);
+}
+
+.latex-preview-content .latex-smallcaps {
+  font-variant: small-caps;
+}
+
+.latex-preview-content .latex-roman {
+  font-family: var(--font-serif);
+}
+
+.latex-preview-content .latex-sans {
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+.latex-preview-content .latex-link,
+.latex-preview-content .latex-ref {
+  color: var(--accent-blue);
+  text-decoration: none;
+}
+
+.latex-preview-content .latex-link:hover,
+.latex-preview-content .latex-ref:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.latex-preview-content .latex-ref-missing {
+  color: var(--status-warning-text);
+  font-weight: 600;
+}
+
+.latex-preview-content .latex-toc {
+  margin: 1rem 0 1.5rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+}
+
+.latex-preview-content .latex-toc-title {
+  font-weight: 700;
+  color: var(--text-highlight);
+  margin-bottom: 0.4rem;
+}
+
+.latex-preview-content .latex-toc ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.latex-preview-content .latex-toc-l2 {
+  padding-left: 1rem;
+}
+
+.latex-preview-content .latex-toc-l3 {
+  padding-left: 2rem;
+}
+
+.latex-preview-content .latex-toc-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.latex-preview-content .latex-footnotes {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.latex-preview-content .latex-footnotes ol {
+  padding-left: 1.25rem;
+  margin: 0;
+}
+
+.latex-preview-content .md-sync-highlight {
+  animation: mdSyncFlash 0.9s ease-out;
+  border-radius: 0.25rem;
+}
+
+@media print {
+  .latex-paper-article {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}

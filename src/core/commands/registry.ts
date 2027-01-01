@@ -132,7 +132,13 @@ export const COMMANDS: Record<CommandId, Command> = {
     id: "file.tabInfo",
     label: "Tab Information...",
     category: "File",
-    defaultKeybinding: null,
+    defaultKeybinding: {
+      key: "KeyI",
+      alt: true,
+      ctrl: false,
+      shift: true,
+      meta: false,
+    },
   },
 
   // --- Workspace ---
@@ -186,9 +192,15 @@ export const COMMANDS: Record<CommandId, Command> = {
   },
   "workspace.info": {
     id: "workspace.info",
-    label: "Workspace Information",
+    label: "Workspace Information...",
     category: "File",
-    defaultKeybinding: null,
+    defaultKeybinding: {
+      key: "KeyW",
+      alt: true,
+      ctrl: false,
+      shift: true,
+      meta: false,
+    },
   },
 
   // --- Edit (Core) ---
@@ -372,6 +384,24 @@ export const COMMANDS: Record<CommandId, Command> = {
     category: "Edit",
     defaultKeybinding: null,
   },
+  "edit.formatJson": {
+    id: "edit.formatJson",
+    label: "JSON: Format Document",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
+  "edit.minifyJson": {
+    id: "edit.minifyJson",
+    label: "JSON: Minify Document",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
+  "edit.sortJsonKeys": {
+    id: "edit.sortJsonKeys",
+    label: "JSON: Sort Keys (A → Z)",
+    category: "Edit",
+    defaultKeybinding: null,
+  },
 
   // --- Edit (Blank Operations) ---
   "edit.trimTrailing": {
@@ -454,6 +484,18 @@ export const COMMANDS: Record<CommandId, Command> = {
       meta: false,
     },
   },
+  "edit.insertEmoticon": {
+    id: "edit.insertEmoticon",
+    label: "Insert Emoticon...",
+    category: "Edit",
+    defaultKeybinding: {
+      key: "KeyE",
+      alt: true,
+      ctrl: false,
+      shift: false,
+      meta: false,
+    },
+  },
   "edit.toggleUnicodeHex": {
     id: "edit.toggleUnicodeHex",
     label: "Toggle Unicode Hex",
@@ -522,6 +564,18 @@ export const COMMANDS: Record<CommandId, Command> = {
     category: "View",
     defaultKeybinding: {
       key: "KeyZ",
+      alt: true,
+      ctrl: false,
+      shift: false,
+      meta: false,
+    },
+  },
+  "view.cycleTheme": {
+    id: "view.cycleTheme",
+    label: "Cycle Theme (Light / Dark / System)",
+    category: "View",
+    defaultKeybinding: {
+      key: "KeyT",
       alt: true,
       ctrl: false,
       shift: false,
@@ -656,6 +710,8 @@ export function formatKeyCode(code: string): string {
     return `Num ${code.slice(6)}`;
   }
   if (code === "Slash") return "/";
+  if (code === "Equal") return "=";
+  if (code === "Minus") return "-";
   if (code === "ArrowUp") return "Up";
   if (code === "ArrowDown") return "Down";
   return code;

@@ -29,14 +29,19 @@ export function isRunningStandalone(): boolean {
   );
 }
 
-// Detect operating system / platform
-export function getPlatformInfo(): {
+export type BrowserKind = "safari" | "firefox" | "chromium" | "other";
+
+export interface PlatformInfo {
   isIOS: boolean;
   isMac: boolean;
   isAndroid: boolean;
   isWindows: boolean;
   isMobile: boolean;
-} {
+  browser: BrowserKind;
+}
+
+// Detect operating system / platform / browser family
+export function getPlatformInfo(): PlatformInfo {
   if (typeof window === "undefined") {
     return {
       isIOS: false,
@@ -44,6 +49,7 @@ export function getPlatformInfo(): {
       isAndroid: false,
       isWindows: false,
       isMobile: false,
+      browser: "other",
     };
   }
 
@@ -57,7 +63,16 @@ export function getPlatformInfo(): {
   const isWindows = /windows/.test(ua);
   const isMobile = isIOS || isAndroid;
 
-  return { isIOS, isMac, isAndroid, isWindows, isMobile };
+  let browser: BrowserKind = "other";
+  if (/firefox|fxios/.test(ua)) {
+    browser = "firefox";
+  } else if (/edg|opr\/|opera|chrome|crios|chromium/.test(ua)) {
+    browser = "chromium";
+  } else if (/safari/.test(ua)) {
+    browser = "safari";
+  }
+
+  return { isIOS, isMac, isAndroid, isWindows, isMobile, browser };
 }
 
 // Declare window global for early captured prompt
@@ -104,6 +119,14 @@ export function subscribeInstallPrompt(
   };
 }
 
+function clearDeferredPrompt(): void {
+  deferredPrompt = null;
+  if (typeof window !== "undefined") {
+    window.__deferredPwaPrompt = null;
+  }
+  listeners.forEach((fn) => fn(false));
+}
+
 /**
  * Trigger the native browser install prompt if available.
  */
@@ -118,8 +141,7 @@ export async function triggerNativeInstallPrompt(): Promise<{
   try {
     await deferredPrompt.prompt();
     const choice = await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    listeners.forEach((fn) => fn(false));
+    clearDeferredPrompt();
 
     return {
       success: choice.outcome === "accepted",
@@ -127,8 +149,7 @@ export async function triggerNativeInstallPrompt(): Promise<{
     };
   } catch (err) {
     console.warn("[pwaInstallService] Failed to trigger prompt:", err);
-    deferredPrompt = null;
-    listeners.forEach((fn) => fn(false));
+    clearDeferredPrompt();
     return { success: false, outcome: "unavailable" };
   }
 }

@@ -1,107 +1,145 @@
 import React from "react";
-import { ArrowDown, Replace, Layers } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Replace,
+  ReplaceAll,
+  Layers,
+} from "lucide-react";
 import type { SearchOptions } from "../../services/searchService";
 import { SearchOptionsPanel } from "./SearchOptionsPanel";
+import {
+  SEARCH_ACTION_DIVIDER_CLASS,
+  SEARCH_ACTIONS_COL_CLASS,
+  SEARCH_BTN_COMPACT_CLASS,
+  SEARCH_BTN_PRIMARY_CLASS,
+  SEARCH_BTN_SECONDARY_CLASS,
+  SEARCH_INPUT_CLASS,
+  SEARCH_LABEL_CLASS,
+  SEARCH_TAB_GRID_CLASS,
+} from "./searchLayout";
 
 interface ReplaceTabProps {
   options: SearchOptions;
   onChangeOptions: (opts: SearchOptions) => void;
   onFindNext: () => void;
+  onFindPrev: () => void;
   onReplaceOnce: () => void;
   onReplaceAll: () => void;
   onReplaceAllInOpenDocs: () => void;
-  onClose: () => void;
 }
 
 export const ReplaceTab: React.FC<ReplaceTabProps> = ({
   options,
   onChangeOptions,
   onFindNext,
+  onFindPrev,
   onReplaceOnce,
   onReplaceAll,
   onReplaceAllInOpenDocs,
-  onClose,
 }) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      if (e.shiftKey) {
+        onFindPrev();
+      } else {
+        onFindNext();
+      }
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Inputs and Buttons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_170px] gap-3">
+    <div>
+      <div className={SEARCH_TAB_GRID_CLASS}>
         <div className="space-y-2.5">
           <div>
-            <label className="block text-[10px] uppercase font-bold text-[var(--text-muted)] mb-1">
-              Find what:
-            </label>
+            <label className={SEARCH_LABEL_CLASS}>Find what:</label>
             <input
               type="text"
               value={options.findText}
               onChange={(e) =>
                 onChangeOptions({ ...options, findText: e.target.value })
               }
+              onKeyDown={handleKeyDown}
               placeholder="Text to replace..."
-              className="w-full px-2.5 py-1.5 rounded-sm bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
+              className={SEARCH_INPUT_CLASS}
               autoFocus
             />
           </div>
 
           <div>
-            <label className="block text-[10px] uppercase font-bold text-[var(--text-muted)] mb-1">
-              Replace with:
-            </label>
+            <label className={SEARCH_LABEL_CLASS}>Replace with:</label>
             <input
               type="text"
               value={options.replaceText}
               onChange={(e) =>
                 onChangeOptions({ ...options, replaceText: e.target.value })
               }
+              onKeyDown={handleKeyDown}
               placeholder="Replacement text..."
-              className="w-full px-2.5 py-1.5 rounded-sm bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
+              className={SEARCH_INPUT_CLASS}
             />
           </div>
         </div>
 
         {/* Action Buttons Column */}
-        <div className="flex flex-col gap-1.5">
-          <button
-            onClick={onFindNext}
-            disabled={!options.findText}
-            className="w-full px-3 py-1.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] font-medium disabled:opacity-50 transition-colors text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <ArrowDown className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-            <span>Find Next</span>
-          </button>
+        <div className={SEARCH_ACTIONS_COL_CLASS}>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              onClick={onFindNext}
+              disabled={!options.findText}
+              className={SEARCH_BTN_SECONDARY_CLASS}
+              title="Find Next (Enter)"
+              aria-label="Find Next"
+            >
+              <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[var(--accent-blue)]" />
+              <span>Next</span>
+            </button>
+
+            <button
+              onClick={onFindPrev}
+              disabled={!options.findText}
+              className={SEARCH_BTN_SECONDARY_CLASS}
+              title="Find Previous (Shift+Enter)"
+              aria-label="Find Previous"
+            >
+              <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[var(--accent-blue)]" />
+              <span>Prev</span>
+            </button>
+          </div>
 
           <button
             onClick={onReplaceOnce}
             disabled={!options.findText}
-            className="w-full px-3 py-1.5 rounded-sm bg-accent text-accent-contrast font-medium hover:brightness-110 disabled:opacity-50 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+            className={SEARCH_BTN_PRIMARY_CLASS}
           >
-            <Replace className="w-3.5 h-3.5" />
+            <Replace className="w-3.5 h-3.5 shrink-0" />
             <span>Replace</span>
           </button>
+
+          <div
+            className={SEARCH_ACTION_DIVIDER_CLASS}
+            role="separator"
+            aria-hidden="true"
+          />
 
           <button
             onClick={onReplaceAll}
             disabled={!options.findText}
-            className="w-full px-3 py-1.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] text-xs font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+            className={SEARCH_BTN_SECONDARY_CLASS}
           >
-            Replace All
+            <ReplaceAll className="w-3.5 h-3.5 shrink-0 text-[var(--accent-blue)]" />
+            <span>Replace All</span>
           </button>
 
           <button
             onClick={onReplaceAllInOpenDocs}
             disabled={!options.findText}
-            className="w-full px-2 py-1 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] text-[11px] truncate flex items-center justify-center gap-1 disabled:opacity-50 transition-colors cursor-pointer"
-            title="Replace All in All Opened Documents"
+            className={SEARCH_BTN_COMPACT_CLASS}
+            title="Replace All in All Opened Tabs"
           >
-            <Layers className="w-3 h-3 text-[var(--accent-purple)]" />
+            <Layers className="w-3.5 h-3.5 shrink-0 text-[var(--accent-purple)]" />
             <span>Replace in All Tabs</span>
-          </button>
-
-          <button
-            onClick={onClose}
-            className="w-full px-3 py-1 rounded-sm hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs transition-colors cursor-pointer mt-1"
-          >
-            Close
           </button>
         </div>
       </div>

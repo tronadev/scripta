@@ -45,3 +45,9 @@ public/version.json
 *.bundle
 homepage/
 TODO.md
+
+# Testing & Coverage artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/

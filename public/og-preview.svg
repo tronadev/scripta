@@ -1,313 +1,251 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
   <defs>
-    <!-- Background Gradients -->
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0d1117" />
-      <stop offset="50%" stop-color="#111827" />
-      <stop offset="100%" stop-color="#0a0f1d" />
+      <stop offset="0%" stop-color="#090d16" />
+      <stop offset="55%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#0b1120" />
     </linearGradient>
 
-    <linearGradient id="accentGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.25" />
-      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.05" />
+    <radialGradient id="emeraldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="indigoGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="paperBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f1f5f9" />
     </linearGradient>
 
-    <linearGradient id="windowBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#334155" />
-      <stop offset="100%" stop-color="#1e293b" />
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#15803d" />
     </linearGradient>
 
-    <linearGradient id="emeraldBtn" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#059669" />
+    <linearGradient id="pencilBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#ea580c" />
     </linearGradient>
 
-    <filter id="dropGlow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000000" flood-opacity="0.65" />
-    </filter>
+    <clipPath id="sheetClip">
+      <rect x="10" y="9" width="44" height="48" rx="9" />
+    </clipPath>
 
-    <filter id="logoGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="12" flood-color="#10b981" flood-opacity="0.4" />
+    <filter id="winShadow" x="-12%" y="-12%" width="124%" height="130%">
+      <feDropShadow dx="0" dy="20" stdDeviation="28" flood-color="#000000" flood-opacity="0.6" />
     </filter>
   </defs>
 
-  <!-- Background Base -->
+  <!-- Background -->
   <rect width="1200" height="630" fill="url(#bgGrad)" />
+  <circle cx="180" cy="110" r="320" fill="url(#emeraldGlow)" />
+  <circle cx="990" cy="430" r="360" fill="url(#indigoGlow)" />
 
-  <!-- Ambient Glow Effects -->
-  <circle cx="200" cy="150" r="280" fill="url(#accentGlow)" />
-  <circle cx="1000" cy="450" r="320" fill="url(#accentGlow)" />
-
-  <!-- Subtle Blueprint Grid Pattern -->
-  <g opacity="0.06" stroke="#ffffff" stroke-width="1">
-    <line x1="0" y1="90" x2="1200" y2="90" />
-    <line x1="0" y1="180" x2="1200" y2="180" />
-    <line x1="0" y1="270" x2="1200" y2="270" />
-    <line x1="0" y1="360" x2="1200" y2="360" />
-    <line x1="0" y1="450" x2="1200" y2="450" />
-    <line x1="0" y1="540" x2="1200" y2="540" />
-    <line x1="150" y1="0" x2="150" y2="630" />
-    <line x1="300" y1="0" x2="300" y2="630" />
-    <line x1="450" y1="0" x2="450" y2="630" />
+  <!-- Subtle Blueprint Grid -->
+  <g opacity="0.045" stroke="#ffffff" stroke-width="1">
+    <line x1="0" y1="80" x2="1200" y2="80" />
+    <line x1="0" y1="160" x2="1200" y2="160" />
+    <line x1="0" y1="240" x2="1200" y2="240" />
+    <line x1="0" y1="320" x2="1200" y2="320" />
+    <line x1="0" y1="400" x2="1200" y2="400" />
+    <line x1="0" y1="480" x2="1200" y2="480" />
+    <line x1="0" y1="560" x2="1200" y2="560" />
+    <line x1="120" y1="0" x2="120" y2="630" />
+    <line x1="240" y1="0" x2="240" y2="630" />
+    <line x1="360" y1="0" x2="360" y2="630" />
+    <line x1="480" y1="0" x2="480" y2="630" />
     <line x1="600" y1="0" x2="600" y2="630" />
-    <line x1="750" y1="0" x2="750" y2="630" />
-    <line x1="900" y1="0" x2="900" y2="630" />
-    <line x1="1050" y1="0" x2="1050" y2="630" />
+    <line x1="720" y1="0" x2="720" y2="630" />
+    <line x1="840" y1="0" x2="840" y2="630" />
+    <line x1="960" y1="0" x2="960" y2="630" />
+    <line x1="1080" y1="0" x2="1080" y2="630" />
   </g>
 
-  <!-- ==================== HEADER BRANDING ==================== -->
-  <g transform="translate(60, 48)">
-    <!-- App Logo Icon -->
-    <g filter="url(#logoGlow)">
-      <rect x="0" y="0" width="48" height="48" rx="10" fill="#181825" stroke="#10b981" stroke-width="2" />
-      <!-- Mini Document Icon Lines -->
-      <path d="M14 12 L34 12" stroke="#10b981" stroke-width="3" stroke-linecap="round" />
-      <path d="M14 20 L30 20" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
-      <path d="M14 28 L34 28" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
-      <path d="M14 36 L24 36" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
-      <!-- Pencil Accent -->
-      <polygon points="32,32 38,26 40,28 34,34 31,35" fill="#f59e0b" />
+  <!-- ==================== LEFT BRANDING COLUMN ==================== -->
+  <!-- Brand Lockup -->
+  <g transform="translate(64, 76)">
+    <!-- Scripta v1.4.0 Icon (52x52) -->
+    <g transform="scale(0.8125)">
+      <rect x="10" y="9" width="44" height="48" rx="9" fill="url(#paperBg)" stroke="#0f172a" stroke-width="2" />
+      <g clip-path="url(#sheetClip)">
+        <rect x="10" y="9" width="44" height="12" fill="url(#headerGrad)" />
+        <line x1="10" y1="21" x2="54" y2="21" stroke="#166534" stroke-opacity="0.45" stroke-width="1" />
+      </g>
+      <rect x="10" y="9" width="44" height="48" rx="9" fill="none" stroke="#0f172a" stroke-width="2" />
+      <rect x="19" y="5" width="4" height="8" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2" />
+      <rect x="30" y="5" width="4" height="8" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2" />
+      <rect x="41" y="5" width="4" height="8" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2" />
+      <rect x="18" y="29" width="20" height="4" rx="2" fill="#10b981" />
+      <rect x="18" y="37" width="28" height="4" rx="2" fill="#cbd5e1" />
+      <rect x="18" y="45" width="16" height="4" rx="2" fill="#94a3b8" />
+      <g transform="translate(32, 38.5) rotate(45) scale(0.92)">
+        <path d="M-19 0 L-12.5 -4.2 L16 -4.2 Q18.5 -4.2 18.5 -1.7 L18.5 1.7 Q18.5 4.2 16 4.2 L-12.5 4.2 Z" fill="#f8fafc" stroke="#f8fafc" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M-12.5 -4 L-19 0 L-12.5 4 Z" fill="#fed7aa" />
+        <path d="M-16.2 -1.72 L-19 0 L-16.2 1.72 Z" fill="#1e293b" />
+        <rect x="-12.5" y="-4" width="22.5" height="8" fill="url(#pencilBody)" />
+        <rect x="10" y="-4" width="3" height="8" fill="#94a3b8" />
+        <path d="M13 -4 L16 -4 Q18.5 -4 18.5 -1.5 L18.5 1.5 Q18.5 4 16 4 L13 4 Z" fill="#f472b6" />
+      </g>
     </g>
 
-    <!-- App Title & Tagline -->
-    <text x="64" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="28" font-weight="800" fill="#ffffff" letter-spacing="-0.5">Scripta</text>
-    <text x="64" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94a3b8">Modern Offline Hybrid Text Editor &amp; Live Document Viewer</text>
+    <text x="68" y="36" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="34" font-weight="800" fill="#f8fafc" letter-spacing="-0.8">Scripta</text>
 
-    <!-- Right Badges -->
-    <g transform="translate(560, 4)">
-      <!-- Badge 1: Offline First -->
-      <rect x="0" y="0" width="150" height="34" rx="17" fill="#1e293b" stroke="#334155" stroke-width="1" />
-      <circle cx="16" cy="17" r="4" fill="#10b981" />
-      <text x="28" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="12" font-weight="600" fill="#e2e8f0">Offline-First PWA</text>
-
-      <!-- Badge 2: Live Mermaid -->
-      <rect x="162" y="0" width="180" height="34" rx="17" fill="#1e293b" stroke="#334155" stroke-width="1" />
-      <text x="178" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="12" font-weight="600" fill="#38bdf8">📊 Live Mermaid &amp; MD</text>
-
-      <!-- Badge 3: File System Access -->
-      <rect x="354" y="0" width="166" height="34" rx="17" fill="#1e293b" stroke="#334155" stroke-width="1" />
-      <text x="370" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="12" font-weight="600" fill="#a78bfa">⚡ Native File System</text>
-    </g>
+    <!-- v1.4.0 Badge -->
+    <rect x="200" y="13" width="68" height="24" rx="12" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.45" stroke-width="1" />
+    <text x="234" y="29" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12" font-weight="600" fill="#34d399">v1.4.0</text>
   </g>
 
-  <!-- ==================== MAIN APP WINDOW ==================== -->
-  <g transform="translate(60, 126)" filter="url(#dropGlow)">
-    <!-- Window Outer Shell -->
-    <rect width="1080" height="456" rx="10" fill="#181825" stroke="url(#windowBorder)" stroke-width="1.5" />
+  <!-- Eyebrow -->
+  <text x="64" y="176" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="11.5" font-weight="600" fill="#818cf8" letter-spacing="1.2">LOCAL-FIRST WORKBENCH  •  OFFLINE PWA</text>
 
-    <!-- 1. Menubar Bar -->
-    <rect width="1080" height="34" rx="10" fill="#11111b" />
-    <rect y="24" width="1080" height="10" fill="#11111b" />
-    <line x1="0" y1="34" x2="1080" y2="34" stroke="#2a2b3d" stroke-width="1" />
+  <!-- Headline -->
+  <text x="64" y="232" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="45" font-weight="800" fill="#f8fafc" letter-spacing="-1.1">The Modern Hybrid</text>
+  <text x="64" y="286" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="45" font-weight="800" fill="#34d399" letter-spacing="-1.1">Text Editor</text>
+  <text x="64" y="340" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="45" font-weight="800" fill="#f8fafc" letter-spacing="-1.1">for the Web.</text>
 
-    <!-- Menubar Items -->
-    <g transform="translate(16, 21)" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="11" font-weight="500" fill="#9399b2">
-      <text x="0" y="0" fill="#cdd6f4">File</text>
-      <text x="35" y="0">Edit</text>
-      <text x="70" y="0">View</text>
-      <text x="110" y="0">Encoding</text>
-      <text x="172" y="0">Language</text>
-      <text x="238" y="0">Scripts</text>
-      <text x="290" y="0">Settings</text>
-      <text x="348" y="0">Help</text>
+  <!-- Subtitle -->
+  <text x="64" y="388" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="400" fill="#94a3b8">Side-by-side split editing, rich live previews, encrypted</text>
+  <text x="64" y="414" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="400" fill="#94a3b8">vaults, Cloud Sync v2, and native disk I/O — zero telemetry.</text>
+
+  <!-- 3 Feature Chips -->
+  <g transform="translate(64, 452)">
+    <rect x="0" y="0" width="188" height="32" rx="9" fill="#1e293b" fill-opacity="0.72" stroke="#334155" stroke-width="1" />
+    <text x="94" y="20" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="11.5" font-weight="600" fill="#34d399">Markdown · Mermaid · LaTeX</text>
+
+    <rect x="198" y="0" width="138" height="32" rx="9" fill="#1e293b" fill-opacity="0.72" stroke="#334155" stroke-width="1" />
+    <text x="267" y="20" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="11.5" font-weight="600" fill="#a5b4fc">AES-256-GCM Vault</text>
+
+    <rect x="346" y="0" width="114" height="32" rx="9" fill="#1e293b" fill-opacity="0.72" stroke="#334155" stroke-width="1" />
+    <text x="403" y="20" text-anchor="middle" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="11.5" font-weight="600" fill="#38bdf8">User Scripts v2</text>
+  </g>
+
+  <!-- Footer Domain -->
+  <g transform="translate(64, 548)">
+    <circle cx="4" cy="0" r="4" fill="#10b981" />
+    <text x="18" y="4" font-family="'JetBrains Mono', 'Fira Code', monospace" font-size="12.5" font-weight="500" fill="#cbd5e1">scripta.tronadev.com</text>
+    <text x="192" y="4" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="12.5" font-weight="500" fill="#64748b">•  Apache-2.0 Open Source</text>
+  </g>
+
+  <!-- ==================== RIGHT WINDOW MOCKUP ==================== -->
+  <g transform="translate(588, 92)" filter="url(#winShadow)">
+    <rect width="552" height="446" rx="13" fill="#131722" stroke="#334155" stroke-width="1.5" />
+
+    <!-- Menu Bar -->
+    <path d="M0 13 Q0 0 13 0 L539 0 Q552 0 552 13 L552 36 L0 36 Z" fill="#0e121b" />
+    <line x1="0" y1="36" x2="552" y2="36" stroke="#252b3b" stroke-width="1" />
+    <text x="16" y="22" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="10.5" font-weight="500" fill="#94a3b8">File   Edit   View   Encoding   Syntax   Scripts   Settings   Help</text>
+    <rect x="480" y="9" width="56" height="18" rx="5" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-opacity="0.35" stroke-width="1" />
+    <text x="508" y="21.5" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#34d399">v1.4.0</text>
+
+    <!-- Tab Bar -->
+    <rect x="0" y="37" width="552" height="32" fill="#161b26" />
+    <line x1="0" y1="69" x2="552" y2="69" stroke="#252b3b" stroke-width="1" />
+    <rect x="0" y="37" width="128" height="32" fill="#131722" />
+    <rect x="0" y="37" width="128" height="2" fill="#10b981" />
+    <text x="64" y="57" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#f8fafc">showcase.md</text>
+    <text x="182" y="57" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500" fill="#64748b">welcome.md</text>
+    <line x1="234" y1="44" x2="234" y2="62" stroke="#252b3b" stroke-width="1" />
+    <text x="278" y="57" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500" fill="#64748b">script.py</text>
+    <rect x="468" y="42" width="68" height="21" rx="6" fill="#6366f1" fill-opacity="0.2" stroke="#818cf8" stroke-opacity="0.35" stroke-width="1" />
+    <text x="502" y="56" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="10.5" font-weight="600" fill="#c7d2fe">Split</text>
+
+    <!-- Split Divider -->
+    <line x1="268" y1="70" x2="268" y2="416" stroke="#252b3b" stroke-width="1" />
+
+    <!-- Left Editor Pane -->
+    <rect x="0" y="70" width="34" height="346" fill="#10141e" />
+    <rect x="4" y="190" width="3.5" height="11" rx="1.75" fill="#10b981" />
+    <g font-family="'JetBrains Mono', monospace" font-size="8.5" fill="#475569">
+      <text x="13" y="96">1</text>
+      <text x="13" y="116">2</text>
+      <text x="13" y="136">3</text>
+      <text x="13" y="156">4</text>
+      <text x="13" y="176">5</text>
+      <text x="13" y="196">6</text>
+      <text x="13" y="216">7</text>
+      <text x="13" y="236">8</text>
+      <text x="13" y="256">9</text>
+      <text x="11" y="276">10</text>
+      <text x="11" y="296">11</text>
+      <text x="11" y="316">12</text>
+      <text x="11" y="336">13</text>
+      <text x="11" y="356">14</text>
+    </g>
+    <!-- Code bars -->
+    <g>
+      <rect x="44" y="90" width="20" height="5.5" rx="2.75" fill="#6366f1" />
+      <rect x="70" y="90" width="110" height="5.5" rx="2.75" fill="#34d399" />
+
+      <rect x="44" y="130" width="72" height="5.5" rx="2.75" fill="#94a3b8" />
+      <rect x="122" y="130" width="66" height="5.5" rx="2.75" fill="#38bdf8" />
+      <rect x="194" y="130" width="38" height="5.5" rx="2.75" fill="#94a3b8" />
+
+      <rect x="44" y="150" width="152" height="5.5" rx="2.75" fill="#64748b" />
+
+      <rect x="44" y="190" width="13" height="5.5" rx="2.75" fill="#f59e0b" />
+      <rect x="63" y="190" width="90" height="5.5" rx="2.75" fill="#fde68a" />
+
+      <rect x="44" y="210" width="13" height="5.5" rx="2.75" fill="#f59e0b" />
+      <rect x="63" y="210" width="134" height="5.5" rx="2.75" fill="#94a3b8" />
+
+      <rect x="44" y="250" width="60" height="5.5" rx="2.75" fill="#c084fc" />
+      <rect x="110" y="250" width="52" height="5.5" rx="2.75" fill="#34d399" />
+
+      <rect x="44" y="270" width="104" height="5.5" rx="2.75" fill="#38bdf8" />
+      <rect x="154" y="270" width="62" height="5.5" rx="2.75" fill="#94a3b8" />
+
+      <rect x="44" y="290" width="84" height="5.5" rx="2.75" fill="#94a3b8" />
+      <rect x="134" y="290" width="52" height="5.5" rx="2.75" fill="#38bdf8" />
+
+      <rect x="44" y="310" width="60" height="5.5" rx="2.75" fill="#c084fc" />
+
+      <rect x="44" y="350" width="20" height="5.5" rx="2.75" fill="#10b981" />
+      <rect x="70" y="350" width="108" height="5.5" rx="2.75" fill="#e2e8f0" />
     </g>
 
-    <!-- Version Badge on top right of Menubar -->
-    <rect x="970" y="8" width="94" height="18" rx="4" fill="#1e1e2e" stroke="#313244" stroke-width="1" />
-    <text x="982" y="21" font-family="-apple-system, BlinkMacSystemFont, 'Inter', monospace" font-size="10" font-weight="600" fill="#10b981">Scripta v1.1.2</text>
+    <!-- Right Live Preview Pane -->
+    <text x="286" y="92" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="600" fill="#64748b" letter-spacing="0.9">LIVE PREVIEW</text>
+    <text x="286" y="120" font-family="'Plus Jakarta Sans', sans-serif" font-size="17.5" font-weight="800" fill="#f8fafc">Scripta Showcase</text>
+    <line x1="286" y1="132" x2="528" y2="132" stroke="#252b3b" stroke-width="1" />
+    <rect x="286" y="146" width="230" height="5.5" rx="2.75" fill="#94a3b8" />
+    <rect x="286" y="160" width="176" height="5.5" rx="2.75" fill="#64748b" />
 
-    <!-- 2. Toolbar Bar -->
-    <g transform="translate(0, 34)">
-      <rect width="1080" height="38" fill="#181825" />
-      <line x1="0" y1="38" x2="1080" y2="38" stroke="#2a2b3d" stroke-width="1" />
+    <!-- NOTE Alert Callout -->
+    <rect x="286" y="182" width="242" height="52" rx="8" fill="#3b82f6" fill-opacity="0.12" stroke="#3b82f6" stroke-opacity="0.3" stroke-width="1" />
+    <rect x="286" y="182" width="4" height="52" rx="2" fill="#60a5fa" />
+    <text x="300" y="199" font-family="'Plus Jakarta Sans', sans-serif" font-size="9.5" font-weight="700" fill="#93c5fd" letter-spacing="0.5">NOTE</text>
+    <rect x="300" y="210" width="204" height="4.5" rx="2.25" fill="#cbd5e1" />
+    <rect x="300" y="221" width="150" height="4.5" rx="2.25" fill="#94a3b8" />
 
-      <!-- Tool Icons (New, Open, Save, Find, Zoom) -->
-      <g transform="translate(16, 11)">
-        <!-- New File -->
-        <rect x="0" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <path d="M7 6 H14 L17 9 V18 H7 Z" stroke="#10b981" stroke-width="1.5" fill="none" />
+    <!-- Mermaid Flow Card -->
+    <rect x="286" y="250" width="242" height="104" rx="9" fill="#0e121b" stroke="#252b3b" stroke-width="1" />
+    <text x="300" y="268" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="600" fill="#34d399" letter-spacing="0.7">MERMAID FLOW</text>
 
-        <!-- Open Folder -->
-        <rect x="30" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <path d="M35 16 V8 H41 L43 10 H49 V16 Z" stroke="#f59e0b" stroke-width="1.5" fill="none" />
+    <rect x="300" y="286" width="64" height="30" rx="6" fill="#10b981" fill-opacity="0.18" stroke="#34d399" stroke-opacity="0.7" stroke-width="1" />
+    <text x="332" y="305" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="10.5" font-weight="600" fill="#d1fae5">Write</text>
+    <line x1="364" y1="301" x2="379" y2="301" stroke="#64748b" stroke-width="1.5" />
 
-        <!-- Save -->
-        <rect x="60" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <path d="M66 6 H76 V18 H66 Z" stroke="#3b82f6" stroke-width="1.5" fill="none" />
+    <rect x="379" y="286" width="66" height="30" rx="6" fill="#6366f1" fill-opacity="0.22" stroke="#818cf8" stroke-opacity="0.75" stroke-width="1" />
+    <text x="412" y="305" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="10.5" font-weight="600" fill="#e0e7ff">Preview</text>
+    <line x1="445" y1="301" x2="459" y2="301" stroke="#64748b" stroke-width="1.5" />
 
-        <!-- Search -->
-        <rect x="90" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <circle cx="100" cy="11" r="4" stroke="#9399b2" stroke-width="1.5" fill="none" />
-        <line x1="103" y1="14" x2="108" y2="19" stroke="#9399b2" stroke-width="1.5" stroke-linecap="round" />
+    <rect x="459" y="286" width="55" height="30" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1" />
+    <text x="486.5" y="305" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="10.5" font-weight="600" fill="#e0f2fe">Sync</text>
 
-        <!-- Separator -->
-        <line x1="126" y1="4" x2="126" y2="20" stroke="#313244" stroke-width="1" />
+    <rect x="336" y="332" width="142" height="3.5" rx="1.75" fill="#334155" />
 
-        <!-- Zoom In -->
-        <rect x="138" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <circle cx="150" cy="11" r="4" stroke="#9399b2" stroke-width="1.5" fill="none" />
-        <line x1="150" y1="9" x2="150" y2="13" stroke="#10b981" stroke-width="1.5" />
-        <line x1="148" y1="11" x2="152" y2="11" stroke="#10b981" stroke-width="1.5" />
+    <!-- KaTeX Chip -->
+    <rect x="286" y="368" width="242" height="32" rx="8" fill="#1e293b" fill-opacity="0.6" />
+    <text x="407" y="388" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500" fill="#e2e8f0">E = mc²   ·   ∑ i = n(n+1)/2</text>
 
-        <!-- Zoom Out -->
-        <rect x="168" y="0" width="24" height="24" rx="4" fill="#1e1e2e" />
-        <circle cx="180" cy="11" r="4" stroke="#9399b2" stroke-width="1.5" fill="none" />
-        <line x1="178" y1="11" x2="182" y2="11" stroke="#ef4444" stroke-width="1.5" />
-
-        <!-- Separator -->
-        <line x1="204" y1="4" x2="204" y2="20" stroke="#313244" stroke-width="1" />
-
-        <!-- Layout Split Preview Toggle (Active) -->
-        <rect x="216" y="0" width="28" height="24" rx="4" fill="#10b981" opacity="0.15" />
-        <rect x="216" y="0" width="28" height="24" rx="4" fill="none" stroke="#10b981" stroke-width="1" />
-        <rect x="220" y="5" width="20" height="14" rx="2" fill="none" stroke="#10b981" stroke-width="1.2" />
-        <line x1="230" y1="5" x2="230" y2="19" stroke="#10b981" stroke-width="1.2" />
-      </g>
-    </g>
-
-    <!-- 3. Tabs Bar -->
-    <g transform="translate(0, 72)">
-      <rect width="1080" height="28" fill="#11111b" />
-      <line x1="0" y1="28" x2="1080" y2="28" stroke="#2a2b3d" stroke-width="1" />
-
-      <!-- Tab 1: Active welcome.md -->
-      <g transform="translate(0, 0)">
-        <rect width="150" height="28" fill="#1e1e2e" />
-        <line x1="0" y1="0" x2="150" y2="0" stroke="#10b981" stroke-width="2" />
-        <circle cx="16" cy="14" r="3" fill="#10b981" />
-        <text x="26" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="11" font-weight="600" fill="#ffffff">welcome.md</text>
-        <text x="136" y="17" font-family="'Inter', sans-serif" font-size="11" fill="#6c7086">×</text>
-      </g>
-
-      <!-- Tab 2: architecture.mermaid -->
-      <g transform="translate(151, 0)">
-        <rect width="165" height="28" fill="#181825" />
-        <text x="16" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="11" fill="#9399b2">architecture.mermaid</text>
-        <text x="150" y="17" font-family="'Inter', sans-serif" font-size="11" fill="#6c7086">×</text>
-      </g>
-
-      <!-- Tab 3: main.ts -->
-      <g transform="translate(317, 0)">
-        <rect width="110" height="28" fill="#181825" />
-        <text x="16" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="11" fill="#9399b2">main.ts</text>
-        <text x="96" y="17" font-family="'Inter', sans-serif" font-size="11" fill="#6c7086">×</text>
-      </g>
-    </g>
-
-    <!-- 4. Workspace Split Pane (Editor Left, Live Preview Right) -->
-    <g transform="translate(0, 100)">
-      <!-- LEFT PANE: CodeMirror 6 Editor -->
-      <rect width="520" height="326" fill="#181825" />
-
-      <!-- Gutter (Line Numbers) -->
-      <g transform="translate(0, 0)" fill="#45475a" font-family="'Fira Code', monospace" font-size="11" text-anchor="end">
-        <rect width="40" height="326" fill="#11111b" />
-        <line x1="40" y1="0" x2="40" y2="326" stroke="#2a2b3d" stroke-width="1" />
-        <text x="32" y="24">1</text>
-        <text x="32" y="44">2</text>
-        <text x="32" y="64">3</text>
-        <text x="32" y="84">4</text>
-        <text x="32" y="104">5</text>
-        <text x="32" y="124">6</text>
-        <text x="32" y="144">7</text>
-        <text x="32" y="164">8</text>
-        <text x="32" y="184">9</text>
-        <text x="32" y="204">10</text>
-        <text x="32" y="224">11</text>
-        <text x="32" y="244">12</text>
-        <text x="32" y="264">13</text>
-      </g>
-
-      <!-- Editor Code Content -->
-      <g transform="translate(48, 24)" font-family="'Fira Code', monospace" font-size="11.5" fill="#cdd6f4">
-        <!-- Markdown Heading -->
-        <text x="0" y="0"><tspan fill="#f38ba8">#</tspan> <tspan font-weight="700" fill="#89b4fa">Welcome to Scripta 🚀</tspan></text>
-        <text x="0" y="20" fill="#6c7086">---</text>
-        <!-- Code snippet -->
-        <text x="0" y="40"><tspan fill="#fab387">###</tspan> <tspan font-weight="600" fill="#a6e3a1">Interactive Architecture</tspan></text>
-        <text x="0" y="60" fill="#f9e2af">```mermaid</text>
-        <text x="0" y="80"><tspan fill="#cba6f7">graph</tspan> <tspan fill="#f38ba8">TD</tspan></text>
-        <text x="14" y="100"><tspan fill="#89b4fa">A</tspan>[User Opens App] <tspan fill="#10b981">--&gt;</tspan> <tspan fill="#89b4fa">B</tspan>{Choose File}</text>
-        <text x="14" y="120"><tspan fill="#89b4fa">B</tspan> <tspan fill="#10b981">--&gt;|Disk|</tspan> <tspan fill="#89b4fa">C</tspan>[File System Access API]</text>
-        <text x="14" y="140"><tspan fill="#89b4fa">B</tspan> <tspan fill="#10b981">--&gt;|New|</tspan> <tspan fill="#89b4fa">D</tspan>[Virtual Workspace]</text>
-        <text x="14" y="160"><tspan fill="#89b4fa">C</tspan> <tspan fill="#10b981">--&gt;</tspan> <tspan fill="#89b4fa">E</tspan>[CodeMirror 6 Editor]</text>
-        <text x="14" y="180"><tspan fill="#89b4fa">E</tspan> <tspan fill="#10b981">--&gt;</tspan> <tspan fill="#89b4fa">F</tspan>[Realtime Split Preview]</text>
-        <text x="0" y="200" fill="#f9e2af">```</text>
-        <text x="0" y="220"><tspan fill="#89dceb">console</tspan>.<tspan fill="#a6e3a1">log</tspan>(<tspan fill="#a6e3a1">"PWA Ready &amp; Synchronized"</tspan>);</text>
-      </g>
-
-      <!-- Center Splitter Line -->
-      <line x1="520" y1="0" x2="520" y2="326" stroke="#2a2b3d" stroke-width="2" />
-
-      <!-- RIGHT PANE: Live Markdown & Mermaid Preview -->
-      <g transform="translate(521, 0)">
-        <rect width="559" height="326" fill="#1e1e2e" />
-
-        <!-- Preview Header Bar -->
-        <rect width="559" height="28" fill="#181825" />
-        <text x="16" y="18" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#10b981">👁 LIVE DOCUMENT PREVIEW</text>
-        <rect x="470" y="5" width="76" height="18" rx="3" fill="#313244" />
-        <text x="480" y="17" font-family="'Inter', sans-serif" font-size="9.5" font-weight="600" fill="#94a3b8">MARKDOWN</text>
-        <line x1="0" y1="28" x2="559" y2="28" stroke="#2a2b3d" stroke-width="1" />
-
-        <!-- Rendered Document View -->
-        <g transform="translate(24, 48)">
-          <text x="0" y="12" font-family="'Inter', sans-serif" font-size="18" font-weight="800" fill="#ffffff">Welcome to Scripta 🚀</text>
-          <text x="0" y="34" font-family="'Inter', sans-serif" font-size="12" fill="#a6adc8">A modern PWA hybrid blending <tspan font-weight="700" fill="#10b981">high-speed performance</tspan> with interactive Live Preview.</text>
-
-          <!-- Rendered Mermaid Flowchart Box -->
-          <g transform="translate(0, 52)">
-            <rect width="510" height="184" rx="8" fill="#181825" stroke="#313244" stroke-width="1" />
-
-            <!-- Mermaid Node 1 -->
-            <rect x="40" y="24" width="130" height="36" rx="6" fill="#11111b" stroke="#10b981" stroke-width="1.5" />
-            <text x="105" y="46" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">User Opens App</text>
-
-            <!-- Arrow 1 -->
-            <path d="M170 42 L220 42" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)" />
-            <polygon points="220,38 228,42 220,46" fill="#10b981" />
-
-            <!-- Mermaid Node 2 (Diamond) -->
-            <polygon points="280,18 340,42 280,66 220,42" fill="#1e1e2e" stroke="#f59e0b" stroke-width="1.5" />
-            <text x="280" y="46" font-family="'Inter', sans-serif" font-size="10.5" font-weight="600" fill="#f59e0b" text-anchor="middle">Choose File</text>
-
-            <!-- Arrow to Node 3 -->
-            <path d="M280 66 L280 106" stroke="#3b82f6" stroke-width="2" />
-            <polygon points="276,106 280,114 284,106" fill="#3b82f6" />
-
-            <!-- Mermaid Node 3 -->
-            <rect x="195" y="114" width="170" height="38" rx="6" fill="#11111b" stroke="#3b82f6" stroke-width="1.5" />
-            <text x="280" y="138" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#93c5fd" text-anchor="middle">CodeMirror 6 Editor</text>
-
-            <!-- Arrow to Node 4 -->
-            <path d="M365 133 L405 133" stroke="#a855f7" stroke-width="2" />
-            <polygon points="405,129 413,133 405,137" fill="#a855f7" />
-
-            <!-- Mermaid Node 4 -->
-            <rect x="415" y="114" width="80" height="38" rx="6" fill="#11111b" stroke="#a855f7" stroke-width="1.5" />
-            <text x="455" y="138" font-family="'Inter', sans-serif" font-size="10" font-weight="600" fill="#d8b4fe" text-anchor="middle">Split View</text>
-          </g>
-        </g>
-      </g>
-    </g>
-
-    <!-- 5. Classic Status Bar -->
-    <g transform="translate(0, 430)">
-      <rect width="1080" height="26" rx="0" fill="#11111b" />
-      <line x1="0" y1="0" x2="1080" y2="0" stroke="#2a2b3d" stroke-width="1" />
-
-      <g transform="translate(16, 17)" font-family="'Fira Code', monospace" font-size="10" fill="#6c7086">
-        <text x="0" y="0">Ln: <tspan fill="#cdd6f4">1</tspan>  Col: <tspan fill="#cdd6f4">1</tspan></text>
-        <text x="90" y="0">Lines: <tspan fill="#cdd6f4">42</tspan></text>
-        <text x="170" y="0">Length: <tspan fill="#cdd6f4">1,480</tspan></text>
-      </g>
-
-      <g transform="translate(860, 17)" font-family="'Fira Code', monospace" font-size="10" fill="#6c7086">
-        <text x="0" y="0" fill="#10b981">✓ Saved</text>
-        <text x="60" y="0">Unix (LF)</text>
-        <text x="130" y="0">UTF-8</text>
-        <text x="180" y="0" font-weight="700" fill="#38bdf8">MARKDOWN</text>
-      </g>
-    </g>
+    <!-- Status Bar -->
+    <path d="M0 416 L552 416 L552 433 Q552 446 539 446 L13 446 Q0 446 0 433 Z" fill="#0e121b" />
+    <line x1="0" y1="416" x2="552" y2="416" stroke="#252b3b" stroke-width="1" />
+    <text x="16" y="435" font-family="'JetBrains Mono', monospace" font-size="9.5" fill="#64748b">Ln 12, Col 1   •   Lines 48   •   Vault Unlocked</text>
+    <text x="536" y="435" text-anchor="end" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#34d399">UTF-8   MARKDOWN</text>
   </g>
 </svg>

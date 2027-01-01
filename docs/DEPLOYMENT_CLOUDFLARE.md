@@ -44,6 +44,8 @@ The repository already includes `public/_headers` to ensure proper PWA update li
   Cache-Control: public, max-age=31536000, immutable
 ```
 
+> **Optional recommendation:** If you want Cloudflare edge caches to always serve fresh update metadata and release notes immediately after a deploy, you can also add `Cache-Control: no-cache` entries for `/version.json` and `/data/WHATS_NEW.md` in `public/_headers`.
+
 ---
 
 ## 4. Direct Terminal Deployment via Wrangler CLI (Optional)
@@ -52,5 +54,5 @@ You can also deploy directly from your local terminal without Git integration:
 
 ```sh
 # Deploy directly using Wrangler
-npx wrangler pages deploy dist --project-name=texteditor-pwa
+npx wrangler pages deploy dist --project-name=scripta
 ```

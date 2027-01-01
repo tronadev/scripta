@@ -9,75 +9,16 @@ export interface TableCandidate {
   columns: string[];
   rows: Record<string, unknown>[];
   totalRows: number;
+  /** Maps visible rowIndex -> real index in the original array (root or property array). */
+  sourceIndices?: number[];
+  /** Maps visible rowIndex -> original dictionary key (for "__dictionary__"). */
+  sourceKeys?: string[];
 }
 
 export interface JsonTableAnalysis {
   isTableCompatible: boolean;
   candidates: TableCandidate[];
   defaultCandidateIndex: number;
-}
-
-export type CellValueKind =
-  | "primitive"
-  | "empty"
-  | "shallow-array"
-  | "shallow-object"
-  | "complex";
-
-export interface AnalyzedCellValue {
-  kind: CellValueKind;
-  raw: unknown;
-  displayText?: string;
-  items?: unknown[];
-  entries?: [string, unknown][];
-}
-
-/**
- * Classify and format a cell value for table rendering, especially for shallow nesting.
- */
-export function analyzeCellValue(value: unknown): AnalyzedCellValue {
-  if (value === null || value === undefined || value === "") {
-    return { kind: "empty", raw: value };
-  }
-
-  if (typeof value !== "object") {
-    return {
-      kind: "primitive",
-      raw: value,
-      displayText: String(value),
-    };
-  }
-
-  if (Array.isArray(value)) {
-    if (value.length <= 4) {
-      return {
-        kind: "shallow-array",
-        raw: value,
-        items: value,
-      };
-    }
-    return {
-      kind: "complex",
-      raw: value,
-      displayText: `Array (${value.length} items)`,
-    };
-  }
-
-  // Object
-  const entries = Object.entries(value as Record<string, unknown>);
-  if (entries.length <= 4) {
-    return {
-      kind: "shallow-object",
-      raw: value,
-      entries,
-    };
-  }
-
-  return {
-    kind: "complex",
-    raw: value,
-    displayText: `Object (${entries.length} keys)`,
-  };
 }
 
 /**
@@ -90,11 +31,14 @@ function extractTableFromArray(
 ): TableCandidate | null {
   if (!Array.isArray(arr) || arr.length === 0) return null;
 
-  // Filter objects
+  // Filter objects while keeping their original array indices
   const objectRows: Record<string, unknown>[] = [];
-  for (const item of arr) {
+  const sourceIndices: number[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
     if (item !== null && typeof item === "object" && !Array.isArray(item)) {
       objectRows.push(item as Record<string, unknown>);
+      sourceIndices.push(i);
     }
   }
 
@@ -120,6 +64,7 @@ function extractTableFromArray(
     columns,
     rows: objectRows,
     totalRows: objectRows.length,
+    sourceIndices,
   };
 }
 
@@ -190,6 +135,7 @@ export function analyzeJsonForTables(data: unknown): JsonTableAnalysis {
           columns: Array.from(colSet),
           rows: rowsWithKey,
           totalRows: rowsWithKey.length,
+          sourceKeys: rootEntries.map(([k]) => k),
         });
       }
     }

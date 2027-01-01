@@ -1,86 +1,136 @@
 import { create } from "zustand";
-import { dropboxAdapter } from "../adapters/dropboxAdapter";
-import { githubAdapter } from "../adapters/githubAdapter";
+import { cloudProviderRegistry } from "../registry/cloudProviderRegistry";
+import { registerBuiltinCloudProviders } from "../registry/registerBuiltinProviders";
 import type {
   CloudStorageAdapter,
-  DropboxAuthData,
-  GitHubAuthData,
+  ProviderConnectionSummary,
   StorageProviderId,
 } from "../types/storage.types";
 
+registerBuiltinCloudProviders();
+
 interface CloudStorageState {
-  isDropboxConnected: boolean;
-  dropboxAuth: DropboxAuthData | null;
-  isGitHubConnected: boolean;
-  githubAuth: GitHubAuthData | null;
-  isSyncing: boolean;
-  lastSyncError: string | null;
+  providers: Record<string, ProviderConnectionSummary>;
+  isInitialized: boolean;
+  lastInitError: string | null;
 
   initCloudStatus: () => Promise<void>;
-  getAdapter: (provider: StorageProviderId) => CloudStorageAdapter;
-  disconnectProvider: (provider: StorageProviderId) => Promise<void>;
+  refreshProviderStatus: (providerId: StorageProviderId) => Promise<void>;
+  getAdapter: (providerId: StorageProviderId) => CloudStorageAdapter | undefined;
+  disconnectProvider: (providerId: StorageProviderId) => Promise<void>;
+  clearInitError: () => void;
 }
 
-let isProcessingDropboxCallback = false;
+const DEFAULT_OAUTH_CALLBACK_PARAMS = [
+  "code",
+  "state",
+  "error",
+  "error_description",
+  "scope",
+] as const;
 
-export const useCloudStorageStore = create<CloudStorageState>((set, _get) => ({
-  isDropboxConnected: false,
-  dropboxAuth: null,
-  isGitHubConnected: false,
-  githubAuth: null,
-  isSyncing: false,
-  lastSyncError: null,
+let isProcessingOAuthCallback = false;
+
+function stripQueryParamsFromCurrentUrl(paramsToRemove: readonly string[]): string {
+  const url = new URL(window.location.href);
+  for (const key of paramsToRemove) {
+    url.searchParams.delete(key);
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export const useCloudStorageStore = create<CloudStorageState>((set) => ({
+  providers: {},
+  isInitialized: false,
+  lastInitError: null,
 
   initCloudStatus: async () => {
-    // 1. Check if returning from Dropbox OAuth callback
+    let callbackError: string | null = null;
+
+    // 1. Dispatch OAuth callback generically through registered providers
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
-      const code = urlParams.get("code");
-      if (code && !isProcessingDropboxCallback) {
-        isProcessingDropboxCallback = true;
-        // Clean URL immediately to prevent duplicate execution
-        const cleanUrl = window.location.origin + window.location.pathname;
+      const handler = cloudProviderRegistry.findOAuthCallbackHandler(urlParams);
+      if (handler?.handleOAuthCallback && !isProcessingOAuthCallback) {
+        isProcessingOAuthCallback = true;
+        const paramsToRemove =
+          handler.oauthCallbackParams ?? DEFAULT_OAUTH_CALLBACK_PARAMS;
+        const cleanUrl = stripQueryParamsFromCurrentUrl(paramsToRemove);
         window.history.replaceState({}, document.title, cleanUrl);
 
         try {
-          await dropboxAdapter.handleAuthCallback(code);
+          await handler.handleOAuthCallback(urlParams);
         } catch (err) {
-          console.warn("Dropbox OAuth callback error:", err);
-          set({ lastSyncError: String(err) });
+          console.warn(`${handler.name} OAuth callback error:`, err);
+          callbackError = err instanceof Error ? err.message : String(err);
         } finally {
-          isProcessingDropboxCallback = false;
+          isProcessingOAuthCallback = false;
         }
       }
     }
 
-    // 2. Refresh states from persistent storage
-    const dropboxAuth = await dropboxAdapter.getValidAuth();
-    const githubAuth = await githubAdapter.getValidAuth();
+    // 2. Refresh connection status for every registered provider in parallel
+    const entries = await Promise.all(
+      cloudProviderRegistry.getAll().map(async (descriptor) => {
+        try {
+          const summary = await descriptor.getConnectionSummary();
+          return [descriptor.id, summary, null] as const;
+        } catch (err) {
+          return [
+            descriptor.id,
+            { connected: false } as ProviderConnectionSummary,
+            err instanceof Error ? err.message : String(err),
+          ] as const;
+        }
+      }),
+    );
+
+    const nextProviders: Record<string, ProviderConnectionSummary> = {};
+    for (const [id, summary, error] of entries) {
+      nextProviders[id] = summary;
+      if (error && !callbackError) {
+        callbackError = error;
+      }
+    }
 
     set({
-      isDropboxConnected: dropboxAuth !== null,
-      dropboxAuth,
-      isGitHubConnected: githubAuth !== null,
-      githubAuth,
+      providers: nextProviders,
+      isInitialized: true,
+      ...(callbackError ? { lastInitError: callbackError } : {}),
     });
   },
 
-  getAdapter: (provider: StorageProviderId): CloudStorageAdapter => {
-    switch (provider) {
-      case "dropbox":
-        return dropboxAdapter;
-      case "github":
-        return githubAdapter;
+  refreshProviderStatus: async (providerId: StorageProviderId) => {
+    const descriptor = cloudProviderRegistry.get(providerId);
+    if (!descriptor) return;
+    try {
+      const summary = await descriptor.getConnectionSummary();
+      set((state) => ({
+        providers: { ...state.providers, [providerId]: summary },
+      }));
+    } catch (err) {
+      set((state) => ({
+        providers: { ...state.providers, [providerId]: { connected: false } },
+        lastInitError: err instanceof Error ? err.message : String(err),
+      }));
     }
   },
 
-  disconnectProvider: async (provider: StorageProviderId) => {
-    if (provider === "dropbox") {
-      await dropboxAdapter.disconnect();
-      set({ isDropboxConnected: false, dropboxAuth: null });
-    } else if (provider === "github") {
-      await githubAdapter.disconnect();
-      set({ isGitHubConnected: false, githubAuth: null });
-    }
+  getAdapter: (providerId: StorageProviderId) => {
+    return cloudProviderRegistry.get(providerId)?.adapter;
   },
+
+  disconnectProvider: async (providerId: StorageProviderId) => {
+    const descriptor = cloudProviderRegistry.get(providerId);
+    if (!descriptor) return;
+    await descriptor.adapter.disconnect();
+    set((state) => ({
+      providers: {
+        ...state.providers,
+        [providerId]: { connected: false },
+      },
+    }));
+  },
+
+  clearInitError: () => set({ lastInitError: null }),
 }));

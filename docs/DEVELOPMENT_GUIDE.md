@@ -1,7 +1,7 @@
 # 💻 Development & Extension Guide
 
 ## 1. Environment Requirements
-- **Node.js**: >= 20.x (Node 22+ or 24+ recommended)
+- **Node.js**: >= 22.12 (Node 24 recommended)
 - **Package Manager**: `pnpm` >= 10.x (Repository uses `pnpm@12.3.4`)
 
 ---
@@ -24,6 +24,12 @@ pnpm lint
 # Compile TypeScript and bundle production PWA
 pnpm build
 
+# Verify bundle size, precache, and security budgets (run after build)
+pnpm budget
+
+# Run end-to-end tests (Playwright)
+pnpm test:e2e
+
 # Preview production build locally
 pnpm preview
 ```
@@ -35,9 +41,8 @@ pnpm preview
 ### Adding a New Language to CodeMirror 6:
 1. Install the respective language package (e.g., `@codemirror/lang-rust`, `@codemirror/lang-go`).
 2. Add the language identifier to `SupportedLanguage` in `src/core/types/file.types.ts`.
-3. Add the file extension mapping in `src/core/utils/fileDetection.ts`.
-4. Configure `loadLanguageExtension` (using dynamic `import()`) in `src/features/editor/components/CodeEditor.tsx`.
-5. Add an entry in the Menu Bar dropdown at `src/app/layout/MenuBar.tsx`.
+3. Register one `LanguageDescriptor` entry in `src/core/languages/languageRegistry.ts` (file extensions, default extension, default preview type, `showInMenu`, and dynamic `loadCodeMirrorExtension` or `loadCodeMirrorExtensionFactory`). The **Syntax** menu and file detection read directly from this registry.
+4. If the package should live in its own on-demand runtime chunk, add a `manualChunks` rule in `vite.config.ts` so it matches `CODEMIRROR_LANG_RUNTIME_REGEX`.
 
 ### Adding a New Preview Viewer:
 1. Define the viewer type under `previewType` (`'markdown' | 'mermaid' | 'svg' | 'image' | 'custom'`).

@@ -13,69 +13,77 @@ export interface ScriptInputDef {
   type: ScriptInputType;
   required?: boolean;
   defaultValue?: string | number | boolean;
-  options?: string[]; // for dropdown
+  options?: string[];
   description?: string;
 }
 
-export interface ScriptFunctionParamDef {
-  name: string;
-  description?: string;
+export type ScriptTarget = "tab" | "selection" | "none";
+
+export interface ScriptPermissions {
+  network?: boolean;
 }
 
-export interface ScriptFunction {
+export interface ScriptFolder {
   id: string;
   name: string;
-  description: string;
-  params: string[]; // param names, e.g. ['str', 'delimiter']
-  paramDefs?: ScriptFunctionParamDef[]; // param names + description
-  author?: string;
-  version?: string;
-  sampleInput?: string; // sample call or argument values, e.g. JSON array or invocation expression
-  sampleOutput?: string; // real executed result verified via test run
-  code: string; // function body: e.g. "return str.split(delimiter);"
-  isBuiltin?: boolean;
+  order: number;
   createdAt: number;
   updatedAt: number;
 }
 
-export interface ScriptEmbeddedFunction {
-  id: string;
-  name: string;
-  description?: string;
-  params: string[];
-  paramDefs?: ScriptFunctionParamDef[];
-  code: string;
-  source: "builtin" | "custom" | "script";
-  sourceScriptId?: string;
-  sourceScriptName?: string;
+export interface ScriptSampleTest {
+  /** Sample targetText (tab content or selected text) */
+  input: string;
+  /** Optional sample inputs object (e.g. { mode: "Decode from Base64" }) */
+  inputs?: Record<string, unknown>;
+  /** Sample expected output preview */
+  output: string;
 }
 
-export type ScriptTarget = "tab" | "selection";
-
-export interface ScriptMetadata {
+export interface UserScript {
+  schemaVersion: 2;
   id: string;
   name: string;
   description: string;
-  author?: string;
-  version?: string;
-  group?: string; // Group / category for grouping scripts
-  target?: ScriptTarget; // 'tab' (default) or 'selection' (selected text only)
+  folderId: string | null;
+  order: number;
+  target: ScriptTarget;
+  permissions?: ScriptPermissions;
   inputs: ScriptInputDef[];
-  functions?: ScriptEmbeddedFunction[]; // Functions bundled with/used in this script
-  usedFunctionIds?: string[]; // Kept for backward compatibility
+  code: string;
   sampleInput?: string;
-  sampleOutput?: string;
-  code: string; // async function run(inputs, context) { ... }
+  sampleTest?: ScriptSampleTest;
+  author?: string;
+  version?: string;
+  pinned?: boolean;
   createdAt: number;
   updatedAt: number;
 }
+
+export interface ScriptExportBundleV2 {
+  format: "scripta-scripts";
+  schemaVersion: 2;
+  exportedAt: number;
+  folders: ScriptFolder[];
+  scripts: UserScript[];
+}
+
+export type ScriptMutationMode =
+  | "new-tab"
+  | "replace-tab"
+  | "replace-selection"
+  | "append-tab"
+  | "none";
 
 export interface ScriptRunResult {
   success: boolean;
   logs: string[];
   outputTabName?: string;
   outputContent?: string;
+  outputLanguage?: string;
+  mutationMode?: ScriptMutationMode;
   replaceCurrentTab?: boolean;
+  aborted?: boolean;
   error?: string;
   durationMs: number;
 }
@@ -83,16 +91,17 @@ export interface ScriptRunResult {
 export interface ScriptExecutionContextTab {
   id: string;
   name: string;
-  content: string;
+  content?: string;
   language: string;
   selectedText?: string;
 }
 
-export interface ScriptWorkerPayload {
+export interface ScriptWorkerRunPayload {
+  mode?: "run-script";
   code: string;
-  usedFunctions: { name: string; params: string[]; code: string }[];
   inputsBuffer: ArrayBuffer;
   contextBuffer: ArrayBuffer;
+  permissions?: ScriptPermissions;
 }
 
 export interface ScriptWorkerResponse {
@@ -100,14 +109,9 @@ export interface ScriptWorkerResponse {
   logs: string[];
   outputTabName?: string;
   outputContent?: string;
+  outputLanguage?: string;
+  mutationMode?: ScriptMutationMode;
   replaceCurrentTab?: boolean;
   error?: string;
   durationMs: number;
-}
-
-export interface ScriptsExportBundle {
-  version: string;
-  exportedAt: number;
-  functions: ScriptFunction[];
-  scripts: ScriptMetadata[];
 }

@@ -28,14 +28,14 @@ export const TextAdapter: React.FC<PreviewAdapterProps> = ({ tab, setHeaderActio
     setHeaderActions?.(
       <div className="flex items-center gap-1.5 text-xs select-none">
         {/* Document stats */}
-        <span className="text-[10px] text-[var(--text-subtle)] font-mono hidden sm:inline mr-1">
+        <span className="text-[0.625rem] text-[var(--text-subtle)] font-mono hidden sm:inline mr-1">
           {wordCount} words • {charCount} chars
         </span>
 
         {/* Toggle Monospace / Sans */}
         <button
           onClick={() => setIsMono((m) => !m)}
-          className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors border ${
+          className={`px-2 py-0.5 rounded text-[0.625rem] font-mono transition-colors border ${
             isMono
               ? 'bg-[var(--bg-surface-elevated)] text-[var(--accent)] border-[var(--accent)]/40 font-bold'
               : 'bg-transparent text-[var(--text-muted)] border-transparent hover:text-[var(--text-highlight)] hover:bg-[var(--bg-surface-elevated)]'

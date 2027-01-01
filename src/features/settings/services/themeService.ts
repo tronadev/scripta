@@ -1,5 +1,7 @@
-import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore, applyThemeToDOM } from "../store/settingsStore";
 import type { ThemeMode } from "../../../core/types/file.types";
+
+export { applyThemeToDOM };
 
 export interface ThemeOptionItem {
   id: ThemeMode;
@@ -26,37 +28,17 @@ export const THEME_OPTIONS: readonly ThemeOptionItem[] = [
 ] as const;
 
 /**
- * Applies the selected theme class to the <html> root element.
- * Respects OS media query '(prefers-color-scheme: dark)' when theme is 'system'.
- */
-export function applyThemeToDOM(theme: ThemeMode): void {
-  const isDark =
-    theme === "dark" ||
-    (theme === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-  if (isDark) {
-    document.documentElement.classList.add("dark");
-    document.documentElement.classList.remove("light");
-  } else {
-    document.documentElement.classList.add("light");
-    document.documentElement.classList.remove("dark");
-  }
-}
-
-/**
- * Sets the theme in the global editor store, local storage, and DOM.
+ * Sets the theme in the global settings store, local storage, and DOM.
  */
 export function setThemeMode(theme: ThemeMode): void {
-  useEditorStore.getState().setTheme(theme);
+  useSettingsStore.getState().setTheme(theme);
 }
 
 /**
  * Cycles to the next theme in order: dark -> light -> system -> dark.
  */
 export function cycleThemeMode(): void {
-  const current = useEditorStore.getState().settings.theme;
+  const current = useSettingsStore.getState().settings.theme;
   if (current === "dark") setThemeMode("light");
   else if (current === "light") setThemeMode("system");
   else setThemeMode("dark");
@@ -70,7 +52,7 @@ export function initSystemThemeListener(): () => void {
 
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const listener = () => {
-    const currentTheme = useEditorStore.getState().settings.theme;
+    const currentTheme = useSettingsStore.getState().settings.theme;
     if (currentTheme === "system") {
       applyThemeToDOM("system");
     }

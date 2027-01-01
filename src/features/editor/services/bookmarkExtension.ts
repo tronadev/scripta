@@ -1,5 +1,22 @@
 import { EditorView, gutter, GutterMarker } from "@codemirror/view";
 import { StateField, StateEffect, RangeSet } from "@codemirror/state";
+import type { ChangeDesc, Text } from "@codemirror/state";
+import {
+  areBookmarkArraysEqual,
+  formatBookmarkLineText,
+  getBookmarksFromContent,
+  normalizeBookmarkLines,
+  type BookmarkController,
+  type BookmarkItem,
+} from "../../../core/utils/bookmarkUtils";
+
+export {
+  areBookmarkArraysEqual,
+  getBookmarksFromContent,
+  normalizeBookmarkLines,
+  type BookmarkController,
+  type BookmarkItem,
+};
 
 // ---------------------------------------------------------------------------
 // 1. Effects & Marker Definitions
@@ -14,13 +31,8 @@ class BookmarkGutterMarker extends GutterMarker {
     const span = document.createElement("span");
     span.className = "cm-bookmark-gutter-icon";
     span.title = "Bookmarked line (Click to remove)";
-    span.style.display = "inline-flex";
-    span.style.alignItems = "center";
-    span.style.justifyContent = "center";
-    span.style.width = "100%";
-    span.style.height = "100%";
-    span.style.color = "var(--accent)";
-    span.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
+    span.setAttribute("aria-label", "Bookmarked line");
+    span.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
     return span;
   }
 }
@@ -28,7 +40,65 @@ class BookmarkGutterMarker extends GutterMarker {
 const bookmarkMarker = new BookmarkGutterMarker();
 
 // ---------------------------------------------------------------------------
-// 2. StateField for Bookmarks (Stores start positions of lines)
+// 2. RangeSet Helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Build a sorted, deduplicated RangeSet anchored strictly at `line.from`.
+ */
+export function buildBookmarkRangeSet(
+  doc: Text,
+  lineNumbers: Iterable<number>,
+): RangeSet<GutterMarker> {
+  const seenPositions = new Set<number>();
+  const positions: number[] = [];
+
+  for (const lineNum of lineNumbers) {
+    if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > doc.lines) {
+      continue;
+    }
+    const lineFrom = doc.line(lineNum).from;
+    if (!seenPositions.has(lineFrom)) {
+      seenPositions.add(lineFrom);
+      positions.push(lineFrom);
+    }
+  }
+
+  if (positions.length === 0) return RangeSet.empty;
+  positions.sort((a, b) => a - b);
+  return RangeSet.of(positions.map((pos) => bookmarkMarker.range(pos)));
+}
+
+/**
+ * Detect whether a full line (including its newline delimiter) was purely deleted.
+ */
+function isLineDeletedByChanges(
+  changes: ChangeDesc,
+  startDoc: Text,
+  pos: number,
+): boolean {
+  if (pos < 0 || pos > startDoc.length) return true;
+  const oldLine = startDoc.lineAt(pos);
+  const isLastLine = oldLine.to === startDoc.length;
+  const isFirstLine = oldLine.from === 0;
+  let deleted = false;
+
+  changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    if (deleted || fromB !== toB) return;
+    if (!isLastLine) {
+      if (fromA <= oldLine.from && toA >= oldLine.to + 1) {
+        deleted = true;
+      }
+    } else if (!isFirstLine && fromA <= oldLine.from - 1 && toA >= oldLine.to) {
+      deleted = true;
+    }
+  });
+
+  return deleted;
+}
+
+// ---------------------------------------------------------------------------
+// 3. StateField for Bookmarks (Invariant: markers always sit at `line.from`)
 // ---------------------------------------------------------------------------
 
 export const bookmarkStateField = StateField.define<RangeSet<GutterMarker>>({
@@ -36,57 +106,49 @@ export const bookmarkStateField = StateField.define<RangeSet<GutterMarker>>({
     return RangeSet.empty;
   },
   update(bookmarks, tr) {
-    // Map existing positions automatically when document changes (Position Mapping)
-    bookmarks = bookmarks.map(tr.changes);
+    if (tr.docChanged && bookmarks.size > 0) {
+      const nextPositions: number[] = [];
+      const seen = new Set<number>();
+      const iter = bookmarks.iter();
+      while (iter.value) {
+        if (!isLineDeletedByChanges(tr.changes, tr.startState.doc, iter.from)) {
+          const mappedPos = tr.changes.mapPos(iter.from, 1);
+          const clampedPos = Math.max(0, Math.min(mappedPos, tr.state.doc.length));
+          const snappedPos = tr.state.doc.lineAt(clampedPos).from;
+          if (!seen.has(snappedPos)) {
+            seen.add(snappedPos);
+            nextPositions.push(snappedPos);
+          }
+        }
+        iter.next();
+      }
+      nextPositions.sort((a, b) => a - b);
+      bookmarks =
+        nextPositions.length === 0
+          ? RangeSet.empty
+          : RangeSet.of(nextPositions.map((pos) => bookmarkMarker.range(pos)));
+    }
 
     for (const e of tr.effects) {
       if (e.is(clearBookmarksEffect)) {
         bookmarks = RangeSet.empty;
       } else if (e.is(setBookmarksEffect)) {
-        const doc = tr.state.doc;
-        const ranges: Array<{ from: number; to: number; value: GutterMarker }> = [];
-        const seenLines = new Set<number>();
-        for (const lineNum of e.value) {
-          if (lineNum >= 1 && lineNum <= doc.lines && !seenLines.has(lineNum)) {
-            seenLines.add(lineNum);
-            const line = doc.line(lineNum);
-            ranges.push({ from: line.from, to: line.from, value: bookmarkMarker });
-          }
-        }
-        ranges.sort((a, b) => a.from - b.from);
-        bookmarks = RangeSet.of(ranges.map((r) => r.value.range(r.from)));
+        bookmarks = buildBookmarkRangeSet(tr.state.doc, e.value);
       } else if (e.is(toggleBookmarkEffect)) {
         const lineNum = e.value;
         if (lineNum >= 1 && lineNum <= tr.state.doc.lines) {
-          const line = tr.state.doc.line(lineNum);
-          let exists = false;
-          const iter = bookmarks.iter(line.from);
-          if (iter.value && iter.from === line.from) {
-            exists = true;
-          }
+          const lineFrom = tr.state.doc.line(lineNum).from;
+          const iter = bookmarks.iter(lineFrom);
+          const exists = Boolean(iter.value && iter.from === lineFrom);
 
           if (exists) {
-            // Remove bookmark at this line
-            const nextRanges: Array<{ from: number; value: GutterMarker }> = [];
-            const allIter = bookmarks.iter();
-            while (allIter.value) {
-              if (allIter.from !== line.from) {
-                nextRanges.push({ from: allIter.from, value: allIter.value });
-              }
-              allIter.next();
-            }
-            bookmarks = RangeSet.of(nextRanges.map((r) => r.value.range(r.from)));
+            bookmarks = bookmarks.update({
+              filter: (from) => from !== lineFrom,
+            });
           } else {
-            // Add bookmark at this line
-            const nextRanges: Array<{ from: number; value: GutterMarker }> = [];
-            const allIter = bookmarks.iter();
-            while (allIter.value) {
-              nextRanges.push({ from: allIter.from, value: allIter.value });
-              allIter.next();
-            }
-            nextRanges.push({ from: line.from, value: bookmarkMarker });
-            nextRanges.sort((a, b) => a.from - b.from);
-            bookmarks = RangeSet.of(nextRanges.map((r) => r.value.range(r.from)));
+            bookmarks = bookmarks.update({
+              add: [bookmarkMarker.range(lineFrom)],
+            });
           }
         }
       }
@@ -97,7 +159,7 @@ export const bookmarkStateField = StateField.define<RangeSet<GutterMarker>>({
 });
 
 // ---------------------------------------------------------------------------
-// 3. Bookmark Gutter Definition & Interaction
+// 4. Bookmark Gutter Definition & Interaction
 // ---------------------------------------------------------------------------
 
 export const bookmarkGutter = gutter({
@@ -116,20 +178,20 @@ export const bookmarkGutter = gutter({
 });
 
 // ---------------------------------------------------------------------------
-// 5. Public Helper Functions
+// 5. Public View Helpers
 // ---------------------------------------------------------------------------
 
-export interface BookmarkItem {
-  line: number;
-  text: string;
-  fullText: string;
-  pos: number;
+function collectBookmarkLineNumbers(view: EditorView): number[] {
+  return getBookmarkLineNumbers(view.state);
 }
 
 /**
- * Toggle bookmark at cursor line or specified line number
+ * Toggle bookmark at cursor line or specified line number.
  */
-export function toggleBookmarkAtCursor(view: EditorView, targetLine?: number): void {
+export function toggleBookmarkAtCursor(
+  view: EditorView,
+  targetLine?: number,
+): void {
   const lineNum =
     targetLine ?? view.state.doc.lineAt(view.state.selection.main.head).number;
   view.dispatch({
@@ -138,71 +200,44 @@ export function toggleBookmarkAtCursor(view: EditorView, targetLine?: number): v
 }
 
 /**
- * Jump to next bookmark forward from cursor position (wraps around)
+ * Jump to next bookmarked line strictly after the cursor's current line (wraps around).
  */
 export function jumpToNextBookmark(view: EditorView): boolean {
-  const bookmarks = view.state.field(bookmarkStateField, false);
-  if (!bookmarks) return false;
+  const lines = collectBookmarkLineNumbers(view);
+  if (lines.length === 0) return false;
 
   const doc = view.state.doc;
-  const currentPos = view.state.selection.main.head;
-  const positions: number[] = [];
+  const currentLine = doc.lineAt(view.state.selection.main.head).number;
+  const nextLine = lines.find((lineNum) => lineNum > currentLine) ?? lines[0];
 
-  const iter = bookmarks.iter();
-  while (iter.value) {
-    positions.push(iter.from);
-    iter.next();
-  }
-
-  if (positions.length === 0) return false;
-
-  // Find first bookmark after current position
-  const nextPos = positions.find((p) => p > currentPos);
-  const targetPos = nextPos !== undefined ? nextPos : positions[0];
-
-  const line = doc.lineAt(targetPos);
-  view.dispatch({
-    selection: { anchor: line.from },
-    scrollIntoView: true,
-  });
-  view.focus();
+  jumpToLine(view, nextLine);
   return true;
 }
 
 /**
- * Jump to previous bookmark backwards from cursor position (wraps around)
+ * Jump to previous bookmarked line strictly before the cursor's current line (wraps around).
  */
 export function jumpToPrevBookmark(view: EditorView): boolean {
-  const bookmarks = view.state.field(bookmarkStateField, false);
-  if (!bookmarks) return false;
+  const lines = collectBookmarkLineNumbers(view);
+  if (lines.length === 0) return false;
 
   const doc = view.state.doc;
-  const currentPos = view.state.selection.main.head;
-  const positions: number[] = [];
-
-  const iter = bookmarks.iter();
-  while (iter.value) {
-    positions.push(iter.from);
-    iter.next();
+  const currentLine = doc.lineAt(view.state.selection.main.head).number;
+  let prevLine: number | undefined;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i] < currentLine) {
+      prevLine = lines[i];
+      break;
+    }
   }
+  const targetLine = prevLine ?? lines[lines.length - 1];
 
-  if (positions.length === 0) return false;
-
-  // Find last bookmark before current position
-  const prevPos = [...positions].reverse().find((p) => p < currentPos);
-  const targetPos = prevPos !== undefined ? prevPos : positions[positions.length - 1];
-
-  const line = doc.lineAt(targetPos);
-  view.dispatch({
-    selection: { anchor: line.from },
-    scrollIntoView: true,
-  });
-  view.focus();
+  jumpToLine(view, targetLine);
   return true;
 }
 
 /**
- * Jump directly to a specific line number
+ * Jump directly to a specific 1-based line number.
  */
 export function jumpToLine(view: EditorView, lineNum: number): void {
   if (lineNum < 1 || lineNum > view.state.doc.lines) return;
@@ -215,7 +250,7 @@ export function jumpToLine(view: EditorView, lineNum: number): void {
 }
 
 /**
- * Clear all bookmarks in current document
+ * Clear all bookmarks in current document.
  */
 export function clearAllBookmarks(view: EditorView): void {
   view.dispatch({
@@ -224,7 +259,7 @@ export function clearAllBookmarks(view: EditorView): void {
 }
 
 /**
- * Retrieve list of all bookmarked lines with text snippets
+ * Retrieve list of all bookmarked lines with full trimmed text for adaptive UI truncation.
  */
 export function getBookmarkedLines(view: EditorView): BookmarkItem[] {
   const bookmarks = view.state.field(bookmarkStateField, false);
@@ -236,14 +271,9 @@ export function getBookmarkedLines(view: EditorView): BookmarkItem[] {
   const iter = bookmarks.iter();
   while (iter.value) {
     const line = doc.lineAt(iter.from);
-    const rawText = line.text.trim();
-    const truncatedText =
-      rawText.length > 22 ? `${rawText.slice(0, 22)}...` : rawText || "(empty line)";
-
     results.push({
       line: line.number,
-      text: truncatedText,
-      fullText: rawText || "(empty line)",
+      text: formatBookmarkLineText(line.text),
       pos: line.from,
     });
     iter.next();
@@ -253,9 +283,12 @@ export function getBookmarkedLines(view: EditorView): BookmarkItem[] {
 }
 
 /**
- * Get line numbers (1-based) of all active bookmarks
+ * Get sorted line numbers (1-based) of all active bookmarks.
  */
-export function getBookmarkLineNumbers(state: { field: <T>(field: StateField<T>, require?: boolean) => T; doc: { lineAt: (pos: number) => { number: number } } }): number[] {
+export function getBookmarkLineNumbers(state: {
+  field: <T>(field: StateField<T>, require?: boolean) => T;
+  doc: { lineAt: (pos: number) => { number: number } };
+}): number[] {
   const bookmarks = state.field(bookmarkStateField, false);
   if (!bookmarks) return [];
 

@@ -1,4 +1,5 @@
 import { useWorkspaceStore } from "../store/workspaceStore";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import { dialog } from "../../../shared/dialog/dialogStore";
 
 export async function promptCreateWorkspace(): Promise<void> {
@@ -10,7 +11,7 @@ export async function promptCreateWorkspace(): Promise<void> {
     cancelText: "Cancel",
   });
   if (name && name.trim()) {
-    await useWorkspaceStore.getState().createWorkspace(name.trim());
+    await workspaceCoordinator.createWorkspace(name.trim());
   }
 }
 
@@ -52,6 +53,6 @@ export async function promptDeleteWorkspace(
     defaultFocus: "cancel",
   });
   if (confirmed) {
-    await useWorkspaceStore.getState().deleteWorkspace(id);
+    await workspaceCoordinator.deleteWorkspace(id);
   }
 }

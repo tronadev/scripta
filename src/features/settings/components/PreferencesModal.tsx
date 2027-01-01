@@ -5,10 +5,14 @@ import {
   Type,
   RotateCcw,
   Settings,
-  Eye,
+  FileText,
+  Workflow,
+  Braces,
+  Table2,
+  Gauge,
   HardDrive,
 } from "lucide-react";
-import { useEditorStore } from "../../tabs/store";
+import { DEFAULT_UI_SCALE, useSettingsStore } from "../store/settingsStore";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { dialog } from "../../../shared/dialog/dialogStore";
 import {
@@ -18,16 +22,24 @@ import {
 import {
   GeneralTab,
   LayoutTab,
-  PreviewTab,
   EditorTab,
+  MarkdownTab,
+  MermaidTab,
+  JsonTab,
+  CsvTab,
+  PerformanceTab,
   ResourcesTab,
 } from "./preferences";
 
 export type SettingsCategory =
   | "general"
   | "layout"
-  | "preview"
   | "editor"
+  | "markdown"
+  | "mermaid"
+  | "json"
+  | "csv"
+  | "performance"
   | "resources";
 
 interface PreferencesModalProps {
@@ -44,7 +56,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
   onOpenUpdateModal,
   initialCategory,
 }) => {
-  const updateSettings = useEditorStore((s) => s.updateSettings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>(
     initialCategory || "general",
   );
@@ -70,15 +82,44 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
     updateSettings({
       theme: "dark",
+      uiScale: DEFAULT_UI_SCALE,
       fontSize: 14,
       tabSize: 2,
       lineWrapping: true,
       minimap: false,
       autoSave: false,
       tabBarPosition: "top",
+      tabBarWrap: false,
       showToolbar: true,
       showStatusBar: true,
+      colorfulMenuIcons: true,
       mermaidTheme: "auto",
+      mermaidLook: "classic",
+      mermaidFlowchartCurve: "basis",
+      vectorExportScale: 2,
+      jsonTheme: "default",
+      jsonIndent: 2,
+      jsonDefaultExpandDepth: 2,
+      jsonDefaultView: "tree",
+      jsonShowArrayIndices: true,
+      jsonShowItemCounts: true,
+      jsonSmartTypeCast: true,
+      jsonSyntaxDiagnostics: true,
+      jsonPathTooltip: true,
+      csvRainbowColors: true,
+      csvColumnTooltip: true,
+      csvSemanticHighlight: true,
+      tableDefaultRowNumbers: true,
+      tableDefaultPageSize: 50,
+      findReplaceMode: "dialog",
+      markdownHangingIndent: true,
+      markdownCodeBlockHighlight: true,
+      markdownScrollSync: "bidirectional",
+      markdownClickToJump: true,
+      markdownMaxWidth: "readable",
+      markdownMathEnabled: true,
+      markdownBreaks: false,
+      markdownInteractiveCheckboxes: true,
       previewPerfPreset: "balanced",
     });
   };
@@ -86,6 +127,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
   const sections: ContinuousSectionItem<SettingsCategory>[] = [
     {
       id: "general",
+      group: "Workbench",
       label: "General",
       desc: "Theme palette, updates, and application preferences",
       icon: <Settings className="w-4 h-4" />,
@@ -98,28 +140,64 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
     },
     {
       id: "layout",
+      group: "Workbench",
       label: "Layout",
       desc: "Tab bar position and workspace interface elements",
       icon: <Layout className="w-4 h-4" />,
       content: <LayoutTab />,
     },
     {
-      id: "preview",
-      label: "Preview",
-      desc: "Document rendering and Mermaid diagram themes",
-      icon: <Eye className="w-4 h-4" />,
-      content: <PreviewTab />,
-    },
-    {
       id: "editor",
+      group: "Workbench",
       label: "Editor & Fonts",
       desc: "Font size, indentation, word wrap, and auto-save",
       icon: <Type className="w-4 h-4" />,
       content: <EditorTab />,
     },
     {
+      id: "markdown",
+      group: "Previewers",
+      label: "Markdown",
+      desc: "Editor formatting, 2-way scroll sync, KaTeX math, and reading layout",
+      icon: <FileText className="w-4 h-4" />,
+      content: <MarkdownTab />,
+    },
+    {
+      id: "mermaid",
+      group: "Previewers",
+      label: "Mermaid",
+      desc: "Diagram color theme and live flowchart preview",
+      icon: <Workflow className="w-4 h-4" />,
+      content: <MermaidTab />,
+    },
+    {
+      id: "json",
+      group: "Previewers",
+      label: "JSON Tree",
+      desc: "Syntax colors for interactive JSON tree viewer",
+      icon: <Braces className="w-4 h-4" />,
+      content: <JsonTab />,
+    },
+    {
+      id: "csv",
+      group: "Previewers",
+      label: "CSV & Tables",
+      desc: "Rainbow CSV editor options and table preview defaults",
+      icon: <Table2 className="w-4 h-4" />,
+      content: <CsvTab />,
+    },
+    {
+      id: "performance",
+      group: "System",
+      label: "Performance",
+      desc: "Split View hardware profile presets and soft limits",
+      icon: <Gauge className="w-4 h-4" />,
+      content: <PerformanceTab />,
+    },
+    {
       id: "resources",
-      label: "Resources & Storage",
+      group: "System",
+      label: "Storage",
       desc: "Inspect and manage cached optional runtimes (Python, Mermaid, LaTeX)",
       icon: <HardDrive className="w-4 h-4" />,
       content: <ResourcesTab />,
@@ -131,7 +209,6 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Preferences"
-      subtitle="Customize themes, workspace layout, preview rendering, and editor configurations."
       icon={<Sliders className="w-5 h-5" />}
       maxWidthClass="max-w-3xl"
       footer={
@@ -139,17 +216,18 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           <button
             type="button"
             onClick={() => void handleReset()}
+            title="Restore all preferences across tabs to defaults (does not clear cached runtimes)"
             className="flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--status-warning-text)] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Settings to Defaults</span>
+            <span className="hidden sm:inline">Reset All Settings</span>
             <span className="sm:hidden">Reset</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-sm bg-accent text-accent-contrast font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-control)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
           >
             Close
           </button>

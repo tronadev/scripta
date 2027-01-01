@@ -1,24 +1,64 @@
 import React, { useMemo } from "react";
 import { useEditorStore } from "../../tabs/store";
+import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import {
+  resolveEffectiveSyncState,
+  useSyncRuntimeStore,
+} from "../../storage/store/syncRuntimeStore";
+import { useUiStore } from "../../../app/store/uiStore";
 import { formatByteSize } from "../../../core/utils/fileDetection";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+} from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
-import { COMMON_ENCODINGS } from "../../../core/utils/encodingUtils";
+import {
+  getEncodedByteLength,
+  getEncodingDescriptor,
+} from "../../../core/encoding";
+import { EncodingMenuItems } from "../../tabs/components/EncodingMenuItems";
 
 export const StatusBar: React.FC = () => {
   const tabs = useEditorStore((s) => s.tabs);
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const activeTab = tabs.find((t) => t.id === activeTabId);
   const cursorPos = useEditorStore((s) => s.activeCursorPos);
-  const setEncodingForActiveTab = useEditorStore((s) => s.setEncodingForActiveTab);
-  const convertEncodingForActiveTab = useEditorStore((s) => s.convertEncodingForActiveTab);
+
+  const activeWorkspace = useWorkspaceStore((s) =>
+    s.workspaces.find((w) => w.id === s.activeWorkspaceId),
+  );
+  const rawSyncRuntime = useSyncRuntimeStore((s) =>
+    activeWorkspace ? s.byWorkspace[activeWorkspace.id] : undefined,
+  );
+  const syncRuntime = resolveEffectiveSyncState(
+    activeWorkspace,
+    rawSyncRuntime,
+  );
+  const openModal = useUiStore((s) => s.openModal);
 
   const byteSize = useMemo(
-    () => new Blob([activeTab?.content || ""]).size,
-    [activeTab?.content],
+    () =>
+      !activeTab || activeTab.imageDataUrl
+        ? 0
+        : getEncodedByteLength(activeTab.content || "", activeTab.encoding),
+    [activeTab],
   );
 
   if (!activeTab) return null;
+
+  const syncPhase = syncRuntime?.phase;
+  const showCloudIndicator =
+    syncPhase === "syncing" ||
+    syncPhase === "dirty" ||
+    syncPhase === "conflict" ||
+    syncPhase === "offline" ||
+    syncPhase === "auth-expired" ||
+    syncPhase === "error" ||
+    syncPhase === "paused-locked";
 
   const linesCount =
     cursorPos.linesCount ??
@@ -27,23 +67,21 @@ export const StatusBar: React.FC = () => {
     cursorPos.charsCount ?? (activeTab.content?.length || 0);
 
   return (
-    <div className="h-6 bg-[var(--bg-statusbar)] border-t border-[var(--border-color)] px-3 flex items-center justify-between text-[11px] text-[var(--text-muted)] select-none shrink-0 font-mono">
+    <div className="h-6 bg-[var(--bg-statusbar)] border-t border-[var(--border-color)] px-3 flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] select-none shrink-0 font-mono">
       {/* Trái: Vị trí con trỏ và kích thước văn bản */}
       <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span>
-            Ln :{" "}
+            Ln{" "}
             <strong className="text-[var(--text-main)]">
               {cursorPos.line}
             </strong>
-          </span>
-          <span>
-            Col :{" "}
+            , Col{" "}
             <strong className="text-[var(--text-main)]">{cursorPos.col}</strong>
           </span>
           {cursorPos.selectedChars > 0 && (
             <span className="text-[var(--accent-yellow)] font-medium">
-              Sel : {cursorPos.selectedChars}
+              (Sel {cursorPos.selectedChars})
             </span>
           )}
         </div>
@@ -52,17 +90,17 @@ export const StatusBar: React.FC = () => {
 
         <div className="hidden sm:flex items-center gap-3">
           <span>
-            Lines :{" "}
+            Lines{" "}
             <strong className="text-[var(--text-main)]">{linesCount}</strong>
           </span>
           <span>
-            Length :{" "}
+            Length{" "}
             <strong className="text-[var(--text-main)]">
               {charsCount.toLocaleString()}
             </strong>
           </span>
           <span>
-            Size :{" "}
+            Size{" "}
             <strong className="text-[var(--text-main)]">
               {formatByteSize(byteSize)}
             </strong>
@@ -70,60 +108,107 @@ export const StatusBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Phải: Encoding, Line Endings, Save Status & Language */}
+      {/* Phải: Cloud Sync, Encoding, Line Endings, Save Status & Language */}
       <div className="flex items-center gap-3">
-        {/* Status indicator */}
+        {showCloudIndicator && (
+          <>
+            <button
+              type="button"
+              onClick={() => openModal("cloudSync")}
+              className="flex items-center gap-1 hover:text-[var(--text-highlight)] transition-colors cursor-pointer"
+              title={
+                syncRuntime?.lastError ||
+                (syncRuntime?.phase === "dirty"
+                  ? "Cloud Sync: Unsynced changes waiting to upload (click to manage)"
+                  : `Cloud Sync: ${syncRuntime?.phase ?? "synced"} (click to manage)`)
+              }
+            >
+              {syncRuntime?.phase === "syncing" ? (
+                <RefreshCw className="w-3 h-3 animate-spin text-[var(--accent-blue)]" />
+              ) : syncRuntime?.phase === "conflict" ? (
+                <AlertTriangle className="w-3 h-3 text-[var(--status-warning-text)]" />
+              ) : syncRuntime?.phase === "offline" ||
+                syncRuntime?.phase === "auth-expired" ? (
+                <CloudOff className="w-3 h-3 text-[var(--status-danger-text)]" />
+              ) : syncRuntime?.phase === "error" ? (
+                <AlertCircle className="w-3 h-3 text-[var(--status-danger-text)]" />
+              ) : syncRuntime?.phase === "dirty" ? (
+                <Cloud className="w-3 h-3 text-[var(--status-warning-text)]" />
+              ) : (
+                <Cloud className="w-3 h-3 text-[var(--accent)]" />
+              )}
+              <span className="hidden lg:inline">
+                {syncRuntime?.phase === "syncing"
+                  ? "Syncing"
+                  : syncRuntime?.phase === "conflict"
+                    ? "Conflict"
+                    : syncRuntime?.phase === "dirty"
+                      ? "Unsynced"
+                      : syncRuntime?.phase === "offline"
+                        ? "Offline"
+                        : syncRuntime?.phase === "auth-expired"
+                          ? "Reconnect"
+                          : syncRuntime?.phase === "error"
+                            ? "Sync Error"
+                            : syncRuntime?.phase === "paused-locked"
+                              ? "Locked"
+                              : "Synced"}
+              </span>
+            </button>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+          </>
+        )}
+
+        {/* File save status indicator */}
         <div className="flex items-center gap-1">
           {activeTab.isModified ? (
-            <span className="flex items-center gap-1 text-[var(--accent-red)]">
+            <span
+              className="flex items-center gap-1 text-[var(--accent-red)]"
+              title="File status: unsaved changes in this tab"
+            >
               <AlertCircle className="w-3 h-3" />
               <span className="hidden md:inline">Modified</span>
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-[var(--accent)]">
+            <span
+              className="flex items-center gap-1 text-[var(--accent)]"
+              title="File status: no unsaved changes in this tab"
+            >
               <CheckCircle2 className="w-3 h-3" />
               <span className="hidden md:inline">Saved</span>
             </span>
           )}
         </div>
 
-        <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+        <div className="hidden sm:block h-3 w-[1px] bg-[var(--border-color)]" />
 
-        <span>
+        <span
+          className="hidden sm:inline"
+          title={`Line ending: ${activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}`}
+        >
           {activeTab.lineEnding === "CRLF" ? "Windows (CRLF)" : "Unix (LF)"}
         </span>
 
-        <div className="h-3 w-[1px] bg-[var(--border-color)]" />
+        {!activeTab.imageDataUrl && (
+          <>
+            <div className="h-3 w-[1px] bg-[var(--border-color)]" />
 
-        <DropdownMenu
-          align="right"
-          alignGutter
-          trigger={
-            <span
-              className="cursor-pointer hover:text-[var(--text-highlight)] hover:underline decoration-dotted transition-colors"
-              title="Click to change encoding"
+            <DropdownMenu
+              align="right"
+              alignGutter
+              trigger={
+                <span
+                  className="cursor-pointer hover:text-[var(--text-highlight)] hover:underline decoration-dotted transition-colors"
+                  title={`Encoding: ${getEncodingDescriptor(activeTab.encoding).label} (click to change)`}
+                >
+                  {getEncodingDescriptor(activeTab.encoding).shortLabel}
+                </span>
+              }
             >
-              {activeTab.encoding || "UTF-8"}
-            </span>
-          }
-        >
-          {COMMON_ENCODINGS.map((enc) => (
-            <DropdownMenu.Item
-              key={enc.id}
-              label={enc.label}
-              checked={activeTab.encoding === enc.id}
-              onSelect={() => setEncodingForActiveTab(enc.id)}
-            />
-          ))}
-          <DropdownMenu.Separator />
-          {COMMON_ENCODINGS.map((enc) => (
-            <DropdownMenu.Item
-              key={`convert-${enc.id}`}
-              label={`Convert to ${enc.label}`}
-              onSelect={() => convertEncodingForActiveTab(enc.id)}
-            />
-          ))}
-        </DropdownMenu>
+              <EncodingMenuItems />
+            </DropdownMenu>
+          </>
+        )}
 
         <div className="h-3 w-[1px] bg-[var(--border-color)]" />
 

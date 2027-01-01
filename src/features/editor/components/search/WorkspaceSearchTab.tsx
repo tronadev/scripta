@@ -1,86 +1,142 @@
 import React from "react";
-import { FolderSearch, FileText } from "lucide-react";
+import { FolderSearch, FileText, Eraser, Replace } from "lucide-react";
 import type {
   SearchOptions,
   WorkspaceMatchResult,
   SearchMatch,
 } from "../../services/searchService";
 import { SearchOptionsPanel } from "./SearchOptionsPanel";
+import {
+  SEARCH_ACTION_DIVIDER_CLASS,
+  SEARCH_ACTIONS_COL_CLASS,
+  SEARCH_BTN_COMPACT_CLASS,
+  SEARCH_BTN_PRIMARY_CLASS,
+  SEARCH_BTN_SECONDARY_CLASS,
+  SEARCH_INPUT_CLASS,
+  SEARCH_LABEL_CLASS,
+  SEARCH_TAB_GRID_CLASS,
+} from "./searchLayout";
 
 interface WorkspaceSearchTabProps {
   options: SearchOptions;
   onChangeOptions: (opts: SearchOptions) => void;
   onSearchWorkspace: () => void;
+  onClearResults: () => void;
+  onSwitchToReplace: () => void;
   results: WorkspaceMatchResult[];
+  openTabCount: number;
   onSelectResult: (tabId: string, line: number, from: number, to: number) => void;
-  onClose: () => void;
 }
 
 export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
   options,
   onChangeOptions,
   onSearchWorkspace,
+  onClearResults,
+  onSwitchToReplace,
   results,
+  openTabCount,
   onSelectResult,
-  onClose,
 }) => {
   const totalMatches = results.reduce(
     (acc, item) => acc + item.matches.length,
     0,
   );
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      onSearchWorkspace();
+    }
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_170px] gap-3">
+    <div>
+      <div className={SEARCH_TAB_GRID_CLASS}>
         <div className="space-y-2.5">
           <div>
-            <label className="block text-[10px] uppercase font-bold text-[var(--text-muted)] mb-1">
-              Find what:
-            </label>
+            <label className={SEARCH_LABEL_CLASS}>Find what:</label>
             <input
               type="text"
               value={options.findText}
               onChange={(e) =>
                 onChangeOptions({ ...options, findText: e.target.value })
               }
-              placeholder="Search across all tabs in workspace..."
-              className="w-full px-2.5 py-1.5 rounded-sm bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
+              onKeyDown={handleKeyDown}
+              placeholder="Search open workspace tabs..."
+              className={SEARCH_INPUT_CLASS}
               autoFocus
             />
           </div>
 
-          <div>
-            <label className="block text-[10px] uppercase font-bold text-[var(--text-muted)] mb-1">
-              File Filters (e.g. *.md, *.ts, or leave empty):
-            </label>
-            <input
-              type="text"
-              value={options.tabFilters || ""}
-              onChange={(e) =>
-                onChangeOptions({ ...options, tabFilters: e.target.value })
-              }
-              placeholder="*.*"
-              className="w-full px-2.5 py-1.5 rounded-sm bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-main)] font-mono text-xs focus:outline-none focus:border-[var(--accent)]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label className={SEARCH_LABEL_CLASS}>Include files:</label>
+              <input
+                type="text"
+                value={options.tabFilters || ""}
+                onChange={(e) =>
+                  onChangeOptions({ ...options, tabFilters: e.target.value })
+                }
+                onKeyDown={handleKeyDown}
+                placeholder="*.md, *.ts"
+                className={SEARCH_INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label className={SEARCH_LABEL_CLASS}>Exclude:</label>
+              <input
+                type="text"
+                value={options.excludeFilters || ""}
+                onChange={(e) =>
+                  onChangeOptions({ ...options, excludeFilters: e.target.value })
+                }
+                onKeyDown={handleKeyDown}
+                placeholder="*.min.js, *.log"
+                className={SEARCH_INPUT_CLASS}
+              />
+            </div>
           </div>
+
+          <p className="text-[0.625rem] text-[var(--text-subtle)]">
+            Scope: {openTabCount} open tab{openTabCount === 1 ? "" : "s"} in workspace
+          </p>
         </div>
 
         {/* Action Buttons Column */}
-        <div className="flex flex-col gap-1.5">
+        <div className={SEARCH_ACTIONS_COL_CLASS}>
           <button
             onClick={onSearchWorkspace}
             disabled={!options.findText}
-            className="w-full px-3 py-2 rounded-sm bg-accent text-accent-contrast font-medium hover:brightness-110 disabled:opacity-50 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+            className={SEARCH_BTN_PRIMARY_CLASS}
           >
-            <FolderSearch className="w-4 h-4" />
+            <FolderSearch className="w-3.5 h-3.5 shrink-0" />
             <span>Find All</span>
           </button>
 
           <button
-            onClick={onClose}
-            className="w-full px-3 py-1.5 rounded-sm hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs transition-colors cursor-pointer mt-1"
+            onClick={onClearResults}
+            disabled={results.length === 0}
+            className={SEARCH_BTN_SECONDARY_CLASS}
           >
-            Close
+            <Eraser className="w-3.5 h-3.5 shrink-0 text-[var(--status-danger-text)]" />
+            <span>Clear Results</span>
+          </button>
+
+          <div
+            className={SEARCH_ACTION_DIVIDER_CLASS}
+            role="separator"
+            aria-hidden="true"
+          />
+
+          <button
+            onClick={onSwitchToReplace}
+            disabled={!options.findText}
+            className={SEARCH_BTN_COMPACT_CLASS}
+            title="Switch to Replace tab with current query"
+          >
+            <Replace className="w-3.5 h-3.5 shrink-0 text-[var(--accent-blue)]" />
+            <span>Replace in Tabs</span>
           </button>
         </div>
       </div>
@@ -93,20 +149,21 @@ export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
 
       {/* Results View */}
       {results.length > 0 && (
-        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+        <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[var(--text-highlight)]">
-              Results: {totalMatches} matches across {results.length} files
+              Results: {totalMatches} match{totalMatches === 1 ? "" : "es"} across{" "}
+              {results.length} tab{results.length === 1 ? "" : "s"}
             </span>
           </div>
 
           <div className="max-h-48 overflow-y-auto space-y-2 pr-1 border border-[var(--border-color)] rounded p-2 bg-[var(--bg-app)]/60 text-xs">
             {results.map((res) => (
               <div key={res.tabId} className="space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] text-[11px] sticky top-0 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-xs border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] text-[0.6875rem] sticky top-0 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-xs border border-[var(--border-subtle)]">
                   <FileText className="w-3.5 h-3.5 text-[var(--accent-yellow)]" />
                   <span>{res.tabName}</span>
-                  <span className="text-[10px] text-[var(--text-muted)] font-normal">
+                  <span className="text-[0.625rem] text-[var(--text-muted)] font-normal">
                     ({res.matches.length})
                   </span>
                 </div>
@@ -118,9 +175,9 @@ export const WorkspaceSearchTab: React.FC<WorkspaceSearchTabProps> = ({
                       onClick={() =>
                         onSelectResult(res.tabId, m.line, m.from, m.to)
                       }
-                      className="w-full text-left font-mono text-[11px] px-1.5 py-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-baseline gap-2 transition-colors cursor-pointer"
+                      className="w-full text-left font-mono text-[0.6875rem] px-1.5 py-1 rounded hover:bg-[var(--bg-tab-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-baseline gap-2 transition-colors cursor-pointer"
                     >
-                      <span className="text-[var(--text-subtle)] text-[10px] w-6 shrink-0 text-right">
+                      <span className="text-[var(--text-subtle)] text-[0.625rem] w-6 shrink-0 text-right">
                         :{m.line}
                       </span>
                       <span className="truncate">{m.lineText}</span>

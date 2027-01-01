@@ -1,23 +1,29 @@
 import { useCallback } from "react";
 import { useEditorView } from "../context/useEditorView";
 import { useEditorStore } from "../../tabs/store";
+import { useSettingsStore } from "../../settings/store/settingsStore";
+import type { EditorPaneId } from "../bridge/types";
 import * as cmd from "../../../core/utils/editorCommands";
-import * as bookmarkOps from "../services/bookmarkExtension";
+import { getBookmarksFromContent } from "../../../core/utils/bookmarkUtils";
+import {
+  formatJsonContent,
+  minifyJsonContent,
+  sortJsonContentKeys,
+} from "../../preview/services/jsonTableOps";
 
-export function useEditorCommands() {
-  const { viewRef } = useEditorView();
+export function useEditorCommands(paneId?: EditorPaneId) {
+  const { getPaneBridge } = useEditorView();
   const activeTabId = useEditorStore((s) => s.activeTabId);
   const convertLineEnding = useEditorStore((s) => s.convertLineEnding);
   const insertDateTime = useEditorStore((s) => s.insertDateTime);
 
   const runWithView = useCallback(
     (fn: (view: import("@codemirror/view").EditorView) => boolean | void) => {
-      const view = viewRef.current;
-      if (!view) return;
-      fn(view);
-      view.focus();
+      const bridge = getPaneBridge(paneId);
+      if (!bridge) return;
+      bridge.runCommand(fn);
     },
-    [viewRef],
+    [getPaneBridge, paneId],
   );
 
   return {
@@ -60,6 +66,40 @@ export function useEditorCommands() {
     // Unicode conversions
     toggleUnicodeHex: () => runWithView(cmd.toggleUnicodeHex),
 
+    // JSON transforms (respects jsonIndent preference and locked tabs)
+    formatJson: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const indent = useSettingsStore.getState().settings.jsonIndent ?? 2;
+      const next = formatJsonContent(tab.content, indent);
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
+    minifyJson: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const next = minifyJsonContent(tab.content);
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
+    sortJsonKeys: () => {
+      if (!activeTabId) return;
+      const { tabs, updateTabContent } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab || tab.isLocked || tab.language !== "json") return;
+      const indent = useSettingsStore.getState().settings.jsonIndent ?? 2;
+      const next = sortJsonContentKeys(tab.content, indent, "asc");
+      if (next !== null && next !== tab.content) {
+        updateTabContent(activeTabId, next);
+      }
+    },
+
     // Document operations (Store level)
     convertLineEnding: (target: "CRLF" | "LF") => {
       if (activeTabId) convertLineEnding(activeTabId, target);
@@ -73,17 +113,18 @@ export function useEditorCommands() {
             now.toLocaleDateString()
           : now.toLocaleString();
 
-      if (viewRef.current) {
-        runWithView((v) => cmd.insertTextAtCursor(v, text));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.insertText(text);
       } else if (activeTabId) {
         insertDateTime(activeTabId, format);
       }
     },
     insertText: (text: string) => {
-      if (viewRef.current) {
-        runWithView((v) => cmd.insertTextAtCursor(v, text));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.insertText(text);
       } else if (activeTabId) {
-        // Fallback if editor view not mounted
         const { tabs, updateTabContent } = useEditorStore.getState();
         const tab = tabs.find((t) => t.id === activeTabId);
         if (tab) updateTabContent(activeTabId, tab.content + text);
@@ -94,55 +135,65 @@ export function useEditorCommands() {
     foldAll: () => runWithView(cmd.cmFoldAll),
     unfoldAll: () => runWithView(cmd.cmUnfoldAll),
 
-    // Line Bookmarking
+    // Line Bookmarking (routed through IEditorBridge with preview-only store fallback)
     toggleBookmark: (line?: number) => {
-      runWithView((v) => bookmarkOps.toggleBookmarkAtCursor(v, line));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.toggleBookmark(line);
+        return;
+      }
+      if (line === undefined || !activeTabId) return;
+      const { tabs, updateTabBookmarks } = useEditorStore.getState();
+      const tab = tabs.find((t) => t.id === activeTabId);
+      if (!tab) return;
+      const current = tab.bookmarks ?? [];
+      const next = current.includes(line)
+        ? current.filter((n) => n !== line)
+        : [...current, line];
+      updateTabBookmarks(activeTabId, next);
     },
     nextBookmark: () => {
-      runWithView((v) => bookmarkOps.jumpToNextBookmark(v));
+      return getPaneBridge(paneId)?.nextBookmark() ?? false;
     },
     prevBookmark: () => {
-      runWithView((v) => bookmarkOps.jumpToPrevBookmark(v));
+      return getPaneBridge(paneId)?.prevBookmark() ?? false;
     },
     clearBookmarks: () => {
-      runWithView((v) => bookmarkOps.clearAllBookmarks(v));
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        bridge.clearBookmarks();
+        return;
+      }
+      if (activeTabId) {
+        useEditorStore.getState().updateTabBookmarks(activeTabId, []);
+      }
     },
     jumpToBookmark: (line: number) => {
-      runWithView((v) => bookmarkOps.jumpToLine(v, line));
+      getPaneBridge(paneId)?.jumpToBookmark(line);
     },
     getBookmarks: () => {
-      if (!viewRef.current) return [];
-      return bookmarkOps.getBookmarkedLines(viewRef.current);
+      const bridge = getPaneBridge(paneId);
+      if (bridge) {
+        return bridge.getBookmarks();
+      }
+      if (!activeTabId) return [];
+      const tab = useEditorStore
+        .getState()
+        .tabs.find((t) => t.id === activeTabId);
+      if (!tab) return [];
+      return getBookmarksFromContent(tab.content, tab.bookmarks);
     },
+
     // Navigation / Go to
     goToLine: (lineNum: number, col = 1) => {
-      runWithView((v) => {
-        const doc = v.state.doc;
-        const targetLineNum = Math.max(1, Math.min(lineNum, doc.lines));
-        const line = doc.line(targetLineNum);
-        const targetCol = Math.max(1, col);
-        const colOffset = Math.min(targetCol - 1, line.length);
-        const targetPos = line.from + colOffset;
-
-        v.dispatch({
-          selection: { anchor: targetPos },
-          scrollIntoView: true,
-        });
-      });
+      getPaneBridge(paneId)?.goToLine(lineNum, col);
     },
     goToOffset: (offset: number) => {
-      runWithView((v) => {
-        const doc = v.state.doc;
-        const targetOffset = Math.max(0, Math.min(offset, doc.length));
-        v.dispatch({
-          selection: { anchor: targetOffset },
-          scrollIntoView: true,
-        });
-      });
+      getPaneBridge(paneId)?.goToOffset(offset);
     },
     getCurrentPosition: () => {
-      const v = viewRef.current;
-      if (!v) {
+      const bridge = getPaneBridge(paneId);
+      if (!bridge) {
         return {
           line: 1,
           col: 1,
@@ -151,15 +202,7 @@ export function useEditorCommands() {
           maxOffset: 0,
         };
       }
-      const head = v.state.selection.main.head;
-      const lineObj = v.state.doc.lineAt(head);
-      return {
-        line: lineObj.number,
-        col: head - lineObj.from + 1,
-        maxLines: v.state.doc.lines,
-        offset: head,
-        maxOffset: v.state.doc.length,
-      };
+      return bridge.getCursorSnapshot();
     },
   };
 }

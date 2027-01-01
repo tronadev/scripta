@@ -4,22 +4,24 @@ import {
   PinOff,
   Lock,
   Unlock,
+  Columns2,
   FolderSymlink,
+  Info,
   X,
   XCircle,
   ArrowRightToLine,
   FileCheck2,
   Trash2,
-  Layout,
-  Check,
   Layers,
   Plus,
   Ungroup,
 } from "lucide-react";
 import { useEditorStore } from "../store";
+import { useSplitEditorStore } from "../../editor/store/splitEditorStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
-import type { FileTab, TabBarPosition } from "../../../core/types/file.types";
-import { TAB_BAR_POSITION_OPTIONS } from "../../../core/constants/tabBarPositions";
+import { useUiStore } from "../../../app/store/uiStore";
+import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
+import type { FileTab } from "../../../core/types/file.types";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
 import { ContextMenu } from "../../../shared/components/ContextMenu";
 import { dialog } from "../../../shared/dialog/dialogStore";
@@ -47,9 +49,6 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const closeAllTabsWithPrompt = useEditorStore(
     (s) => s.closeAllTabsWithPrompt,
   );
-  const moveTabToWorkspace = useEditorStore((s) => s.moveTabToWorkspace);
-  const tabBarPosition = useEditorStore((s) => s.settings.tabBarPosition);
-  const updateSettings = useEditorStore((s) => s.updateSettings);
   const tabGroups = useEditorStore((s) => s.tabGroups);
   const createTabGroup = useEditorStore((s) => s.createTabGroup);
   const assignTabToGroup = useEditorStore((s) => s.assignTabToGroup);
@@ -59,7 +58,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
   const otherWorkspaces = workspaces.filter((w) => w.id !== activeWorkspaceId);
 
   return (
-    <ContextMenu x={x} y={y} onClose={onClose}>
+    <ContextMenu x={x} y={y} onClose={onClose} mobileTitle={tab.name}>
       {/* 1. Pin / Unpin */}
       <ContextMenu.Item
         label={tab.isPinned ? "Unpin" : "Pin"}
@@ -107,7 +106,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
             });
             const trimmed = name?.trim();
             if (trimmed) {
-              createTabGroup(trimmed, "emerald", tab.id);
+              createTabGroup(trimmed, "blue", tab.id);
             }
           }}
         />
@@ -141,7 +140,16 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         />
       )}
 
-      {/* 5. Move to Workspace Submenu */}
+      {/* 5. Open in Split Editor */}
+      <ContextMenu.Item
+        label="Open in Split Editor"
+        icon={<Columns2 className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+        onSelect={() => {
+          useSplitEditorStore.getState().openSplitEditor(tab.id);
+        }}
+      />
+
+      {/* 6. Move to Workspace Submenu */}
       <ContextMenu.Sub
         label="Move to Workspace"
         icon={
@@ -149,7 +157,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         }
       >
         {otherWorkspaces.length === 0 ? (
-          <div className="px-3 py-1.5 text-[11px] text-[var(--text-muted)] italic">
+          <div className="px-3 py-1.5 text-[0.6875rem] text-[var(--text-muted)] italic">
             No other workspaces
           </div>
         ) : (
@@ -158,12 +166,22 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
               key={ws.id}
               label={ws.name}
               onSelect={() => {
-                void moveTabToWorkspace(tab.id, ws.id);
+                void workspaceCoordinator.moveTabToWorkspace(tab.id, ws.id);
               }}
             />
           ))
         )}
       </ContextMenu.Sub>
+
+      {/* 7. Tab Information */}
+      <ContextMenu.Item
+        label="Tab Information"
+        icon={<Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+        commandId="file.tabInfo"
+        onSelect={() => {
+          useUiStore.getState().openModal("tabInfo", { tabId: tab.id });
+        }}
+      />
 
       <ContextMenu.Separator />
 
@@ -171,7 +189,7 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
       <ContextMenu.Item
         label="Close"
         icon={<X className="w-3.5 h-3.5 text-[var(--accent-red)]" />}
-        shortcut="Alt+W"
+        commandId="file.closeTab"
         onSelect={() => closeTab(tab.id)}
       />
 
@@ -205,40 +223,6 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
         danger
         onSelect={() => void closeAllTabsWithPrompt()}
       />
-
-      <ContextMenu.Separator />
-
-      {/* 10. Tab Bar Position Submenu */}
-      <ContextMenu.Sub
-        label="Tab Bar Position"
-        icon={<Layout className="w-3.5 h-3.5 text-[var(--accent)]" />}
-      >
-        {TAB_BAR_POSITION_OPTIONS.map((pos) => {
-          const isSelected = tabBarPosition === pos.id;
-          return (
-            <ContextMenu.Item
-              key={pos.id}
-              label={
-                <span className="flex items-center justify-between w-full">
-                  <span>{pos.shortLabel || pos.label}</span>
-                  {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 ml-2" />
-                  )}
-                </span>
-              }
-              icon={pos.icon}
-              className={
-                isSelected
-                  ? "text-[var(--accent)] font-medium bg-[var(--accent)]/10"
-                  : ""
-              }
-              onSelect={() => {
-                updateSettings({ tabBarPosition: pos.id as TabBarPosition });
-              }}
-            />
-          );
-        })}
-      </ContextMenu.Sub>
     </ContextMenu>
   );
 };

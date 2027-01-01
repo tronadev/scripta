@@ -1,55 +1,52 @@
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useTransition,
-  useActionState,
-} from "react";
-import {
-  Cloud,
-  Lock,
-  Unlock,
-  Upload,
-  Download,
-  Trash2,
-  CheckCircle,
-  AlertCircle,
-  RefreshCw,
-  ShieldCheck,
-  Info,
-  ChevronDown,
-  CloudOff,
-  UploadCloud,
-} from "lucide-react";
-import { useCloudStorageStore } from "../store/cloudStorageStore";
-import { dropboxAdapter } from "../adapters/dropboxAdapter";
-import { githubAdapter } from "../adapters/githubAdapter";
-import {
-  workspaceSyncService,
-  type SyncedWorkspaceFileInfo,
-} from "../services/workspaceSyncService";
-import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
-import {
-  type StorageProviderId,
-  type CloudStorageAdapter,
-  CLOUD_PROVIDER_NAMES,
-} from "../types/storage.types";
-import { dialog } from "../../../shared/dialog/dialogStore";
+import React, { lazy, Suspense } from "react";
+import { Cloud, Info, ChevronDown, RefreshCw, KeyRound } from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
-import { EmptyState } from "../../../shared/components/EmptyState";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
-import { GitHubConfigForm } from "./providers/GitHubConfigForm";
-import { DropboxConfigView } from "./providers/DropboxConfigView";
-import { formatDateTime } from "../../../core/utils/dateUtils";
+import { SegmentedControl } from "../../../shared/components/SegmentedControl";
+import { MODAL_LAYOUT } from "../../../shared/constants/modal";
+import { useUiStore } from "../../../app/store/uiStore";
+import {
+  useCloudSyncController,
+  type CloudSyncTab,
+} from "../hooks/useCloudSyncController";
+import { ProviderConnectionView } from "./providers/ProviderConnectionView";
+import { SyncUploadPanel } from "./cloud-sync/SyncUploadPanel";
+import { RemoteWorkspaceList } from "./cloud-sync/RemoteWorkspaceList";
 
-const CLOUD_ADAPTERS: Record<StorageProviderId, CloudStorageAdapter> = {
-  dropbox: dropboxAdapter,
-  github: githubAdapter,
-};
+const ConflictResolverModal = lazy(() =>
+  import("./cloud-sync/ConflictResolverModal").then((m) => ({
+    default: m.ConflictResolverModal,
+  })),
+);
 
-const getCloudAdapter = (id: StorageProviderId): CloudStorageAdapter =>
-  CLOUD_ADAPTERS[id];
+const TAB_OPTIONS = [
+  { value: "sync" as const, label: "Sync Current" },
+  { value: "restore" as const, label: "Cloud List" },
+  { value: "settings" as const, label: "Connection" },
+];
+
+const NAV_ITEMS: Array<{
+  id: CloudSyncTab;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  {
+    id: "sync",
+    label: "Sync Current",
+    icon: <RefreshCw className="w-4 h-4" />,
+  },
+  {
+    id: "restore",
+    label: "Cloud List",
+    icon: <Cloud className="w-4 h-4" />,
+  },
+  {
+    id: "settings",
+    label: "Connection",
+    icon: <KeyRound className="w-4 h-4" />,
+  },
+];
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -60,826 +57,338 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const [selectedProvider, setSelectedProvider] =
-    useState<StorageProviderId>("dropbox");
-  const [activeTab, setActiveTab] = useState<"sync" | "restore" | "settings">(
-    "sync",
-  );
-
-  // Store bindings
-  const isDropboxConnected = useCloudStorageStore((s) => s.isDropboxConnected);
-  const isGitHubConnected = useCloudStorageStore((s) => s.isGitHubConnected);
-  const githubAuth = useCloudStorageStore((s) => s.githubAuth);
-  const disconnectProvider = useCloudStorageStore((s) => s.disconnectProvider);
-  const initCloudStatus = useCloudStorageStore((s) => s.initCloudStatus);
-
-  // Workspaces
-  const workspaces = useWorkspaceStore((s) => s.workspaces);
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
-  const markWorkspaceSynced = useWorkspaceStore((s) => s.markWorkspaceSynced);
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-
-  // Upload/Sync State
-  const [isEncrypted, setIsEncrypted] = useState(false);
-  const [masterPassword, setMasterPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isUploading, startUploadTransition] = useTransition();
-  const [syncSuccessMsg, setSyncSuccessMsg] = useState<string | null>(null);
-  const [syncErrorMsg, setSyncErrorMsg] = useState<string | null>(null);
-
-  // Remote List & Restore State
-  const [remoteFiles, setRemoteFiles] = useState<SyncedWorkspaceFileInfo[]>([]);
-  const [isLoadingList, setIsLoadingList] = useState(false);
-  const [restoringFile, setRestoringFile] = useState<string | null>(null);
-
-  // Centralized current adapter
-  const currentAdapter = getCloudAdapter(selectedProvider);
-  const currentProviderName = CLOUD_PROVIDER_NAMES[selectedProvider];
-
-  const isCurrentProviderConnected =
-    selectedProvider === "dropbox" ? isDropboxConnected : isGitHubConnected;
-
-  // React 19 useActionState for GitHub Form configuration
-  const [, submitGitHubAction, isSavingGitHub] = useActionState(
-    async (_prevState: unknown, formData: FormData) => {
-      const token = (formData.get("token") as string)?.trim();
-      const owner = (formData.get("owner") as string)?.trim();
-      const repo = (formData.get("repo") as string)?.trim();
-      const branch = (formData.get("branch") as string)?.trim() || "main";
-
-      setSyncErrorMsg(null);
-      setSyncSuccessMsg(null);
-
-      if (!token || !owner || !repo) {
-        setSyncErrorMsg(
-          "Please fill in GitHub Token, Owner/Username, and Repo.",
-        );
-        return null;
-      }
-
-      try {
-        await githubAdapter.configure(token, owner, repo, branch);
-        await initCloudStatus();
-        setSyncSuccessMsg("GitHub connected and verified successfully!");
-        setActiveTab("sync");
-        return { success: true };
-      } catch (err: unknown) {
-        setSyncErrorMsg(
-          err instanceof Error ? err.message : "GitHub configuration failed.",
-        );
-        return { error: true };
-      }
-    },
-    null,
-  );
-
-  const loadRemoteList = async () => {
-    if (!isCurrentProviderConnected) {
-      setRemoteFiles([]);
-      return;
-    }
-    setIsLoadingList(true);
-    setSyncErrorMsg(null);
-    try {
-      const list =
-        await workspaceSyncService.listRemoteWorkspaces(currentAdapter);
-      setRemoteFiles(list);
-    } catch (err: unknown) {
-      setSyncErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Failed to list remote workspaces.",
-      );
-    } finally {
-      setIsLoadingList(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      initCloudStatus();
-      setSyncSuccessMsg(null);
-      setSyncErrorMsg(null);
-    }
-  }, [isOpen, initCloudStatus]);
-
-  // Load remote list when modal is opened or provider changes, so badge status is always up to date
-  useEffect(() => {
-    if (isOpen && isCurrentProviderConnected) {
-      loadRemoteList();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, selectedProvider, isCurrentProviderConnected]);
-
-  // Lightweight O(1) computation for the 4 Badge states
-  const workspaceSyncState = useMemo<{
-    state: "not-connected" | "new" | "modified" | "synced";
-    label: string;
-    description: string;
-  }>(() => {
-    if (!isCurrentProviderConnected) {
-      return {
-        state: "not-connected",
-        label: "Not Connected",
-        description: "Connect this provider to enable cloud synchronization.",
-      };
-    }
-
-    if (!activeWorkspace) {
-      return {
-        state: "new",
-        label: "Ready",
-        description: "No workspace loaded.",
-      };
-    }
-
-    // Check if cloud has a file for active workspace ID
-    const matchingRemote = remoteFiles.find(
-      (f) => f.workspaceId === activeWorkspace.id,
-    );
-
-    if (!matchingRemote) {
-      return {
-        state: "new",
-        label: "New",
-        description:
-          "This workspace has never been uploaded to this cloud account.",
-      };
-    }
-
-    // Compare timestamps O(1)
-    const lastSynced =
-      activeWorkspace.lastSyncedAt || matchingRemote.updatedAt || 0;
-    if (activeWorkspace.updatedAt > lastSynced) {
-      return {
-        state: "modified",
-        label: "Modified",
-        description: "Workspace has local edits since the last cloud sync.",
-      };
-    }
-
-    return {
-      state: "synced",
-      label: "Synced",
-      description: "Local workspace is completely in sync with cloud storage.",
-    };
-  }, [isCurrentProviderConnected, activeWorkspace, remoteFiles]);
-
-  const handleDropboxConnect = async () => {
-    try {
-      await dropboxAdapter.startAuthFlow();
-    } catch (err: unknown) {
-      setSyncErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Failed to initiate Dropbox login.",
-      );
-    }
-  };
-
-  const handleUpload = () => {
-    if (!activeWorkspace) return;
-    setSyncSuccessMsg(null);
-    setSyncErrorMsg(null);
-
-    if (isEncrypted) {
-      if (!masterPassword || masterPassword.length < 6) {
-        setSyncErrorMsg("Master Password must be at least 6 characters long.");
-        return;
-      }
-      if (masterPassword !== confirmPassword) {
-        setSyncErrorMsg("Passwords do not match. Please verify.");
-        return;
-      }
-    }
-
-    startUploadTransition(async () => {
-      try {
-        const syncTime = Date.now();
-        await workspaceSyncService.uploadWorkspace(
-          currentAdapter,
-          activeWorkspace,
-          {
-            isEncrypted,
-            password: isEncrypted ? masterPassword : undefined,
-          },
-          syncTime,
-        );
-
-        await markWorkspaceSynced(
-          activeWorkspace.id,
-          selectedProvider,
-          syncTime,
-        );
-
-        // Optimistically update remote file in state so badge and list update immediately
-        const sanitizedName = activeWorkspace.name
-          .trim()
-          .replace(/[^a-zA-Z0-9_\-\s]/g, "")
-          .replace(/\s+/g, "_");
-        const ext = isEncrypted ? "enc" : "json";
-        const newFilePath = `workspaces/${sanitizedName || "workspace"}__${activeWorkspace.tabs.length}tabs__${syncTime}__${activeWorkspace.id}.${ext}`;
-
-        setRemoteFiles((prev) => {
-          const filtered = prev.filter(
-            (f) => f.workspaceId !== activeWorkspace.id,
-          );
-          return [
-            {
-              name: activeWorkspace.name,
-              fileName: newFilePath.split("/").pop() || "",
-              workspaceId: activeWorkspace.id,
-              tabCount: activeWorkspace.tabs.length,
-              path: newFilePath,
-              isEncrypted,
-              updatedAt: syncTime,
-            },
-            ...filtered,
-          ];
-        });
-
-        // Background reload to reconcile
-        loadRemoteList();
-
-        setSyncSuccessMsg(
-          `Workspace "${activeWorkspace.name}" synced successfully to ${currentAdapter.name}!`,
-        );
-        setMasterPassword("");
-        setConfirmPassword("");
-      } catch (err: unknown) {
-        setSyncErrorMsg(
-          err instanceof Error
-            ? err.message
-            : "Failed to sync workspace to cloud.",
-        );
-      }
-    });
-  };
-
-  const handleRestore = async (file: SyncedWorkspaceFileInfo) => {
-    setSyncSuccessMsg(null);
-    setSyncErrorMsg(null);
-
-    let pwd: string | undefined;
-
-    if (file.isEncrypted) {
-      const input = await dialog.prompt({
-        title: "Decrypt & Restore Workspace",
-        message: `Enter the Master Password to unlock "${file.name}":`,
-        placeholder: "Master password...",
-        inputType: "password",
-        confirmText: "Decrypt & Restore",
-        cancelText: "Cancel",
-        validate: (v) => (!v || !v.trim() ? "Password is required" : null),
-      });
-
-      if (!input) return;
-      pwd = input;
-    }
-
-    setRestoringFile(file.path);
-
-    try {
-      const restored = await workspaceSyncService.restoreWorkspace(
-        currentAdapter,
-        file.path,
-        pwd,
-      );
-
-      if (!restored) {
-        // User cancelled in confirmation dialog
-        return;
-      }
-
-      setSyncSuccessMsg(
-        `Workspace "${restored.name}" restored successfully and activated!`,
-      );
-      onClose();
-    } catch (err: unknown) {
-      setSyncErrorMsg(
-        err instanceof Error ? err.message : "Failed to restore workspace.",
-      );
-    } finally {
-      setRestoringFile(null);
-    }
-  };
-
-  const handleDeleteRemote = async (file: SyncedWorkspaceFileInfo) => {
-    const confirmed = await dialog.confirm({
-      title: "Delete Cloud Workspace",
-      message: `Are you sure you want to delete "${file.name}" from ${currentProviderName}? This action cannot be undone.`,
-      confirmText: "Delete",
-      cancelText: "Cancel",
-      variant: "danger",
-    });
-
-    if (!confirmed) return;
-
-    try {
-      await workspaceSyncService.deleteRemoteWorkspace(
-        currentAdapter,
-        file.path,
-      );
-      setRemoteFiles((prev) => prev.filter((f) => f.path !== file.path));
-    } catch (err: unknown) {
-      setSyncErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Failed to delete remote workspace.",
-      );
-    }
-  };
-
-  const handleShowServiceInfo = async (
-    e: React.MouseEvent,
-    provider: StorageProviderId,
-  ) => {
-    e.stopPropagation();
-    if (provider === "dropbox") {
-      await dialog.alert({
-        title: "Dropbox Storage Details",
-        message:
-          "Dropbox connects via OAuth 2.0 PKCE directly from your browser.\n\n• Dedicated Folder: Files are stored strictly inside your private App Folder at '/Apps/Scripta Text Editor/workspaces/'.\n• Privacy: Scripta cannot view, access, or modify any other files in your Dropbox.\n• Mode: Supports both transparent Raw JSON and Zero-Knowledge AES-GCM Encrypted files.",
-        variant: "info",
-      });
-    } else {
-      await dialog.alert({
-        title: "GitHub Storage Details",
-        message:
-          "GitHub connects using your Personal Access Token (PAT) directly from the client.\n\n• Target Repository: Workspaces are committed directly to the repository and branch of your choice (e.g. 'owner/repo').\n• Security: Your token is stored locally in your browser's IndexedDB and never sent to any intermediary server.\n• Mode: Workspaces can be committed as Raw JSON or AES-GCM Encrypted files.",
-        variant: "info",
-      });
-    }
-  };
+  const controller = useCloudSyncController({ isOpen, onClose });
 
   if (!isOpen) return null;
 
+  const {
+    registeredProviders,
+    providersStatus,
+    isCloudStatusInitialized,
+    lastInitError,
+    clearInitError,
+    currentDescriptor,
+    isCurrentProviderConnected,
+    activeTab,
+    setActiveTab,
+    selectProvider,
+    activeWorkspace,
+    isWorkspaceLocked,
+    workspaceSyncState,
+    isUploading,
+    autoSyncEnabled,
+    autoSyncIntervalSec,
+    autoSyncProviderId,
+    localSnapshots,
+    visibleNotice,
+    clearNotice,
+    showError,
+    remoteFiles,
+    remoteListStatus,
+    remoteListError,
+    isRefreshingList,
+    restoringFileKey,
+    deletingFileKey,
+    isConflictResolverOpen,
+    matchingRemotePath,
+    openConflictResolver,
+    closeConflictResolver,
+    handleConflictResolved,
+    handleRefreshRemoteList,
+    handleStartOAuth,
+    handleUpload,
+    handleRestore,
+    handlePullActiveRemote,
+    handleRestoreSnapshot,
+    handleDeleteRemote,
+    confirmDisconnect,
+    handleProviderConnected,
+    handleToggleAutoSync,
+    handleChangeAutoSyncInterval,
+    handleShowServiceInfo,
+  } = controller;
+
+  const providerDropdown = (
+    <DropdownMenu
+      align="left"
+      trigger={
+        <button
+          type="button"
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-control)] hover:bg-[var(--bg-tab-hover)] border border-[var(--border-color)] text-[var(--text-main)] transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="truncate">{currentDescriptor.name}</span>
+            {isCurrentProviderConnected && (
+              <span
+                className="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0"
+                title="Connected"
+                aria-label="Connected"
+              />
+            )}
+          </span>
+          <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+        </button>
+      }
+    >
+      {registeredProviders.map((provider) => {
+        const connected = Boolean(providersStatus[provider.id]?.connected);
+        return (
+          <DropdownMenu.Item
+            key={provider.id}
+            label={
+              <div className="flex items-center justify-between w-full">
+                <span>{provider.name}</span>
+                {connected && (
+                  <span className="w-2 h-2 rounded-full bg-[var(--accent)] ml-2" />
+                )}
+              </div>
+            }
+            checked={currentDescriptor.id === provider.id}
+            closeOnSelect={true}
+            onSelect={() => selectProvider(provider.id)}
+          />
+        );
+      })}
+    </DropdownMenu>
+  );
+
+  const notifications = (
+    <>
+      {lastInitError && (
+        <div className="mb-3">
+          <InlineBanner
+            message={`Connection error: ${lastInitError}`}
+            variant="error"
+            onDismiss={clearInitError}
+          />
+        </div>
+      )}
+      {visibleNotice && (
+        <div className="mb-3">
+          <InlineBanner
+            message={visibleNotice.message}
+            variant={visibleNotice.variant}
+            onDismiss={clearNotice}
+            autoDismissMs={visibleNotice.variant === "success" ? 6000 : undefined}
+          />
+        </div>
+      )}
+    </>
+  );
+
+  const activeContent = !isCloudStatusInitialized ? (
+    <div
+      role="status"
+      className="h-full min-h-[12rem] flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]"
+    >
+      <RefreshCw className="w-4 h-4 animate-spin" />
+      <span>Checking provider connection...</span>
+    </div>
+  ) : (
+    <>
+      {activeTab === "sync" && (
+        <SyncUploadPanel
+          provider={currentDescriptor}
+          isCurrentProviderConnected={isCurrentProviderConnected}
+          activeWorkspace={activeWorkspace}
+          isWorkspaceLocked={isWorkspaceLocked}
+          workspaceSyncState={workspaceSyncState}
+          isUploading={isUploading}
+          autoSyncEnabled={autoSyncEnabled}
+          autoSyncIntervalSec={autoSyncIntervalSec}
+          autoSyncProviderId={autoSyncProviderId}
+          localSnapshots={localSnapshots}
+          onToggleAutoSync={handleToggleAutoSync}
+          onChangeAutoSyncInterval={handleChangeAutoSyncInterval}
+          onUpload={handleUpload}
+          onUnlockWorkspace={onClose}
+          onPullRemote={() => void handlePullActiveRemote()}
+          onOpenConflictResolver={openConflictResolver}
+          onRestoreSnapshot={(id) => void handleRestoreSnapshot(id)}
+          onOpenSettings={() => setActiveTab("settings")}
+          onStartOAuth={
+            currentDescriptor.startOAuthFlow
+              ? () => void handleStartOAuth()
+              : undefined
+          }
+          onOpenWorkspaceInfo={() => {
+            onClose();
+            useUiStore.getState().openModal("workspaceInfo");
+          }}
+        />
+      )}
+
+      {activeTab === "restore" && (
+        <RemoteWorkspaceList
+          provider={currentDescriptor}
+          isCurrentProviderConnected={isCurrentProviderConnected}
+          remoteFiles={remoteFiles}
+          listStatus={remoteListStatus}
+          listError={remoteListError}
+          isRefreshing={isRefreshingList}
+          activeWorkspaceId={activeWorkspace?.id ?? null}
+          restoringFileKey={restoringFileKey}
+          deletingFileKey={deletingFileKey}
+          onRefresh={() => void handleRefreshRemoteList()}
+          onRestore={(file) => void handleRestore(file)}
+          onDelete={(file) => void handleDeleteRemote(file)}
+          onOpenSettings={() => setActiveTab("settings")}
+          onStartOAuth={
+            currentDescriptor.startOAuthFlow
+              ? () => void handleStartOAuth()
+              : undefined
+          }
+        />
+      )}
+
+      {activeTab === "settings" && (
+        <div className="pt-1">
+          <ProviderConnectionView
+            providerId={currentDescriptor.id}
+            providerStatus={providersStatus[currentDescriptor.id]}
+            isConnected={isCurrentProviderConnected}
+            onStartOAuth={() => void handleStartOAuth()}
+            onConnected={handleProviderConnected}
+            onError={showError}
+            onDisconnect={(id, name) => void confirmDisconnect(id, name)}
+          />
+        </div>
+      )}
+    </>
+  );
+
+  const connectionStatusLabel = !isCloudStatusInitialized
+    ? "Checking..."
+    : isCurrentProviderConnected
+      ? "Connected"
+      : "Not connected";
+
   return (
-    <ModalWrapper
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidthClass="max-w-2xl"
+    <>
+      <ModalWrapper
+        isOpen={isOpen}
+        onClose={isConflictResolverOpen ? () => {} : onClose}
+        maxWidthClass="max-w-3xl"
+      containerHeightClass={MODAL_LAYOUT.CONTAINER_HEIGHT_CLASSES}
       icon={<Cloud className="w-5 h-5" />}
       title="Cloud Workspace Sync"
-      subtitle="Sync workspaces to your personal cloud"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={(e) => void handleShowServiceInfo(e)}
+            title={`About ${currentDescriptor.name} integration`}
+            className="flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+          >
+            <Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+            <span>About {currentDescriptor.name}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-sm border border-[var(--border-color)] bg-[var(--bg-control)] hover:bg-[var(--bg-tab-hover)] text-[var(--text-main)] font-medium transition-colors cursor-pointer"
+          >
+            Close
+          </button>
+        </>
+      }
     >
-      {/* Control Bars: 2 Distinct Rows for visual breathing room */}
+      {/* Desktop 2-Column Layout (md+) matching Preferences */}
+      <div className="hidden md:flex flex-1 overflow-hidden">
+        <aside className="w-52 bg-[var(--bg-app)]/60 border-r border-[var(--border-subtle)] p-2.5 flex flex-col gap-3 shrink-0 overflow-y-auto">
+          <div className="space-y-1.5">
+            <div className="px-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none">
+              Storage Provider
+            </div>
+            {providerDropdown}
+          </div>
+
+          <div className="space-y-0.5">
+            <div className="px-2.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--text-subtle)] select-none">
+              Sync
+            </div>
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-2.5 transition-all text-left cursor-pointer ${
+                    isActive
+                      ? "bg-[var(--accent)]/12 text-[var(--accent)] border-l-2 border-[var(--accent)] pl-[calc(0.75rem-2px)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--bg-tab-hover)] hover:text-[var(--text-main)]"
+                  }`}
+                >
+                  <span className="shrink-0">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-auto pt-3 border-t border-[var(--border-subtle)] px-1 text-[0.6875rem] text-[var(--text-muted)]">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  !isCloudStatusInitialized
+                    ? "bg-[var(--text-subtle)] animate-pulse"
+                    : isCurrentProviderConnected
+                      ? "bg-[var(--accent)]"
+                      : "bg-[var(--text-subtle)]"
+                }`}
+              />
+              <span>{connectionStatusLabel}</span>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex-1 overflow-y-auto p-5 min-h-0 bg-[var(--bg-modal-pane)]">
+          {notifications}
+          {activeContent}
+        </div>
+      </div>
+
+      {/* Mobile Stacked Layout (<md) */}
+      <div className="flex md:hidden flex-1 flex-col overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2.5 shrink-0">
-          {/* Row 1: Cloud Service Provider Selection */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[0.6875rem] font-semibold text-[var(--text-muted)] uppercase tracking-wider shrink-0">
               Storage Provider
             </span>
-            <div className="flex items-center gap-2">
-              {/* Provider Dropdown Menu */}
-              <DropdownMenu
-                align="right"
-                trigger={
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-app)] hover:bg-[var(--bg-app)]/80 border border-[var(--border-color)] text-[var(--text-main)] transition-colors"
-                  >
-                    <span>
-                      {selectedProvider === "dropbox" ? "Dropbox" : "GitHub"}
-                    </span>
-                    {((selectedProvider === "dropbox" && isDropboxConnected) ||
-                      (selectedProvider === "github" && isGitHubConnected)) && (
-                      <span
-                        className="w-2 h-2 rounded-full bg-emerald-500"
-                        title="Connected"
-                      />
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                  </button>
-                }
-              >
-                <DropdownMenu.Item
-                  label={
-                    <div className="flex items-center justify-between w-full">
-                      <span>Dropbox</span>
-                      {isDropboxConnected && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 ml-2" />
-                      )}
-                    </div>
-                  }
-                  checked={selectedProvider === "dropbox"}
-                  onSelect={() => setSelectedProvider("dropbox")}
-                />
-                <DropdownMenu.Item
-                  label={
-                    <div className="flex items-center justify-between w-full">
-                      <span>GitHub</span>
-                      {isGitHubConnected && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 ml-2" />
-                      )}
-                    </div>
-                  }
-                  checked={selectedProvider === "github"}
-                  onSelect={() => setSelectedProvider("github")}
-                />
-              </DropdownMenu>
-
-              {/* Standalone About Button */}
-              <button
-                type="button"
-                onClick={(e) => void handleShowServiceInfo(e, selectedProvider)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-app)] border border-[var(--border-subtle)] transition-colors"
-                title={`About ${selectedProvider === "dropbox" ? "Dropbox" : "GitHub"} integration`}
-              >
-                <Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-                <span>About</span>
-              </button>
-            </div>
+            <div className="w-40">{providerDropdown}</div>
           </div>
-
-          {/* Row 2: Segmented Action Tabs */}
-          <div className="grid grid-cols-3 gap-1 bg-[var(--bg-app)] p-1 rounded-lg border border-[var(--border-subtle)]">
-            <button
-              onClick={() => setActiveTab("sync")}
-              className={`py-1.5 rounded-md text-xs font-medium transition-all text-center ${
-                activeTab === "sync"
-                  ? "bg-[var(--bg-surface)] text-[var(--accent)] font-semibold shadow-xs"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              Sync Current
-            </button>
-            <button
-              onClick={() => setActiveTab("restore")}
-              className={`py-1.5 rounded-md text-xs font-medium transition-all text-center ${
-                activeTab === "restore"
-                  ? "bg-[var(--bg-surface)] text-[var(--accent)] font-semibold shadow-xs"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              Cloud List
-            </button>
-            <button
-              onClick={() => setActiveTab("settings")}
-              className={`py-1.5 rounded-md text-xs font-medium transition-all text-center ${
-                activeTab === "settings"
-                  ? "bg-[var(--bg-surface)] text-[var(--accent)] font-semibold shadow-xs"
-                  : "text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              }`}
-            >
-              Connection
-            </button>
-          </div>
+          <SegmentedControl<CloudSyncTab>
+            options={TAB_OPTIONS}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="Cloud Sync Sections"
+            size="sm"
+            fullWidth
+          />
         </div>
-
-        {/* Notifications (Dismissible with internal state & auto-dismiss) */}
-        {syncSuccessMsg && (
-          <div className="mx-4 mt-4">
-            <InlineBanner
-              message={syncSuccessMsg}
-              variant="success"
-              onDismiss={() => setSyncSuccessMsg(null)}
-              autoDismissMs={6000}
-            />
-          </div>
-        )}
-        {syncErrorMsg && (
-          <div className="mx-4 mt-4">
-            <InlineBanner
-              message={syncErrorMsg}
-              variant="error"
-              onDismiss={() => setSyncErrorMsg(null)}
-            />
-          </div>
-        )}
-
-        {/* Modal Body */}
-        <div className="p-4 overflow-y-auto space-y-5 flex-1">
-          {/* TAB 1: SYNC CURRENT WORKSPACE */}
-          {activeTab === "sync" && (
-            <div>
-              {!isCurrentProviderConnected ? (
-                <EmptyState
-                  icon={<Cloud className="w-10 h-10 stroke-[1.25]" />}
-                  title={
-                    selectedProvider === "dropbox"
-                      ? "Dropbox is not connected"
-                      : "GitHub repository not configured"
-                  }
-                  description={
-                    selectedProvider === "dropbox"
-                      ? "Connect your Dropbox account via OAuth 2.0 PKCE to sync directly to your personal App folder."
-                      : "Configure your GitHub Personal Access Token to commit workspaces to your private repository."
-                  }
-                  actions={
-                    selectedProvider === "dropbox" ? (
-                      <button
-                        type="button"
-                        onClick={handleDropboxConnect}
-                        className="px-4 py-1.5 bg-[var(--accent-blue)] hover:brightness-110 text-[var(--text-on-accent)] rounded text-xs font-semibold transition-all cursor-pointer"
-                      >
-                        Connect Dropbox (PKCE)
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("settings")}
-                        className="px-4 py-1.5 bg-[var(--accent)] hover:opacity-90 text-[var(--text-on-accent)] rounded text-xs font-semibold transition-opacity cursor-pointer"
-                      >
-                        Configure GitHub Credentials
-                      </button>
-                    )
-                  }
-                />
-              ) : (
-                <div className="space-y-6 pt-1">
-                  {/* Active Workspace Status Banner (Seamless & Clean) */}
-                  <div className="flex items-start justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-medium tracking-wide uppercase text-[var(--text-muted)]">
-                        Active Workspace
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-base font-semibold text-[var(--text-main)]">
-                          {activeWorkspace?.name || "Workspace"}
-                        </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-                          {activeWorkspace?.tabs.length || 0} tabs
-                        </span>
-                      </div>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        {workspaceSyncState.description}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 pt-0.5">
-                      {workspaceSyncState.state === "not-connected" && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-app)] border border-[var(--border-color)] text-[var(--text-muted)] text-xs font-medium">
-                          <CloudOff className="w-3.5 h-3.5" />
-                          <span>{workspaceSyncState.label}</span>
-                        </span>
-                      )}
-                      {workspaceSyncState.state === "new" && (
-                        <span
-                          style={{
-                            backgroundColor: "var(--status-info-bg)",
-                            borderColor: "var(--status-info-border)",
-                            color: "var(--status-info-text)",
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
-                        >
-                          <UploadCloud className="w-3.5 h-3.5" />
-                          <span>{workspaceSyncState.label}</span>
-                        </span>
-                      )}
-                      {workspaceSyncState.state === "modified" && (
-                        <span
-                          style={{
-                            backgroundColor: "var(--status-warning-bg)",
-                            borderColor: "var(--status-warning-border)",
-                            color: "var(--status-warning-text)",
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
-                        >
-                          <AlertCircle className="w-3.5 h-3.5" />
-                          <span>{workspaceSyncState.label}</span>
-                        </span>
-                      )}
-                      {workspaceSyncState.state === "synced" && (
-                        <span
-                          style={{
-                            backgroundColor: "var(--status-success-bg)",
-                            borderColor: "var(--status-success-border)",
-                            color: "var(--status-success-text)",
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
-                        >
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          <span>{workspaceSyncState.label}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Encryption Section (Seamless Row) */}
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-start gap-3">
-                        <div className="p-2 text-[var(--text-main)] shrink-0 mt-0.5">
-                          {isEncrypted ? (
-                            <Lock className="w-4 h-4 text-[var(--accent)]" />
-                          ) : (
-                            <Unlock className="w-4 h-4 text-[var(--text-muted)]" />
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-[var(--text-main)]">
-                            Client-Side Encryption (Zero-Knowledge)
-                          </div>
-                          <div className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                            Your data is encrypted before leaving your browser.
-                          </div>
-                        </div>
-                      </div>
-
-                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                        <input
-                          type="checkbox"
-                          checked={isEncrypted}
-                          onChange={(e) => setIsEncrypted(e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 bg-[var(--border-color)] peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[var(--accent)]"></div>
-                      </label>
-                    </div>
-
-                    {isEncrypted && (
-                      <div className="pt-1 space-y-3 animate-fade-in">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-                              Master Password
-                            </label>
-                            <input
-                              type="password"
-                              placeholder="Enter encryption password..."
-                              value={masterPassword}
-                              onChange={(e) =>
-                                setMasterPassword(e.target.value)
-                              }
-                              className="w-full px-3 py-2 text-xs bg-[var(--bg-app)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-medium text-[var(--text-muted)] mb-1">
-                              Confirm Master Password
-                            </label>
-                            <input
-                              type="password"
-                              placeholder="Confirm password..."
-                              value={confirmPassword}
-                              onChange={(e) =>
-                                setConfirmPassword(e.target.value)
-                              }
-                              className="w-full px-3 py-2 text-xs bg-[var(--bg-app)] border border-[var(--border-color)] rounded-lg text-[var(--text-main)] focus:outline-hidden focus:border-[var(--accent)] transition-colors"
-                            />
-                          </div>
-                        </div>
-                        <InlineBanner
-                          variant="warning"
-                          compact
-                          dismissible={false}
-                          message="We do not store your password. If you lose this password, your encrypted cloud workspace cannot be recovered."
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Submit Action */}
-                  <div className="pt-2">
-                    <button
-                      onClick={handleUpload}
-                      disabled={isUploading}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 bg-[var(--accent)] hover:opacity-90 disabled:opacity-50 text-black rounded-lg text-xs font-semibold transition-opacity cursor-pointer shadow-xs"
-                    >
-                      {isUploading ? (
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4" />
-                      )}
-                      <span>
-                        {isUploading
-                          ? "Syncing to Cloud..."
-                          : workspaceSyncState.state === "new"
-                            ? `Upload "${activeWorkspace?.name}" to ${currentProviderName}`
-                            : `Update "${activeWorkspace?.name}" on ${currentProviderName}`}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: RESTORE / REMOTE WORKSPACES */}
-          {activeTab === "restore" && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-medium text-[var(--text-muted)]">
-                  Available Workspaces in {currentProviderName}
-                </span>
-                <button
-                  onClick={loadRemoteList}
-                  disabled={isLoadingList}
-                  className="flex items-center gap-1.5 text-[11px] text-[var(--accent)] hover:underline cursor-pointer"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${isLoadingList ? "animate-spin" : ""}`}
-                  />
-                  Refresh List
-                </button>
-              </div>
-
-              {remoteFiles.length === 0 ? (
-                <EmptyState
-                  icon={<Cloud className="w-10 h-10 stroke-[1.25]" />}
-                  title={
-                    isLoadingList
-                      ? "Scanning remote storage..."
-                      : `No workspaces found in ${currentProviderName}`
-                  }
-                  description="Upload a workspace from the Sync tab to see it listed here."
-                />
-              ) : (
-                <div className="divide-y-2 divide-[var(--border-subtle)] max-h-[360px] overflow-y-auto pr-1">
-                  {remoteFiles.map((file) => (
-                    <div
-                      key={file.path}
-                      className="py-3 px-1 first:pt-1 last:pb-1 space-y-2.5 transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="shrink-0">
-                            {file.isEncrypted ? (
-                              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                            ) : (
-                              <Cloud className="w-4 h-4 text-blue-400" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
-                              <span className="truncate">{file.name}</span>
-                              {typeof file.tabCount === "number" && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-                                  {file.tabCount}{" "}
-                                  {file.tabCount === 1 ? "tab" : "tabs"}
-                                </span>
-                              )}
-                              {file.size && (
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
-                                  {(file.size / 1024).toFixed(1)} KB
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[10px] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono mt-0.5">
-                              <span>
-                                {file.isEncrypted ? "Encrypted" : "Raw"}
-                              </span>
-                              {file.updatedAt && (
-                                <span>• {formatDateTime(file.updatedAt)}</span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            onClick={() => handleRestore(file)}
-                            disabled={restoringFile === file.path}
-                            className="flex items-center gap-1.5 px-2.5 py-1 bg-[var(--accent)] hover:opacity-90 disabled:opacity-50 text-black text-xs font-semibold rounded-lg transition-opacity cursor-pointer shadow-xs"
-                            title="Restore workspace"
-                          >
-                            {restoringFile === file.path ? (
-                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5" />
-                            )}
-                            <span>Restore</span>
-                          </button>
-
-                          <button
-                            onClick={() => handleDeleteRemote(file)}
-                            title="Delete from cloud"
-                            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] rounded transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: CONNECTION SETTINGS */}
-          {activeTab === "settings" && (
-            <div className="pt-1">
-              {selectedProvider === "dropbox" ? (
-                <DropboxConfigView
-                  isDropboxConnected={isDropboxConnected}
-                  onConnect={handleDropboxConnect}
-                  onDisconnect={() => disconnectProvider("dropbox")}
-                />
-              ) : (
-                <GitHubConfigForm
-                  githubAuth={githubAuth}
-                  isGitHubConnected={isGitHubConnected}
-                  isSavingGitHub={isSavingGitHub}
-                  submitGitHubAction={submitGitHubAction}
-                  onDisconnect={() => disconnectProvider("github")}
-                />
-              )}
-            </div>
-          )}
+        <div className="p-4 overflow-y-auto flex-1 min-h-0 bg-[var(--bg-modal-pane)]">
+          {notifications}
+          {activeContent}
         </div>
-    </ModalWrapper>
+      </div>
+      </ModalWrapper>
+
+      {isConflictResolverOpen && activeWorkspace && (
+        <Suspense fallback={null}>
+          <ConflictResolverModal
+            isOpen={isConflictResolverOpen}
+            onClose={closeConflictResolver}
+            provider={currentDescriptor}
+            workspace={activeWorkspace}
+            remotePath={matchingRemotePath}
+            onResolved={(result, mergedTabCount) =>
+              void handleConflictResolved(result, mergedTabCount)
+            }
+          />
+        </Suspense>
+      )}
+    </>
   );
 };

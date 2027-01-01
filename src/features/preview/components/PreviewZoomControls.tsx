@@ -1,5 +1,5 @@
 import React from "react";
-import { ZoomIn, ZoomOut, RotateCcw, Maximize2 } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, Scan } from "lucide-react";
 
 interface PreviewZoomControlsProps {
   zoom: number;
@@ -38,7 +38,7 @@ export const PreviewZoomControls: React.FC<PreviewZoomControlsProps> = ({
       >
         <ZoomOut className="w-3.5 h-3.5" />
       </button>
-      <span className="px-1 font-mono text-[10px] text-[var(--text-main)] min-w-[36px] text-center">
+      <span className="px-1 font-mono text-[0.625rem] text-[var(--text-main)] min-w-[36px] text-center">
         {Math.round(zoom * 100)}%
       </span>
       <button
@@ -55,8 +55,9 @@ export const PreviewZoomControls: React.FC<PreviewZoomControlsProps> = ({
           onClick={onFit}
           className="p-1 text-[var(--text-muted)] hover:text-[var(--text-highlight)] transition-colors rounded hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
           title="Fit to view"
+          aria-label="Fit to view"
         >
-          <Maximize2 className="w-3.5 h-3.5" />
+          <Scan className="w-3.5 h-3.5" />
         </button>
       )}
       <button

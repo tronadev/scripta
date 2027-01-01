@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, X } from "lucide-react";
 import type { FileTab } from "../../../core/types/file.types";
 import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
+import { SplitResizer } from "../../../shared/components/SplitResizer";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useEditorView } from "../context/useEditorView";
@@ -44,6 +45,7 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   const { setActivePane } = useEditorView();
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const isDraggingRef = useRef(false);
 
   const isMobile = useIsMobileViewport();
@@ -69,6 +71,7 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     isDraggingRef.current = true;
+    setIsDragging(true);
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
   }, []);
@@ -84,6 +87,7 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
     const handleMouseUp = () => {
       if (isDraggingRef.current) {
         isDraggingRef.current = false;
+        setIsDragging(false);
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
       }
@@ -213,20 +217,17 @@ export const SplitEditorWorkspace: React.FC<SplitEditorWorkspaceProps> = ({
       </div>
 
       {/* Resizer Handle */}
-      <div
+      <SplitResizer
         onMouseDown={handleMouseDown}
-        className="w-2 relative shrink-0 bg-[var(--border-subtle)] hover:bg-[var(--accent-blue)] active:bg-[var(--accent)] cursor-col-resize flex items-center justify-center transition-colors group z-20"
+        isDragging={isDragging}
         title="Drag to resize split editor"
-      >
-        <div className="w-0.5 h-6 rounded bg-[var(--text-subtle)] group-hover:bg-white group-active:bg-white transition-colors" />
-      </div>
+      />
 
       {/* Right / Secondary Editor Pane */}
       <div
-        style={{ width: `${(1 - splitRatio) * 100}%` }}
         onMouseDown={() => focusPane(SECONDARY_EDITOR_PANE_ID)}
         onFocusCapture={() => focusPane(SECONDARY_EDITOR_PANE_ID)}
-        className={`h-full flex flex-col overflow-hidden flex-1 border-t-2 transition-colors ${
+        className={`h-full flex flex-col overflow-hidden flex-1 min-w-0 border-t-2 transition-colors ${
           isSecondaryFocused
             ? "border-t-[var(--accent)]"
             : "border-t-transparent"

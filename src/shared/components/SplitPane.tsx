@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import type { PreviewMode } from "../../core/types/file.types";
 import { useIsMobileViewport } from "../hooks/useViewportMode";
+import { SplitResizer } from "./SplitResizer";
 
 interface SplitPaneProps {
   left: React.ReactNode;
@@ -20,12 +21,14 @@ export const SplitPane: React.FC<SplitPaneProps> = ({
   onRatioChange,
 }) => {
   const [ratio, setRatio] = useState<number>(initialRatio);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
   const isDraggingRef = useRef<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     isDraggingRef.current = true;
+    setIsDragging(true);
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
   }, []);
@@ -43,6 +46,7 @@ export const SplitPane: React.FC<SplitPaneProps> = ({
     const handleMouseUp = () => {
       if (isDraggingRef.current) {
         isDraggingRef.current = false;
+        setIsDragging(false);
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
       }
@@ -95,19 +99,14 @@ export const SplitPane: React.FC<SplitPaneProps> = ({
       </div>
 
       {/* Resizer Handle */}
-      <div
+      <SplitResizer
         onMouseDown={handleMouseDown}
-        className="w-2 relative shrink-0 bg-[var(--border-subtle)] hover:bg-[var(--accent-blue)] active:bg-[var(--accent)] cursor-col-resize flex items-center justify-center transition-colors group z-20"
+        isDragging={isDragging}
         title="Drag to resize split view"
-      >
-        <div className="w-0.5 h-6 rounded bg-[var(--text-subtle)] group-hover:bg-white group-active:bg-white transition-colors" />
-      </div>
+      />
 
       {/* Right Pane (Preview) */}
-      <div
-        style={{ width: `${(1 - ratio) * 100}%` }}
-        className="h-full overflow-hidden flex-1"
-      >
+      <div className="h-full overflow-hidden flex-1 min-w-0">
         {right}
       </div>
     </div>

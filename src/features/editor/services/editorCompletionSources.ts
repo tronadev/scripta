@@ -1,11 +1,13 @@
 import { EditorState, Prec, type Extension } from "@codemirror/state";
-import { keymap } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import {
   acceptCompletion,
   autocompletion,
   completeAnyWord,
   completionKeymap,
+  completionStatus,
   snippetCompletion,
+  startCompletion,
   type Completion,
   type CompletionContext,
   type CompletionResult,
@@ -41,6 +43,7 @@ export function isCodeLanguage(language: SupportedLanguage): boolean {
 
 const MARKDOWN_FENCE_LANGUAGES = [
   "mermaid",
+  "tree",
   "typescript",
   "javascript",
   "json",
@@ -58,8 +61,8 @@ const MARKDOWN_FENCE_COMPLETIONS: readonly Completion[] =
     snippetCompletion(`\`\`\`${lang}\n#{}\n\`\`\``, {
       label: `\`\`\`${lang}`,
       type: "snippet",
-      detail: `${lang} code block`,
-      boost: lang === "mermaid" ? 4 : 2,
+      detail: lang === "tree" ? "file tree block" : `${lang} code block`,
+      boost: lang === "mermaid" || lang === "tree" ? 4 : 2,
     }),
   );
 
@@ -129,6 +132,15 @@ const MARKDOWN_SNIPPET_COMPLETIONS: readonly Completion[] = [
       label: "mermaid-sequence",
       type: "snippet",
       detail: "Mermaid sequence diagram",
+      boost: 3,
+    },
+  ),
+  snippetCompletion(
+    "```tree\n#{project}/\n├── #{src}/\n│   └── #{index.ts} # entry point\n└── #{README.md}\n```",
+    {
+      label: "file-tree",
+      type: "snippet",
+      detail: "Interactive file tree block",
       boost: 3,
     },
   ),
@@ -506,8 +518,37 @@ export function buildEditorAutocompleteExtension(
   const activateOnTyping = mode === "smart" && isCodeLanguage(language);
 
   const extraSources: CompletionSource[] = [];
+  const triggerExtensions: Extension[] = [];
   if (language === "markdown") {
     extraSources.push(markdownCompletionSource);
+    if (mode === "smart") {
+      // In smart mode, keep normal prose quiet while auto-opening completion
+      // on structured Markdown triggers (code fences, GFM alerts, or inside mermaid fences).
+      triggerExtensions.push(
+        EditorView.updateListener.of((update) => {
+          if (!update.docChanged || !update.selectionSet) return;
+          if (!update.transactions.some((tr) => tr.isUserEvent("input.type"))) {
+            return;
+          }
+          if (completionStatus(update.state) !== null) return;
+          const pos = update.state.selection.main.head;
+          const line = update.state.doc.lineAt(pos);
+          const beforeOnLine = line.text.slice(0, pos - line.from);
+          const shouldOpen =
+            /```[a-zA-Z0-9_-]*$/.test(beforeOnLine) ||
+            />\s*\[![A-Z]*$/.test(beforeOnLine) ||
+            findEnclosingMermaidFence(update.state.doc.sliceString(0, pos)) !==
+              null;
+          if (!shouldOpen) return;
+          const view = update.view;
+          queueMicrotask(() => {
+            if (view.hasFocus && completionStatus(view.state) === null) {
+              startCompletion(view);
+            }
+          });
+        }),
+      );
+    }
   } else if (language === "mermaid") {
     extraSources.push(mermaidCompletionSource);
   }
@@ -522,6 +563,7 @@ export function buildEditorAutocompleteExtension(
     EditorState.languageData.of(() =>
       extraSources.map((autocomplete) => ({ autocomplete })),
     ),
+    ...triggerExtensions,
     Prec.high(keymap.of([{ key: "Tab", run: acceptCompletion }])),
     keymap.of(completionKeymap),
   ];

@@ -52,6 +52,17 @@ describe("editorCompletionSources", () => {
     );
     expect(fenceRes?.options.map((o) => o.label)).toContain("```mermaid");
 
+    const treeFenceDoc = "```";
+    const treeFenceRes = runSource(
+      treeFenceDoc,
+      treeFenceDoc.length,
+      markdownCompletionSource,
+      false,
+    );
+    expect(treeFenceRes?.options.map((o) => o.label)).toEqual(
+      expect.arrayContaining(["```mermaid", "```tree"]),
+    );
+
     const alertDoc = "> [!N";
     const alertRes = runSource(
       alertDoc,
@@ -65,7 +76,12 @@ describe("editorCompletionSources", () => {
 
     const explicitRes = runSource("", 0, markdownCompletionSource, true);
     expect(explicitRes?.options.map((o) => o.label)).toEqual(
-      expect.arrayContaining(["table", "frontmatter", "mermaid-flowchart"]),
+      expect.arrayContaining([
+        "table",
+        "frontmatter",
+        "mermaid-flowchart",
+        "file-tree",
+      ]),
     );
   });
 

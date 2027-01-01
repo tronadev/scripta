@@ -199,14 +199,34 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
   const subMenuRef = useRef<HTMLDivElement>(null);
   const accordionRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
 
   const isAccordionOpen = subScope ? subScope.openSubId === subId : localOpen;
   const isOpen = useAccordion ? isAccordionOpen : localOpen;
+
+  const [shouldRenderAccordion, setShouldRenderAccordion] =
+    useState(isAccordionOpen);
+  const [isAccordionExpanded, setIsAccordionExpanded] =
+    useState(isAccordionOpen);
+
+  if (useAccordion && isAccordionOpen && !shouldRenderAccordion) {
+    setShouldRenderAccordion(true);
+  }
+  if (useAccordion && !isAccordionOpen && isAccordionExpanded) {
+    setIsAccordionExpanded(false);
+  }
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
+    }
+  }, []);
+
+  const clearScrollTimer = useCallback(() => {
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = null;
     }
   }, []);
 
@@ -224,7 +244,27 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
     }, 120);
   }, [useAccordion, clearCloseTimer]);
 
-  useEffect(() => clearCloseTimer, [clearCloseTimer]);
+  useEffect(() => {
+    return () => {
+      clearCloseTimer();
+      clearScrollTimer();
+    };
+  }, [clearCloseTimer, clearScrollTimer]);
+
+  useEffect(() => {
+    if (!useAccordion) return;
+    if (isAccordionOpen) {
+      const rafId = window.requestAnimationFrame(() => {
+        setIsAccordionExpanded(true);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    if (!shouldRenderAccordion) return;
+    const timerId = window.setTimeout(() => {
+      setShouldRenderAccordion(false);
+    }, 170);
+    return () => window.clearTimeout(timerId);
+  }, [useAccordion, isAccordionOpen, shouldRenderAccordion]);
 
   // Auto-flip before paint based on parent item space so the desktop flyout never clips or oscillates.
   useLayoutEffect(() => {
@@ -255,13 +295,15 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
       e.stopPropagation();
       if (disabled) return;
       const next = !isAccordionOpen;
+      clearScrollTimer();
       if (subScope) {
         subScope.setOpenSubId(next ? subId : null);
       } else {
         setLocalOpen(next);
       }
       if (next) {
-        window.requestAnimationFrame(() => {
+        scrollTimerRef.current = window.setTimeout(() => {
+          scrollTimerRef.current = null;
           const el = accordionRef.current;
           if (el && typeof el.scrollIntoView === "function") {
             el.scrollIntoView({
@@ -269,7 +311,7 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
               behavior: "smooth",
             });
           }
-        });
+        }, 200);
       }
     };
 
@@ -302,17 +344,28 @@ export const DropdownMenuSub: React.FC<DropdownMenuSubProps> = ({
               <span className="truncate font-medium">{label}</span>
             </div>
             <ChevronRight
-              className={`w-3.5 h-3.5 transition-transform text-[var(--text-muted)] shrink-0 ${
+              className={`w-3.5 h-3.5 transition-transform duration-150 text-[var(--text-muted)] shrink-0 ${
                 isAccordionOpen ? "rotate-90 text-[var(--accent)]" : ""
               }`}
             />
           </button>
-          {isAccordionOpen && (
-            <DropdownSubScopeProvider>
-              <div className="pl-4 pr-1 py-1 bg-[var(--bg-app)]/50 my-0.5">
-                {children}
+          {shouldRenderAccordion && (
+            <div
+              className={`accordion-panel ${
+                isAccordionOpen ? "" : "pointer-events-none"
+              }`}
+              data-open={isAccordionExpanded}
+              aria-hidden={!isAccordionOpen}
+              inert={!isAccordionOpen ? true : undefined}
+            >
+              <div className="accordion-panel-inner">
+                <DropdownSubScopeProvider>
+                  <div className="pl-4 pr-1 py-1 bg-[var(--bg-app)]/50 my-0.5">
+                    {children}
+                  </div>
+                </DropdownSubScopeProvider>
               </div>
-            </DropdownSubScopeProvider>
+            </div>
           )}
         </div>
       </DropdownContext.Provider>

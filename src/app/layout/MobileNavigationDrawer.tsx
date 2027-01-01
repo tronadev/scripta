@@ -312,22 +312,22 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
 
       </SideDrawer>
 
-      {isSampleFilesOpen &&
-        createPortal(
-          <MobilePopupSurface
-            variant="sheet"
-            title="Sample Files"
+      {createPortal(
+        <MobilePopupSurface
+          isOpen={isSampleFilesOpen}
+          variant="sheet"
+          title="Sample Files"
+          onClose={() => setIsSampleFilesOpen(false)}
+        >
+          <DropdownMenu.Surface
             onClose={() => setIsSampleFilesOpen(false)}
+            alignGutter
           >
-            <DropdownMenu.Surface
-              onClose={() => setIsSampleFilesOpen(false)}
-              alignGutter
-            >
-              <SampleFilesMenuItems />
-            </DropdownMenu.Surface>
-          </MobilePopupSurface>,
-          document.body,
-        )}
+            <SampleFilesMenuItems />
+          </DropdownMenu.Surface>
+        </MobilePopupSurface>,
+        document.body,
+      )}
     </>
   );
 };

@@ -847,10 +847,10 @@ export const Toolbar: React.FC = () => {
       </div>
 
       {/* Dedicated Mobile Bottom Sheet for Bookmarks */}
-      {isMobileBookmarksOpen &&
-        canUseBookmarks &&
+      {canUseBookmarks &&
         createPortal(
           <MobilePopupSurface
+            isOpen={isMobileBookmarksOpen}
             variant="sheet"
             title={`Bookmarks${bookmarkCount > 0 ? ` (${bookmarkCount})` : ""}`}
             onClose={() => setIsMobileBookmarksOpen(false)}

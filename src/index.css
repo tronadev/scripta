@@ -534,6 +534,15 @@
   animation: sheetSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes sheetSlideDown {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(100%); }
+}
+
+.animate-sheet-down {
+  animation: sheetSlideDown 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 @keyframes fadeOut {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -579,15 +588,43 @@
   animation: drawerSlideOutRight 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 150ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 120ms ease-out;
+}
+
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease-out;
+}
+
+.accordion-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-fade-out,
   .animate-sheet-up,
+  .animate-sheet-down,
   .animate-drawer-left,
   .animate-drawer-out-left,
   .animate-drawer-right,
   .animate-drawer-out-right {
     animation-duration: 0.01ms !important;
+  }
+
+  .accordion-panel,
+  .accordion-panel[data-open="true"] {
+    transition-duration: 0.01ms !important;
   }
 }
 

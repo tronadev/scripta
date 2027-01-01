@@ -322,67 +322,71 @@ export function DropdownMenu({
           {trigger}
         </div>
 
-        {isOpen &&
-          (useMobileOverlay || menuPos) &&
+        {useMobileOverlay &&
           createPortal(
-            useMobileOverlay ? (
-              <MobilePopupSurface
-                variant={
-                  resolvedMobilePresentation === "dialog" ? "dialog" : "sheet"
-                }
-                backdrop={mobileBackdrop}
-                title={mobileTitle}
-                onClose={close}
-                panelRef={menuRef}
-                className={className}
+            <MobilePopupSurface
+              isOpen={isOpen}
+              variant={
+                resolvedMobilePresentation === "dialog" ? "dialog" : "sheet"
+              }
+              backdrop={mobileBackdrop}
+              title={mobileTitle}
+              onClose={close}
+              panelRef={menuRef}
+              className={className}
+            >
+              <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
+            </MobilePopupSurface>,
+            document.body,
+          )}
+
+        {!useMobileOverlay &&
+          isOpen &&
+          menuPos &&
+          createPortal(
+            <>
+              {isMobile && (
+                <div
+                  aria-hidden="true"
+                  data-mobile-anchored-backdrop="true"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    close();
+                  }}
+                  style={{ zIndex: Z_INDEX.DROPDOWN_PORTAL - 1 }}
+                  className="fixed inset-0 bg-transparent touch-none select-none"
+                />
+              )}
+              <div
+                ref={menuRef}
+                role="menu"
+                onMouseEnter={handleHoverEnter}
+                onMouseLeave={handleHoverLeave}
+                style={{
+                  position: "fixed",
+                  top: menuPos.top,
+                  bottom: menuPos.bottom,
+                  left: menuPos.left,
+                  right: menuPos.right,
+                  maxHeight: menuPos.maxHeight,
+                  zIndex: Z_INDEX.DROPDOWN_PORTAL,
+                  borderColor: "var(--border-popover)",
+                  boxShadow: "var(--shadow-popover)",
+                }}
+                className={`min-w-[190px] max-w-[calc(100vw-16px)] py-1 bg-[var(--bg-surface)] border rounded-md backdrop-blur-md animate-fade-in ${
+                  shouldConstrainHeight
+                    ? "overflow-y-auto overscroll-contain scrollbar-thin "
+                    : ""
+                }${className}`}
               >
                 <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
-              </MobilePopupSurface>
-            ) : (
-              <>
-                {isMobile && (
-                  <div
-                    aria-hidden="true"
-                    data-mobile-anchored-backdrop="true"
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      close();
-                    }}
-                    style={{ zIndex: Z_INDEX.DROPDOWN_PORTAL - 1 }}
-                    className="fixed inset-0 bg-transparent touch-none select-none"
-                  />
-                )}
-                <div
-                  ref={menuRef}
-                  role="menu"
-                  onMouseEnter={handleHoverEnter}
-                  onMouseLeave={handleHoverLeave}
-                  style={{
-                    position: "fixed",
-                    top: menuPos?.top,
-                    bottom: menuPos?.bottom,
-                    left: menuPos?.left,
-                    right: menuPos?.right,
-                    maxHeight: menuPos?.maxHeight,
-                    zIndex: Z_INDEX.DROPDOWN_PORTAL,
-                    borderColor: "var(--border-popover)",
-                    boxShadow: "var(--shadow-popover)",
-                  }}
-                  className={`min-w-[190px] max-w-[calc(100vw-16px)] py-1 bg-[var(--bg-surface)] border rounded-md backdrop-blur-md animate-fade-in ${
-                    shouldConstrainHeight
-                      ? "overflow-y-auto overscroll-contain scrollbar-thin "
-                      : ""
-                  }${className}`}
-                >
-                  <DropdownSubScopeProvider>{children}</DropdownSubScopeProvider>
-                </div>
-              </>
-            ),
+              </div>
+            </>,
             document.body,
           )}
       </div>

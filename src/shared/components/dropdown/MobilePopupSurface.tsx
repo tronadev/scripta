@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { X } from "lucide-react";
 import { Z_INDEX } from "../../../core/constants/zIndex";
@@ -7,6 +7,8 @@ import { lockDocumentScroll } from "../../utils/scrollLock";
 import type { MobileBackdropStyle } from "../dropdownContext";
 
 export interface MobilePopupSurfaceProps {
+  /** Controls visibility with enter/exit animation. Defaults to `true` for conditionally-mounted callers. */
+  isOpen?: boolean;
   variant: "sheet" | "dialog";
   backdrop?: MobileBackdropStyle;
   title?: string;
@@ -28,6 +30,7 @@ export interface MobilePopupSurfaceProps {
  * - `dialog`: Top-centered modal menu card with backdrop isolation.
  */
 export const MobilePopupSurface: React.FC<MobilePopupSurfaceProps> = ({
+  isOpen = true,
   variant,
   backdrop = "dim",
   title,
@@ -41,19 +44,38 @@ export const MobilePopupSurface: React.FC<MobilePopupSurfaceProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const mountTimeRef = useRef(0);
 
+  const [prevOpen, setPrevOpen] = useState(isOpen);
+  const [isRendered, setIsRendered] = useState(isOpen);
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
+    if (isOpen) {
+      setIsRendered(true);
+    }
+  }
+  const isClosing = isRendered && !isOpen;
+
   const isSheet = variant === "sheet";
   const isLightBackdrop = backdrop === "light";
 
   useEffect(() => {
+    if (!isClosing) return;
+    const timer = window.setTimeout(() => setIsRendered(false), 180);
+    return () => window.clearTimeout(timer);
+  }, [isClosing]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     mountTimeRef.current = Date.now();
     return lockDocumentScroll();
-  }, []);
+  }, [isOpen]);
 
   const swipe = useSwipeToDismiss({
-    enabled: isSheet,
+    enabled: isSheet && isOpen,
     onDismiss: onClose,
     scrollContainerRef: scrollRef,
   });
+
+  if (!isRendered) return null;
 
   const isDismissGuarded = () =>
     dismissGuardMs > 0 && Date.now() - mountTimeRef.current < dismissGuardMs;
@@ -71,15 +93,17 @@ export const MobilePopupSurface: React.FC<MobilePopupSurfaceProps> = ({
 
   const sheetMaxHeight = isLightBackdrop ? "max-h-[62dvh]" : "max-h-[78dvh]";
 
-  const dragStyle: React.CSSProperties | undefined = isSheet
-    ? {
-        transform: swipe.offsetY > 0 ? `translateY(${swipe.offsetY}px)` : undefined,
-        transition:
-          swipe.isDragging || swipe.prefersReducedMotion
-            ? "none"
-            : "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)",
-      }
-    : undefined;
+  const dragStyle: React.CSSProperties | undefined =
+    isSheet && !isClosing
+      ? {
+          transform:
+            swipe.offsetY > 0 ? `translateY(${swipe.offsetY}px)` : undefined,
+          transition:
+            swipe.isDragging || swipe.prefersReducedMotion
+              ? "none"
+              : "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        }
+      : undefined;
 
   return (
     <>
@@ -100,22 +124,26 @@ export const MobilePopupSurface: React.FC<MobilePopupSurfaceProps> = ({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (isDismissGuarded()) return;
+          if (isClosing || isDismissGuarded()) return;
           onClose();
         }}
         onContextMenu={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (isDismissGuarded()) return;
+          if (isClosing || isDismissGuarded()) return;
           onClose();
         }}
         style={{ zIndex: Z_INDEX.DROPDOWN_PORTAL }}
-        className={`fixed inset-0 ${backdropClass} animate-fade-in touch-none select-none`}
+        className={`fixed inset-0 ${backdropClass} ${
+          isClosing ? "animate-fade-out pointer-events-none" : "animate-fade-in"
+        } touch-none select-none`}
       />
 
       <div
         ref={setRefs}
-        role="menu"
+        role={isClosing ? undefined : "menu"}
+        aria-hidden={isClosing || undefined}
+        inert={isClosing ? true : undefined}
         data-mobile-popup-variant={variant}
         style={{
           zIndex: Z_INDEX.DROPDOWN_PORTAL + 1,
@@ -127,8 +155,12 @@ export const MobilePopupSurface: React.FC<MobilePopupSurfaceProps> = ({
         onTouchStart={(e) => e.stopPropagation()}
         className={
           isSheet
-            ? `fixed inset-x-0 bottom-0 mx-auto w-full max-w-[540px] ${sheetMaxHeight} flex flex-col bg-[var(--bg-surface)] border-t border-x rounded-t-2xl overflow-hidden animate-sheet-up pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`
-            : `fixed top-11 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)] max-w-[360px] max-h-[80dvh] flex flex-col bg-[var(--bg-surface)] border rounded-xl overflow-hidden backdrop-blur-md animate-fade-in ${className}`
+            ? `fixed inset-x-0 bottom-0 mx-auto w-full max-w-[540px] ${sheetMaxHeight} flex flex-col bg-[var(--bg-surface)] border-t border-x rounded-t-2xl overflow-hidden ${
+                isClosing ? "animate-sheet-down pointer-events-none" : "animate-sheet-up"
+              } pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`
+            : `fixed top-11 left-1/2 -translate-x-1/2 w-[calc(100vw-32px)] max-w-[360px] max-h-[80dvh] flex flex-col bg-[var(--bg-surface)] border rounded-xl overflow-hidden backdrop-blur-md ${
+                isClosing ? "animate-fade-out pointer-events-none" : "animate-fade-in"
+              } ${className}`
         }
       >
         {(isSheet || title) && (

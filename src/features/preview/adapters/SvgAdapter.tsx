@@ -185,9 +185,9 @@ export const SvgAdapter: React.FC<PreviewAdapterProps> = ({
       setPrintHandler(null);
       return;
     }
-    setPrintHandler(() => printCleanSvg(svgContent));
+    setPrintHandler(() => printCleanSvg(svgContent, { title: tab.name }));
     return () => setPrintHandler(null);
-  }, [setPrintHandler, isEmpty, svgContent]);
+  }, [setPrintHandler, isEmpty, svgContent, tab.name]);
 
   const canTransformMarkup = !tab.isLocked && !renderError && hasValidSvg;
 

@@ -339,7 +339,7 @@ export const CssAdapter: React.FC<PreviewAdapterProps> = ({
           ref={iframeRef}
           srcDoc={debouncedDoc}
           title="CSS Preview Sandbox"
-          sandbox="allow-scripts"
+          sandbox="allow-scripts allow-modals"
           className="w-full h-full border-none"
           style={{ pointerEvents: isDragging ? "none" : "auto" }}
         />

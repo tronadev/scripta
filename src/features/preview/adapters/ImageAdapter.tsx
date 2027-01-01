@@ -3,12 +3,26 @@ import type { PreviewAdapterProps } from "./types";
 import { Image as ImageIcon } from "lucide-react";
 import { PreviewZoomControls } from "../components/PreviewZoomControls";
 import { EmptyState } from "../../../shared/components/EmptyState";
+import { printCleanImage } from "../services/vectorExportService";
 
 export const ImageAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
+  setPrintHandler,
 }) => {
   const [zoom, setZoom] = useState(1);
+
+  // Print image cleanly sized to fit paper without interactive zoom transforms
+  useEffect(() => {
+    if (!setPrintHandler) return;
+    if (!tab.imageDataUrl) {
+      setPrintHandler(null);
+      return;
+    }
+    const imageSrc = tab.imageDataUrl;
+    setPrintHandler(() => printCleanImage(imageSrc, tab.name));
+    return () => setPrintHandler(null);
+  }, [setPrintHandler, tab.imageDataUrl, tab.name]);
 
   // Inject zoom controls into unified PreviewPanel header
   useEffect(() => {

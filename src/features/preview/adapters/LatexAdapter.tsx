@@ -6,6 +6,7 @@ import {
   type LatexRenderResult,
 } from "../services/latexCompilerService";
 import { exportLatexAsHtml } from "../services/latexExportService";
+import { printLiveElement } from "../../../core/utils/printUtils";
 import { usePreviewSessionStore } from "../store/previewSessionStore";
 import { useDocumentScrollSync } from "../hooks/useDocumentScrollSync";
 import { LatexPreviewActions } from "../components/LatexPreviewActions";
@@ -31,6 +32,7 @@ const COMPILE_DEBOUNCE_MS = 100;
 export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
+  setPrintHandler,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLElement>(null);
@@ -89,6 +91,21 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
 
   const isEmpty = !rawContent.trim();
   const activeResult = isEmpty ? EMPTY_RESULT : renderResult;
+
+  // Print the academic <article> element directly so outer flex centering never breaks pagination.
+  useEffect(() => {
+    if (!setPrintHandler) return;
+    if (isEmpty) {
+      setPrintHandler(null);
+      return;
+    }
+    setPrintHandler(() => {
+      if (contentRef.current) {
+        printLiveElement(contentRef.current, { title: tab.name });
+      }
+    });
+    return () => setPrintHandler(null);
+  }, [setPrintHandler, isEmpty, tab.name]);
 
   const {
     handlePreviewDoubleClick,
@@ -251,28 +268,29 @@ export const LatexAdapter: React.FC<PreviewAdapterProps> = ({
 
         {/* Real KaTeX diagnostics banner with Jump to line */}
         {firstDiagnostic && (
-          <InlineBanner
-            variant="error"
-            compact
-            dismissible={false}
-            message={
-              activeResult.diagnostics.length > 1
-                ? `${firstDiagnostic.message} (+${activeResult.diagnostics.length - 1} more)`
-                : firstDiagnostic.message
-            }
-            action={
-              firstDiagnostic.line > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => handleJumpToLine(firstDiagnostic.line)}
-                  className="px-2 py-0.5 rounded border border-current/30 hover:bg-black/10 text-[0.6875rem] font-medium whitespace-nowrap cursor-pointer"
-                >
-                  Jump to line {firstDiagnostic.line}
-                </button>
-              ) : undefined
-            }
-            className="mb-4"
-          />
+          <div data-no-print="true" className="mb-4">
+            <InlineBanner
+              variant="error"
+              compact
+              dismissible={false}
+              message={
+                activeResult.diagnostics.length > 1
+                  ? `${firstDiagnostic.message} (+${activeResult.diagnostics.length - 1} more)`
+                  : firstDiagnostic.message
+              }
+              action={
+                firstDiagnostic.line > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToLine(firstDiagnostic.line)}
+                    className="px-2 py-0.5 rounded border border-current/30 hover:bg-black/10 text-[0.6875rem] font-medium whitespace-nowrap cursor-pointer"
+                  >
+                    Jump to line {firstDiagnostic.line}
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
         )}
 
         {/* LaTeX Compiled Content */}

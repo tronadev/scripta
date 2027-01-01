@@ -22,12 +22,14 @@ import {
   reconcileBlockKeys,
 } from "../services/markdownBlockReconciler";
 import { exportMarkdownAsHtml } from "../services/markdownExportService";
+import { printLiveElement } from "../../../core/utils/printUtils";
 import { toggleTaskCheckboxText } from "../../editor/services/markdownCommands";
 import "../styles/markdownPreview.css";
 
 export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
   tab,
   setHeaderActions,
+  setPrintHandler,
 }) => {
   const [blocks, setBlocks] = useState<MarkdownBlock[]>([]);
   const [headings, setHeadings] = useState<MarkdownHeadingItem[]>([]);
@@ -161,6 +163,95 @@ export const MarkdownAdapter: React.FC<PreviewAdapterProps> = ({
     handleToggleSync,
     scrollToHeading,
     handleExportHtml,
+  ]);
+
+  // Register async print handler that prints the clean .markdown-preview node directly
+  // and auto-switches `auto` Mermaid diagrams to Light theme when printing from Dark Mode.
+  useEffect(() => {
+    if (!setPrintHandler) return;
+    if (!(tab.content || "").trim()) {
+      setPrintHandler(null);
+      return;
+    }
+
+    setPrintHandler(async () => {
+      const sourceEl = containerRef.current;
+      if (!sourceEl) return;
+
+      const clone = sourceEl.cloneNode(true) as HTMLElement;
+      const mermaidBlocks = Array.from(
+        clone.querySelectorAll<HTMLElement>('[data-mermaid-block="true"]'),
+      );
+
+      if (mermaidBlocks.length > 0 && effectiveAppTheme === "dark") {
+        if (mermaidTheme === "auto") {
+          const {
+            buildMermaidCacheKey,
+            getCachedMermaidSvg,
+            renderMermaidDiagram,
+            setCachedMermaidSvg,
+          } = await import("../services/mermaidRenderService");
+
+          const lightOptions = {
+            theme: "default" as const,
+            look: mermaidLook,
+            flowchartCurve: mermaidFlowchartCurve,
+          };
+
+          await Promise.all(
+            mermaidBlocks.map(async (block, idx) => {
+              const code = block.getAttribute("data-mermaid-code") ?? "";
+              if (!code.trim()) return;
+              const diagramHost = block.querySelector<HTMLElement>(
+                '[data-mermaid-diagram="true"]',
+              );
+              if (!diagramHost) return;
+
+              const cacheKey = buildMermaidCacheKey(
+                code,
+                lightOptions,
+                "light",
+              );
+              const cached = getCachedMermaidSvg(cacheKey);
+              if (cached) {
+                diagramHost.innerHTML = cached;
+                return;
+              }
+
+              try {
+                const { svg } = await renderMermaidDiagram(
+                  code,
+                  lightOptions,
+                  "light",
+                  `mermaid-print-${idx}`,
+                );
+                setCachedMermaidSvg(cacheKey, svg);
+                diagramHost.innerHTML = svg;
+              } catch {
+                // Keep legible dark card behind the original SVG if light re-render fails
+                block.setAttribute("data-mermaid-dark-print", "true");
+              }
+            }),
+          );
+        } else if (mermaidTheme === "dark") {
+          for (const block of mermaidBlocks) {
+            block.setAttribute("data-mermaid-dark-print", "true");
+          }
+        }
+      }
+
+      printLiveElement(clone, { title: tab.name });
+    });
+
+    return () => setPrintHandler(null);
+  }, [
+    setPrintHandler,
+    tab.content,
+    tab.name,
+    effectiveAppTheme,
+    mermaidTheme,
+    mermaidLook,
+    mermaidFlowchartCurve,
   ]);
 
   // Handle internal `#anchor` links cleanly without mutating window.location.hash

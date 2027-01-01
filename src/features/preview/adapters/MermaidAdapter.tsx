@@ -10,9 +10,12 @@ import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
 import { useOptionalEditorView } from "../../editor/context/useEditorView";
 import {
+  buildMermaidCacheKey,
+  getCachedMermaidSvg,
   MERMAID_STARTERS,
   renderMermaidDiagram,
   resolveMermaidErrorTarget,
+  setCachedMermaidSvg,
   type MermaidErrorTarget,
 } from "../services/mermaidRenderService";
 import { printCleanSvg } from "../services/vectorExportService";
@@ -113,16 +116,62 @@ export const MermaidAdapter: React.FC<PreviewAdapterProps> = ({
     onTransformChange: handleTransformChange,
   });
 
-  // Register clean print handler without interactive pan/zoom transforms
+  // Register clean print handler without interactive pan/zoom transforms.
+  // Auto-theme diagrams re-render in Light ("default") when printing from Dark Mode;
+  // explicitly dark-themed diagrams keep a legible dark card surface.
   useEffect(() => {
     if (!setPrintHandler) return;
     if (!svgContent) {
       setPrintHandler(null);
       return;
     }
-    setPrintHandler(() => printCleanSvg(svgContent));
+    setPrintHandler(async () => {
+      if (mermaidTheme === "auto" && effectiveAppTheme === "dark") {
+        const lightOptions = {
+          ...renderOptions,
+          theme: "default" as const,
+        };
+        const cacheKey = buildMermaidCacheKey(
+          rawContent,
+          lightOptions,
+          "light",
+        );
+        const cached = getCachedMermaidSvg(cacheKey);
+        if (cached) {
+          printCleanSvg(cached, { title: tab.name });
+          return;
+        }
+        try {
+          const { svg: lightSvg } = await renderMermaidDiagram(
+            rawContent,
+            lightOptions,
+            "light",
+            "mermaid-print",
+          );
+          setCachedMermaidSvg(cacheKey, lightSvg);
+          printCleanSvg(lightSvg, { title: tab.name });
+          return;
+        } catch {
+          printCleanSvg(svgContent, { title: tab.name, darkSurface: true });
+          return;
+        }
+      }
+
+      printCleanSvg(svgContent, {
+        title: tab.name,
+        darkSurface: mermaidTheme === "dark",
+      });
+    });
     return () => setPrintHandler(null);
-  }, [setPrintHandler, svgContent]);
+  }, [
+    setPrintHandler,
+    svgContent,
+    mermaidTheme,
+    effectiveAppTheme,
+    renderOptions,
+    rawContent,
+    tab.name,
+  ]);
 
   // Render immediately on config change, debounced on content edits (stale-while-error)
   useEffect(() => {

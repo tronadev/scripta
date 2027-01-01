@@ -54,6 +54,7 @@ describe("CssAdapter", () => {
     const iframe = screen.getByTitle("CSS Preview Sandbox") as HTMLIFrameElement;
     expect(iframe.getAttribute("srcdoc")).toContain('class="card"');
     expect(iframe.getAttribute("srcdoc")).toContain(".card { color: #10b981; }");
+    expect(iframe.getAttribute("sandbox")).toContain("allow-modals");
     expect(setPrintHandler).toHaveBeenCalledWith(expect.any(Function));
   });
 

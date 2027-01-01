@@ -292,16 +292,36 @@ export async function copySvgAsPngToClipboard(
   }
 }
 
+export interface PrintCleanSvgOptions {
+  /** Temporary document.title shown in browser print headers and Save-to-PDF filename. */
+  title?: string;
+  /** Keep a dark rounded card surface behind explicitly dark-themed SVG/Mermaid diagrams. */
+  darkSurface?: boolean;
+}
+
 /**
  * Prints raw SVG markup cleanly without interactive pan/zoom CSS transforms.
  */
-export function printCleanSvg(svgContent: string): void {
+export function printCleanSvg(
+  svgContent: string,
+  options: PrintCleanSvgOptions = {},
+): void {
   if (!svgContent || typeof document === "undefined") return;
   const wrapper = document.createElement("div");
+  wrapper.setAttribute("data-print-vector", "true");
   wrapper.style.display = "flex";
   wrapper.style.alignItems = "center";
   wrapper.style.justifyContent = "center";
   wrapper.style.width = "100%";
+
+  if (options.darkSurface) {
+    wrapper.setAttribute("data-mermaid-dark-print", "true");
+    wrapper.style.backgroundColor = "#1e1e2e";
+    wrapper.style.padding = "16px";
+    wrapper.style.borderRadius = "8px";
+    wrapper.style.boxSizing = "border-box";
+  }
+
   wrapper.innerHTML = svgContent;
 
   const svgEl = wrapper.querySelector("svg");
@@ -311,5 +331,31 @@ export function printCleanSvg(svgContent: string): void {
     svgEl.style.transform = "none";
   }
 
-  printLiveElement(wrapper);
+  printLiveElement(wrapper, { title: options.title });
+}
+
+/**
+ * Prints an image cleanly sized to fit the printed page without interactive zoom transforms.
+ */
+export function printCleanImage(src: string, title?: string): void {
+  if (!src || typeof document === "undefined") return;
+  const wrapper = document.createElement("div");
+  wrapper.style.display = "flex";
+  wrapper.style.alignItems = "center";
+  wrapper.style.justifyContent = "center";
+  wrapper.style.width = "100%";
+
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = title ?? "Image preview";
+  img.style.maxWidth = "100%";
+  img.style.maxHeight = "92vh";
+  img.style.width = "auto";
+  img.style.height = "auto";
+  img.style.objectFit = "contain";
+  img.style.display = "block";
+  img.style.margin = "0 auto";
+
+  wrapper.appendChild(img);
+  printLiveElement(wrapper, { title });
 }

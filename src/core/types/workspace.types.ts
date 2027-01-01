@@ -17,6 +17,8 @@ export interface WorkspaceProviderSyncMeta {
   lastSyncedAt: number;
   lastSyncedRevision: number;
   lastSyncedHash?: string;
+  /** Per-tab SHA-256 hashes at last sync for exact 3-way conflict detection */
+  lastSyncedTabHashes?: Record<string, string>;
   status?: WorkspaceSyncStatusState;
   lastError?: string;
 }

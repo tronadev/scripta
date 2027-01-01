@@ -66,6 +66,32 @@ export interface WorkspaceStoreState {
   ) => Promise<void>;
 }
 
+const workspaceWriteQueues = new Map<string, Promise<void>>();
+
+/**
+ * Serializes async IndexedDB + store mutations per workspaceId so concurrent
+ * saves (e.g. debounced tab snapshot vs. cloud sync metadata update) never
+ * overwrite each other with stale snapshots.
+ */
+function enqueueWorkspaceWrite<T>(
+  workspaceId: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const prev = workspaceWriteQueues.get(workspaceId) ?? Promise.resolve();
+  const resultPromise = prev.then(task, task);
+  const settledPromise = resultPromise.then(
+    () => undefined,
+    () => undefined,
+  );
+  const cleanupPromise = settledPromise.finally(() => {
+    if (workspaceWriteQueues.get(workspaceId) === cleanupPromise) {
+      workspaceWriteQueues.delete(workspaceId);
+    }
+  });
+  workspaceWriteQueues.set(workspaceId, cleanupPromise);
+  return resultPromise;
+}
+
 /**
  * Pure Workspace domain store.
  * Intentionally decoupled from useEditorStore — cross-store coordination lives in
@@ -131,72 +157,90 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   },
 
   persistActiveSnapshot: async (snapshot) => {
-    const { activeWorkspaceId, workspaces } = get();
+    const activeWorkspaceId = get().activeWorkspaceId;
     if (!activeWorkspaceId) return;
 
-    const currentWs = workspaces.find((w) => w.id === activeWorkspaceId);
-    if (!currentWs) return;
-    // Safety guard: never overwrite an encrypted workspace with plaintext tabs.
-    if (currentWs.vault) return;
+    await enqueueWorkspaceWrite(activeWorkspaceId, async () => {
+      const currentWs = get().workspaces.find(
+        (w) => w.id === activeWorkspaceId,
+      );
+      if (!currentWs) return;
+      // Safety guard: never overwrite an encrypted workspace with plaintext tabs.
+      if (currentWs.vault) return;
 
-    const updatedWs: WorkspaceSession = {
-      ...currentWs,
-      updatedAt: Date.now(),
-      localRevision: (currentWs.localRevision ?? 0) + 1,
-      activeTabId: snapshot.activeTabId,
-      tabs: snapshot.tabs,
-      tabGroups: snapshot.tabGroups,
-      tabCount: snapshot.tabs.length,
-    };
+      const patch = {
+        updatedAt: Date.now(),
+        localRevision: (currentWs.localRevision ?? 0) + 1,
+        activeTabId: snapshot.activeTabId,
+        tabs: snapshot.tabs,
+        tabGroups: snapshot.tabGroups,
+        tabCount: snapshot.tabs.length,
+      };
+      const updatedWs: WorkspaceSession = {
+        ...currentWs,
+        ...patch,
+      };
 
-    await saveWorkspace(updatedWs);
+      await saveWorkspace(updatedWs);
 
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === activeWorkspaceId ? updatedWs : w,
-      ),
-    }));
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === activeWorkspaceId ? { ...w, ...patch } : w,
+        ),
+      }));
+    });
   },
 
   persistActiveEncryptedSnapshot: async (snapshot) => {
-    const { activeWorkspaceId, workspaces } = get();
+    const activeWorkspaceId = get().activeWorkspaceId;
     if (!activeWorkspaceId) return;
 
-    const currentWs = workspaces.find((w) => w.id === activeWorkspaceId);
-    if (!currentWs || !currentWs.vault) return;
+    await enqueueWorkspaceWrite(activeWorkspaceId, async () => {
+      const currentWs = get().workspaces.find(
+        (w) => w.id === activeWorkspaceId,
+      );
+      if (!currentWs || !currentWs.vault) return;
 
-    const updatedWs: WorkspaceSession = {
-      ...currentWs,
-      updatedAt: Date.now(),
-      localRevision: (currentWs.localRevision ?? 0) + 1,
-      description: undefined,
-      activeTabId: null,
-      tabs: [],
-      tabGroups: [],
-      encryptedPayload: snapshot.encryptedPayload,
-      tabCount: snapshot.tabCount,
-    };
+      const patch = {
+        updatedAt: Date.now(),
+        localRevision: (currentWs.localRevision ?? 0) + 1,
+        description: undefined,
+        activeTabId: null,
+        tabs: [] as FileTab[],
+        tabGroups: [] as TabGroup[],
+        encryptedPayload: snapshot.encryptedPayload,
+        tabCount: snapshot.tabCount,
+      };
+      const updatedWs: WorkspaceSession = {
+        ...currentWs,
+        ...patch,
+      };
 
-    await saveWorkspace(updatedWs);
+      await saveWorkspace(updatedWs);
 
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === activeWorkspaceId ? updatedWs : w,
-      ),
-    }));
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === activeWorkspaceId ? { ...w, ...patch } : w,
+        ),
+      }));
+    });
   },
 
   upsertWorkspace: async (workspace) => {
-    await saveWorkspace(workspace);
-    set((state) => {
-      const exists = state.workspaces.some((w) => w.id === workspace.id);
-      return {
-        workspaces: exists
-          ? state.workspaces.map((w) => (w.id === workspace.id ? workspace : w))
-          : [...state.workspaces, workspace],
-      };
+    return enqueueWorkspaceWrite(workspace.id, async () => {
+      await saveWorkspace(workspace);
+      set((state) => {
+        const exists = state.workspaces.some((w) => w.id === workspace.id);
+        return {
+          workspaces: exists
+            ? state.workspaces.map((w) =>
+                w.id === workspace.id ? workspace : w,
+              )
+            : [...state.workspaces, workspace],
+        };
+      });
+      return workspace;
     });
-    return workspace;
   },
 
   setActiveWorkspace: async (workspaceId) => {
@@ -205,49 +249,59 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   },
 
   renameWorkspace: async (workspaceId, newName) => {
-    const { workspaces } = get();
-    const ws = workspaces.find((w) => w.id === workspaceId);
-    if (!ws) return;
+    await enqueueWorkspaceWrite(workspaceId, async () => {
+      const ws = get().workspaces.find((w) => w.id === workspaceId);
+      if (!ws) return;
 
-    const trimmed = newName.trim();
-    if (!trimmed || trimmed === ws.name) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === ws.name) return;
 
-    const updatedWs: WorkspaceSession = {
-      ...ws,
-      name: trimmed,
-      updatedAt: Date.now(),
-      localRevision: (ws.localRevision ?? 0) + 1,
-    };
+      const patch = {
+        name: trimmed,
+        updatedAt: Date.now(),
+        localRevision: (ws.localRevision ?? 0) + 1,
+      };
+      const updatedWs: WorkspaceSession = {
+        ...ws,
+        ...patch,
+      };
 
-    await saveWorkspace(updatedWs);
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === workspaceId ? updatedWs : w,
-      ),
-    }));
+      await saveWorkspace(updatedWs);
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === workspaceId ? { ...w, ...patch } : w,
+        ),
+      }));
+    });
   },
 
   updateWorkspaceInfo: async (workspaceId, info) => {
-    const { workspaces } = get();
-    const ws = workspaces.find((w) => w.id === workspaceId);
-    if (!ws) return;
+    await enqueueWorkspaceWrite(workspaceId, async () => {
+      const ws = get().workspaces.find((w) => w.id === workspaceId);
+      if (!ws) return;
 
-    const updatedWs: WorkspaceSession = {
-      ...ws,
-      ...(info.name !== undefined ? { name: info.name.trim() || ws.name } : {}),
-      ...(info.description !== undefined
-        ? { description: info.description }
-        : {}),
-      updatedAt: Date.now(),
-      localRevision: (ws.localRevision ?? 0) + 1,
-    };
+      const patch = {
+        ...(info.name !== undefined
+          ? { name: info.name.trim() || ws.name }
+          : {}),
+        ...(info.description !== undefined
+          ? { description: info.description }
+          : {}),
+        updatedAt: Date.now(),
+        localRevision: (ws.localRevision ?? 0) + 1,
+      };
+      const updatedWs: WorkspaceSession = {
+        ...ws,
+        ...patch,
+      };
 
-    await saveWorkspace(updatedWs);
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === workspaceId ? updatedWs : w,
-      ),
-    }));
+      await saveWorkspace(updatedWs);
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === workspaceId ? { ...w, ...patch } : w,
+        ),
+      }));
+    });
   },
 
   duplicateWorkspace: async (workspaceId, newName) => {
@@ -281,93 +335,119 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
   },
 
   removeWorkspace: async (workspaceId) => {
-    const { workspaces, activeWorkspaceId } = get();
-    if (workspaces.length <= 1) {
-      throw new Error("Cannot delete the only workspace");
-    }
+    return enqueueWorkspaceWrite(workspaceId, async () => {
+      const { workspaces, activeWorkspaceId } = get();
+      if (workspaces.length <= 1) {
+        throw new Error("Cannot delete the only workspace");
+      }
 
-    const remaining = workspaces.filter((w) => w.id !== workspaceId);
-    await idbDeleteWorkspace(workspaceId);
+      const remaining = workspaces.filter((w) => w.id !== workspaceId);
+      await idbDeleteWorkspace(workspaceId);
 
-    if (activeWorkspaceId === workspaceId) {
-      const nextWs = remaining[0];
-      await saveActiveWorkspaceId(nextWs.id);
-      set({
-        workspaces: remaining,
-        activeWorkspaceId: nextWs.id,
-      });
-      return nextWs;
-    }
+      if (activeWorkspaceId === workspaceId) {
+        const nextWs = remaining[0];
+        await saveActiveWorkspaceId(nextWs.id);
+        set((state) => ({
+          workspaces: state.workspaces.filter((w) => w.id !== workspaceId),
+          activeWorkspaceId: nextWs.id,
+        }));
+        return nextWs;
+      }
 
-    set({ workspaces: remaining });
-    return null;
+      set((state) => ({
+        workspaces: state.workspaces.filter((w) => w.id !== workspaceId),
+      }));
+      return null;
+    });
   },
 
   appendTabToWorkspace: async (targetWorkspaceId, tab) => {
-    const targetWs = get().workspaces.find((w) => w.id === targetWorkspaceId);
-    if (!targetWs) return;
-    if (targetWs.vault) {
-      throw new Error(
-        "Cannot move a tab into a locked encrypted workspace. Unlock it first.",
-      );
-    }
+    await enqueueWorkspaceWrite(targetWorkspaceId, async () => {
+      const targetWs = get().workspaces.find((w) => w.id === targetWorkspaceId);
+      if (!targetWs) return;
+      if (targetWs.vault) {
+        throw new Error(
+          "Cannot move a tab into a locked encrypted workspace. Unlock it first.",
+        );
+      }
 
-    const updatedTargetWs: WorkspaceSession = {
-      ...targetWs,
-      updatedAt: Date.now(),
-      localRevision: (targetWs.localRevision ?? 0) + 1,
-      tabs: [...targetWs.tabs, tab],
-      tabCount: targetWs.tabs.length + 1,
-    };
-    await saveWorkspace(updatedTargetWs);
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === targetWorkspaceId ? updatedTargetWs : w,
-      ),
-    }));
+      const patch = {
+        updatedAt: Date.now(),
+        localRevision: (targetWs.localRevision ?? 0) + 1,
+        tabs: [...targetWs.tabs, tab],
+        tabCount: targetWs.tabs.length + 1,
+      };
+      const updatedTargetWs: WorkspaceSession = {
+        ...targetWs,
+        ...patch,
+      };
+      await saveWorkspace(updatedTargetWs);
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === targetWorkspaceId ? { ...w, ...patch } : w,
+        ),
+      }));
+    });
   },
 
   updateWorkspaceSyncMeta: async (workspaceId, providerId, meta) => {
-    const { workspaces } = get();
-    const targetWs = workspaces.find((w) => w.id === workspaceId);
-    if (!targetWs) return;
+    await enqueueWorkspaceWrite(workspaceId, async () => {
+      const targetWs = get().workspaces.find((w) => w.id === workspaceId);
+      if (!targetWs) return;
 
-    const existing = targetWs.syncMetaByProvider?.[providerId];
-    const nextMeta: WorkspaceProviderSyncMeta = {
-      providerId,
-      remotePath:
-        meta.remotePath ?? existing?.remotePath ?? `workspaces/${workspaceId}.scripta.json`,
-      baseRemoteRev: meta.baseRemoteRev ?? existing?.baseRemoteRev,
-      lastSyncedAt: meta.lastSyncedAt ?? existing?.lastSyncedAt ?? Date.now(),
-      lastSyncedRevision:
-        meta.lastSyncedRevision ??
-        existing?.lastSyncedRevision ??
-        (targetWs.localRevision ?? 0),
-      lastSyncedHash: meta.lastSyncedHash ?? existing?.lastSyncedHash,
-      status: meta.status ?? existing?.status ?? "synced",
-      lastError: meta.lastError,
-    };
+      const existing = targetWs.syncMetaByProvider?.[providerId];
+      const nextMeta: WorkspaceProviderSyncMeta = {
+        providerId,
+        remotePath:
+          meta.remotePath ??
+          existing?.remotePath ??
+          `workspaces/${workspaceId}.scripta.json`,
+        baseRemoteRev: meta.baseRemoteRev ?? existing?.baseRemoteRev,
+        lastSyncedAt: meta.lastSyncedAt ?? existing?.lastSyncedAt ?? Date.now(),
+        lastSyncedRevision:
+          meta.lastSyncedRevision ??
+          existing?.lastSyncedRevision ??
+          (targetWs.localRevision ?? 0),
+        lastSyncedHash: meta.lastSyncedHash ?? existing?.lastSyncedHash,
+        lastSyncedTabHashes:
+          meta.lastSyncedTabHashes ?? existing?.lastSyncedTabHashes,
+        status: meta.status ?? existing?.status ?? "synced",
+        lastError: meta.lastError,
+      };
 
-    const updatedWs: WorkspaceSession = {
-      ...targetWs,
-      syncMetaByProvider: {
-        ...(targetWs.syncMetaByProvider ?? {}),
-        [providerId]: nextMeta,
-      },
-      ...(nextMeta.status === "synced"
-        ? {
-            lastSyncedAt: nextMeta.lastSyncedAt,
-            lastSyncedProvider: providerId,
-          }
-        : {}),
-    };
+      const syncedFields =
+        nextMeta.status === "synced"
+          ? {
+              lastSyncedAt: nextMeta.lastSyncedAt,
+              lastSyncedProvider: providerId,
+            }
+          : {};
 
-    await saveWorkspace(updatedWs);
-    set((state) => ({
-      workspaces: state.workspaces.map((w) =>
-        w.id === workspaceId ? updatedWs : w,
-      ),
-    }));
+      const updatedWs: WorkspaceSession = {
+        ...targetWs,
+        syncMetaByProvider: {
+          ...(targetWs.syncMetaByProvider ?? {}),
+          [providerId]: nextMeta,
+        },
+        ...syncedFields,
+      };
+
+      await saveWorkspace(updatedWs);
+      set((state) => ({
+        workspaces: state.workspaces.map((w) =>
+          w.id === workspaceId
+            ? {
+                ...w,
+                syncMetaByProvider: {
+                  ...(w.syncMetaByProvider ?? {}),
+                  [providerId]: nextMeta,
+                },
+                ...syncedFields,
+              }
+            : w,
+        ),
+      }));
+    });
   },
 
   markWorkspaceSynced: async (workspaceId, provider, timestamp) => {

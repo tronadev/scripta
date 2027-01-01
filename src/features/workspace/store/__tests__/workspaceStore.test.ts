@@ -41,6 +41,8 @@ function makeWs(id: string, name: string, tabs: FileTab[] = []): WorkspaceSessio
 describe("useWorkspaceStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    idbMocks.saveWorkspace.mockReset();
+    idbMocks.saveWorkspace.mockResolvedValue(undefined);
     useWorkspaceStore.setState({
       workspaces: [],
       activeWorkspaceId: null,
@@ -155,5 +157,140 @@ describe("useWorkspaceStore", () => {
     expect(useWorkspaceStore.getState().workspaces[0].lastSyncedAt).toBe(
       1700000099999,
     );
+  });
+
+  it("preserves concurrent baseRemoteRev update when persistActiveSnapshot awaits saveWorkspace", async () => {
+    const ws = makeWs("ws-1", "One", [makeTab("t1"), makeTab("t2")]);
+    ws.localRevision = 1;
+    ws.syncMetaByProvider = {
+      dropbox: {
+        providerId: "dropbox",
+        remotePath: "workspaces/ws-1.scripta.json",
+        baseRemoteRev: "rev-1",
+        lastSyncedAt: 1000,
+        lastSyncedRevision: 1,
+        status: "synced",
+      },
+    };
+    useWorkspaceStore.setState({
+      workspaces: [ws],
+      activeWorkspaceId: "ws-1",
+      isLoading: false,
+    });
+
+    let resolveFirstSave!: () => void;
+    const firstSaveStarted = new Promise<void>((resolve) => {
+      idbMocks.saveWorkspace.mockImplementationOnce(
+        () =>
+          new Promise<void>((res) => {
+            resolveFirstSave = res;
+            resolve();
+          }),
+      );
+    });
+
+    const snapPromise = useWorkspaceStore
+      .getState()
+      .persistActiveSnapshot({ tabs: [makeTab("t1")], activeTabId: "t1" });
+
+    await firstSaveStarted;
+
+    const metaPromise = useWorkspaceStore
+      .getState()
+      .updateWorkspaceSyncMeta("ws-1", "dropbox", {
+        baseRemoteRev: "rev-2",
+        lastSyncedRevision: 2,
+        status: "synced",
+      });
+
+    resolveFirstSave();
+    await Promise.all([snapPromise, metaPromise]);
+
+    const finalWs = useWorkspaceStore.getState().workspaces[0];
+    expect(finalWs.tabs.map((t) => t.id)).toEqual(["t1"]);
+    expect(finalWs.syncMetaByProvider?.dropbox?.baseRemoteRev).toBe("rev-2");
+
+    const lastSaved = idbMocks.saveWorkspace.mock.calls.at(-1)?.[0] as WorkspaceSession;
+    expect(lastSaved.tabs.map((t) => t.id)).toEqual(["t1"]);
+    expect(lastSaved.syncMetaByProvider?.dropbox?.baseRemoteRev).toBe("rev-2");
+  });
+
+  it("preserves new baseRemoteRev when tab deletion snapshot runs concurrently behind updateWorkspaceSyncMeta", async () => {
+    const ws = makeWs("ws-1", "One", [makeTab("t1"), makeTab("t2")]);
+    ws.localRevision = 1;
+    ws.syncMetaByProvider = {
+      dropbox: {
+        providerId: "dropbox",
+        remotePath: "workspaces/ws-1.scripta.json",
+        baseRemoteRev: "rev-1",
+        lastSyncedAt: 1000,
+        lastSyncedRevision: 1,
+        status: "synced",
+      },
+    };
+    useWorkspaceStore.setState({
+      workspaces: [ws],
+      activeWorkspaceId: "ws-1",
+      isLoading: false,
+    });
+
+    let resolveMetaSave!: () => void;
+    const metaSaveStarted = new Promise<void>((resolve) => {
+      idbMocks.saveWorkspace.mockImplementationOnce(
+        () =>
+          new Promise<void>((res) => {
+            resolveMetaSave = res;
+            resolve();
+          }),
+      );
+    });
+
+    const metaPromise = useWorkspaceStore
+      .getState()
+      .updateWorkspaceSyncMeta("ws-1", "dropbox", {
+        baseRemoteRev: "rev-2",
+        lastSyncedRevision: 1,
+        status: "synced",
+      });
+
+    await metaSaveStarted;
+
+    const removeTabPromise = useWorkspaceStore
+      .getState()
+      .persistActiveSnapshot({ tabs: [makeTab("t1")], activeTabId: "t1" });
+
+    resolveMetaSave();
+    await Promise.all([metaPromise, removeTabPromise]);
+
+    const finalWs = useWorkspaceStore.getState().workspaces[0];
+    expect(finalWs.tabs.map((t) => t.id)).toEqual(["t1"]);
+    expect(finalWs.syncMetaByProvider?.dropbox?.baseRemoteRev).toBe("rev-2");
+
+    const lastSaved = idbMocks.saveWorkspace.mock.calls.at(-1)?.[0] as WorkspaceSession;
+    expect(lastSaved.tabs.map((t) => t.id)).toEqual(["t1"]);
+    expect(lastSaved.syncMetaByProvider?.dropbox?.baseRemoteRev).toBe("rev-2");
+  });
+
+  it("does not jam subsequent queued writes after a rejected saveWorkspace", async () => {
+    const ws = makeWs("ws-1", "One", [makeTab("t1")]);
+    useWorkspaceStore.setState({
+      workspaces: [ws],
+      activeWorkspaceId: "ws-1",
+      isLoading: false,
+    });
+
+    idbMocks.saveWorkspace.mockRejectedValueOnce(new Error("IDB quota exceeded"));
+
+    await expect(
+      useWorkspaceStore
+        .getState()
+        .persistActiveSnapshot({ tabs: [makeTab("t-fail")], activeTabId: "t-fail" }),
+    ).rejects.toThrow("IDB quota exceeded");
+
+    await useWorkspaceStore
+      .getState()
+      .persistActiveSnapshot({ tabs: [makeTab("t-ok")], activeTabId: "t-ok" });
+
+    expect(useWorkspaceStore.getState().workspaces[0].activeTabId).toBe("t-ok");
   });
 });

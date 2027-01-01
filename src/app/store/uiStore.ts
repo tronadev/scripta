@@ -25,6 +25,7 @@ export type AppModalId =
 export interface OpenModalOptions {
   category?: SettingsCategory;
   insertTab?: InsertPickerTab;
+  tabId?: string;
 }
 
 export interface ScriptNotification {
@@ -36,6 +37,7 @@ export interface UiStoreState {
   openModals: Partial<Record<AppModalId, boolean>>;
   preferencesCategory: SettingsCategory;
   insertPickerTab: InsertPickerTab;
+  tabInfoTabId: string | null;
   runningScript: UserScript | null;
   scriptRunInitialResult: ScriptRunResult | null;
   scriptNotification: ScriptNotification | null;
@@ -58,6 +60,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openModals: {},
   preferencesCategory: "general",
   insertPickerTab: "characters",
+  tabInfoTabId: null,
   runningScript: null,
   scriptRunInitialResult: null,
   scriptNotification: null,
@@ -79,12 +82,14 @@ export const useUiStore = create<UiStoreState>((set) => ({
         : id === "insertCharacter"
           ? { insertPickerTab: "characters" }
           : {}),
+      ...(id === "tabInfo" ? { tabInfoTabId: options?.tabId ?? null } : {}),
     }));
   },
 
   closeModal: (id) => {
     set((state) => ({
       openModals: { ...state.openModals, [id]: false },
+      ...(id === "tabInfo" ? { tabInfoTabId: null } : {}),
     }));
   },
 

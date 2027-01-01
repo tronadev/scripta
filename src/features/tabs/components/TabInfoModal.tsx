@@ -19,6 +19,7 @@ import {
   Maximize2,
   FileType2,
   Image as ImageIcon,
+  PencilLine,
 } from "lucide-react";
 import type { FileTab } from "../../../core/types/file.types";
 import { formatDateTime } from "../../../core/utils/dateUtils";
@@ -34,6 +35,7 @@ import { getBookmarksFromContent } from "../../../core/utils/bookmarkUtils";
 import { useEditorCommands } from "../../editor/hooks/useEditorCommands";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
 import { useEditorStore } from "../store";
+import { promptRenameTab } from "../services/promptRenameTab";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 
 export interface TabInfoModalProps {
@@ -198,9 +200,20 @@ export const TabInfoModal: React.FC<TabInfoModalProps> = ({
         )
       }
       title={
-        <span className="block truncate" title={tab.name}>
-          {tab.name}
-        </span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="truncate" title={tab.name}>
+            {tab.name}
+          </span>
+          <button
+            type="button"
+            onClick={() => void promptRenameTab(tab)}
+            className="p-1 rounded shrink-0 text-[var(--text-muted)] hover:text-[var(--accent-blue)] hover:bg-[var(--bg-tab-hover)] transition-colors cursor-pointer"
+            title="Rename tab"
+            aria-label="Rename tab"
+          >
+            <PencilLine className="w-3.5 h-3.5" />
+          </button>
+        </div>
       }
       footer={
         <div className="flex justify-end w-full">

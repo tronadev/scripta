@@ -210,6 +210,7 @@ export const App: React.FC = () => {
   }
   const preferencesCategory = useUiStore((s) => s.preferencesCategory);
   const insertPickerTab = useUiStore((s) => s.insertPickerTab);
+  const tabInfoTabId = useUiStore((s) => s.tabInfoTabId);
   const runningScript = useUiStore((s) => s.runningScript);
   const scriptRunInitialResult = useUiStore((s) => s.scriptRunInitialResult);
   const scriptNotification = useUiStore((s) => s.scriptNotification);
@@ -521,7 +522,13 @@ export const App: React.FC = () => {
             {openModals.tabInfo && (
               <TabInfoModal
                 isOpen={true}
-                tab={activeTab ?? null}
+                tab={
+                  (tabInfoTabId
+                    ? tabs.find((t) => t.id === tabInfoTabId)
+                    : null) ??
+                  activeTab ??
+                  null
+                }
                 onClose={() => closeModal("tabInfo")}
               />
             )}

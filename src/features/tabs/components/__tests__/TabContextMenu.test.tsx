@@ -17,6 +17,7 @@ vi.mock("../../../../core/utils/idbStorage", () => ({
 import { TabContextMenu } from "../TabContextMenu";
 import { useEditorStore } from "../../store";
 import { useSplitEditorStore } from "../../../editor/store/splitEditorStore";
+import { useUiStore } from "../../../../app/store/uiStore";
 import { useSettingsStore, DEFAULT_SETTINGS } from "../../../settings/store/settingsStore";
 import type { FileTab } from "../../../../core/types/file.types";
 
@@ -93,6 +94,22 @@ describe("TabContextMenu", () => {
     expect(useSplitEditorStore.getState().isSplitEditorOpen).toBe(true);
     expect(useSplitEditorStore.getState().secondaryTabId).toBe("tab-b");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens Tab Information for the clicked tab without switching active tab", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<TabContextMenu tab={tabB} x={100} y={100} onClose={onClose} />);
+    await user.click(screen.getByText("Tab Information"));
+
+    expect(useUiStore.getState().openModals.tabInfo).toBe(true);
+    expect(useUiStore.getState().tabInfoTabId).toBe("tab-b");
+    expect(useEditorStore.getState().activeTabId).toBe("tab-a");
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    useUiStore.getState().closeModal("tabInfo");
+    expect(useUiStore.getState().tabInfoTabId).toBeNull();
   });
 
   it("omits Tab Bar Position from individual tab context menu", () => {

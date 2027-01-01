@@ -6,6 +6,7 @@ import {
   Unlock,
   Columns2,
   FolderSymlink,
+  Info,
   X,
   XCircle,
   ArrowRightToLine,
@@ -18,6 +19,7 @@ import {
 import { useEditorStore } from "../store";
 import { useSplitEditorStore } from "../../editor/store/splitEditorStore";
 import { useWorkspaceStore } from "../../workspace/store/workspaceStore";
+import { useUiStore } from "../../../app/store/uiStore";
 import { workspaceCoordinator } from "../../../app/coordinators/workspaceCoordinator";
 import type { FileTab } from "../../../core/types/file.types";
 import { TAB_GROUP_COLOR_MAP } from "../../../core/constants/tabGroups";
@@ -170,6 +172,16 @@ export const TabContextMenu: React.FC<TabContextMenuProps> = ({
           ))
         )}
       </ContextMenu.Sub>
+
+      {/* 7. Tab Information */}
+      <ContextMenu.Item
+        label="Tab Information"
+        icon={<Info className="w-3.5 h-3.5 text-[var(--accent-blue)]" />}
+        commandId="file.tabInfo"
+        onSelect={() => {
+          useUiStore.getState().openModal("tabInfo", { tabId: tab.id });
+        }}
+      />
 
       <ContextMenu.Separator />
 

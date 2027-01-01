@@ -146,6 +146,20 @@ export const SortableTabItem: React.FC<SortableTabItemProps> = ({
         clearTimer();
         startPosRef.current = null;
       }}
+      onMouseDown={(e) => {
+        if (e.button === 1) {
+          // Prevent browser middle-click autoscroll cursor
+          e.preventDefault();
+        }
+      }}
+      onAuxClick={(e) => {
+        if (e.button !== 1) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!tab.isPinned) {
+          onClose(tab);
+        }
+      }}
       onClick={(e) => {
         if (hasTriggeredLongPressRef.current) {
           hasTriggeredLongPressRef.current = false;

@@ -3,7 +3,6 @@ import {
   Search,
   Copy,
   Check,
-  Loader2,
   AlertCircle,
   X,
   Star,
@@ -34,6 +33,7 @@ import {
 import { useInsertCatalog } from "../../hooks/useInsertCatalog";
 import { useCopyFeedback } from "../../hooks/useCopyFeedback";
 import type { InsertPickerTabProps } from "./insertPicker.types";
+import { EmoticonGridSkeleton } from "./InsertLoadingSkeletons";
 
 const PAGE_SIZE = 120;
 
@@ -466,10 +466,7 @@ export const EmoticonsTab: React.FC<InsertPickerTabProps> = ({
           className="flex-1 overflow-y-auto min-h-0"
         >
           {isLoading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-              <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
-              <span>Loading emoticon catalog...</span>
-            </div>
+            <EmoticonGridSkeleton />
           ) : error ? (
             <EmptyState
               tone="danger"

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { Search, Copy, Check, Loader2, AlertCircle, X } from "lucide-react";
+import { Search, Copy, Check, AlertCircle, X } from "lucide-react";
 import { SearchableFilterDropdown } from "../../../../shared/components/SearchableFilterDropdown";
 import type { SearchableFilterItem } from "../../../../shared/components/SearchableFilterDropdown";
 import { TextInput } from "../../../../shared/components/TextInput";
@@ -17,6 +17,7 @@ import {
 import { useInsertCatalog } from "../../hooks/useInsertCatalog";
 import { useCopyFeedback } from "../../hooks/useCopyFeedback";
 import type { InsertPickerTabProps } from "./insertPicker.types";
+import { SpecialCharactersTableSkeleton } from "./InsertLoadingSkeletons";
 
 const PAGE_SIZE = 60;
 
@@ -278,10 +279,7 @@ export const SpecialCharactersTab: React.FC<InsertPickerTabProps> = ({
           className="flex-1 overflow-y-auto min-h-0"
         >
           {isLoading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-              <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
-              <span>Loading Unicode character catalog...</span>
-            </div>
+            <SpecialCharactersTableSkeleton />
           ) : error ? (
             <EmptyState
               tone="danger"

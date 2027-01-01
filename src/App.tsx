@@ -487,12 +487,31 @@ export const App: React.FC = () => {
             )}
 
             {openModals.insertCharacter && (
-              <InsertCharacterModal
-                isOpen={true}
-                initialTab={insertPickerTab}
+              <ModalFrame
                 onClose={() => closeModal("insertCharacter")}
-                onInsert={(char) => editorCmds.insertText(char)}
-              />
+                maxWidthClass="max-w-4xl"
+              >
+                <Suspense
+                  fallback={
+                    <ModalLoadingBody
+                      title={
+                        insertPickerTab === "emoticons"
+                          ? "Insert Emoticon"
+                          : "Insert Character"
+                      }
+                      variant="list"
+                      onClose={() => closeModal("insertCharacter")}
+                    />
+                  }
+                >
+                  <InsertCharacterModal
+                    isOpen={true}
+                    initialTab={insertPickerTab}
+                    onClose={() => closeModal("insertCharacter")}
+                    onInsert={(char) => editorCmds.insertText(char)}
+                  />
+                </Suspense>
+              </ModalFrame>
             )}
 
             {openModals.goTo && (

@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useMemo, lazy, Suspense } from "react";
-import { Omega, Smile, CornerDownLeft, Loader2 } from "lucide-react";
+import { Omega, Smile, CornerDownLeft } from "lucide-react";
 import { ModalWrapper } from "../../../shared/components/ModalWrapper";
 import { SegmentedControl } from "../../../shared/components/SegmentedControl";
 import type { SegmentedControlOption } from "../../../shared/components/SegmentedControl";
 import { useIsMobileViewport } from "../../../shared/hooks/useViewportMode";
 import { SpecialCharactersTab } from "./insert/SpecialCharactersTab";
+import { EmoticonGridSkeleton } from "./insert/InsertLoadingSkeletons";
 import type {
   InsertPickerSelection,
   InsertPickerTab,
@@ -248,14 +249,7 @@ export const InsertCharacterModal: React.FC<InsertCharacterModalProps> = ({
               : "hidden"
           }
         >
-          <Suspense
-            fallback={
-              <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--accent)]" />
-                <span>Loading emoticon picker...</span>
-              </div>
-            }
-          >
+          <Suspense fallback={<EmoticonGridSkeleton />}>
             <EmoticonsTab
               isActive={isOpen && activeTab === "emoticons"}
               onInsertValue={handleInsertValue}

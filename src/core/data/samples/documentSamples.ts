@@ -1,56 +1,11 @@
 import type { SampleLanguage } from "../../constants/languages";
+import { SHOWCASE_MD_CONTENT } from "../defaultDocuments";
 import type { SampleDocument } from "./types";
 
 export const DOCUMENT_SAMPLES = {
   markdown: {
-    filename: "sample.md",
-    content: `# Scripta Markdown Sample
-
-Welcome to **Markdown** with live preview, GFM tables, math, and Mermaid diagrams.
-
-## Features
-- [x] Headings, lists, and blockquotes
-- [x] GitHub Flavored Markdown tables
-- [ ] Export to HTML or PDF
-
-> Tip: Toggle Split View to edit and preview side by side.
-
-## Code & Math
-
-\`\`\`ts
-export function greet(name: string): string {
-  return \`Hello, \${name}!\`;
-}
-\`\`\`
-
-Inline math $E = mc^2$ and block equation:
-
-$$
-\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}
-$$
-
-## Table
-
-| Language | Preview Support | Extension |
-| --- | --- | --- |
-| Markdown | Rich HTML + KaTeX | \`.md\` |
-| Mermaid | SVG Diagram | \`.mmd\` |
-| LaTeX | TeX Typesetting | \`.tex\` |
-
-## Project Structure
-
-\`\`\`tree
-scripta-app/
-├── src/
-│   ├── app/              # App shell & layouts
-│   ├── core/             # Types, constants & storage
-│   └── features/
-│       ├── editor/       // CodeMirror 6 integration
-│       └── preview/      // Live document renderers
-├── package.json
-└── README.md
-\`\`\`
-`,
+    filename: "showcase.md",
+    content: SHOWCASE_MD_CONTENT,
   },
 
   latex: {

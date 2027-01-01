@@ -1,5 +1,8 @@
 import type { FileTab, TabGroup } from "../../../core/types/file.types";
-import { WELCOME_MD_CONTENT } from "../../../core/data/defaultDocuments";
+import {
+  SHOWCASE_MD_CONTENT,
+  WELCOME_MD_CONTENT,
+} from "../../../core/data/defaultDocuments";
 import { generateUUID } from "../../../core/utils/uuid";
 import {
   clearSessionTabs,
@@ -11,7 +14,12 @@ import {
 } from "./sessionSaveStatus";
 
 export function createInitialTab(name = "welcome.md"): FileTab {
-  const initialContent = name === "welcome.md" ? WELCOME_MD_CONTENT : "";
+  const initialContent =
+    name === "welcome.md"
+      ? WELCOME_MD_CONTENT
+      : name === "showcase.md"
+        ? SHOWCASE_MD_CONTENT
+        : "";
 
   return {
     id: generateUUID(),
@@ -26,6 +34,13 @@ export function createInitialTab(name = "welcome.md"): FileTab {
     previewType: "markdown",
     cursorPos: { line: 1, col: 1, selectedChars: 0 },
   };
+}
+
+/**
+ * Default tabs opened on a brand-new session when no saved tabs exist in IndexedDB.
+ */
+export function createInitialTabs(): FileTab[] {
+  return [createInitialTab("welcome.md"), createInitialTab("showcase.md")];
 }
 
 type SessionPersistListener = () => void;

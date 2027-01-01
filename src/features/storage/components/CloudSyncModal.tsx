@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { Cloud, Info, ChevronDown, RefreshCw, KeyRound } from "lucide-react";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { InlineBanner } from "../../../shared/components/InlineBanner";
@@ -13,6 +13,12 @@ import {
 import { ProviderConnectionView } from "./providers/ProviderConnectionView";
 import { SyncUploadPanel } from "./cloud-sync/SyncUploadPanel";
 import { RemoteWorkspaceList } from "./cloud-sync/RemoteWorkspaceList";
+
+const ConflictResolverModal = lazy(() =>
+  import("./cloud-sync/ConflictResolverModal").then((m) => ({
+    default: m.ConflictResolverModal,
+  })),
+);
 
 const TAB_OPTIONS = [
   { value: "sync" as const, label: "Sync Current" },
@@ -83,6 +89,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     isRefreshingList,
     restoringFileKey,
     deletingFileKey,
+    isConflictResolverOpen,
+    matchingRemotePath,
+    openConflictResolver,
+    closeConflictResolver,
+    handleConflictResolved,
     handleRefreshRemoteList,
     handleStartOAuth,
     handleUpload,
@@ -192,6 +203,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           onUpload={handleUpload}
           onUnlockWorkspace={onClose}
           onPullRemote={() => void handlePullActiveRemote()}
+          onOpenConflictResolver={openConflictResolver}
           onRestoreSnapshot={(id) => void handleRestoreSnapshot(id)}
           onOpenSettings={() => setActiveTab("settings")}
           onStartOAuth={
@@ -252,10 +264,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       : "Not connected";
 
   return (
-    <ModalWrapper
-      isOpen={isOpen}
-      onClose={onClose}
-      maxWidthClass="max-w-3xl"
+    <>
+      <ModalWrapper
+        isOpen={isOpen}
+        onClose={isConflictResolverOpen ? () => {} : onClose}
+        maxWidthClass="max-w-3xl"
       containerHeightClass={MODAL_LAYOUT.CONTAINER_HEIGHT_CLASSES}
       icon={<Cloud className="w-5 h-5" />}
       title="Cloud Workspace Sync"
@@ -360,6 +373,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           {activeContent}
         </div>
       </div>
-    </ModalWrapper>
+      </ModalWrapper>
+
+      {isConflictResolverOpen && activeWorkspace && (
+        <Suspense fallback={null}>
+          <ConflictResolverModal
+            isOpen={isConflictResolverOpen}
+            onClose={closeConflictResolver}
+            provider={currentDescriptor}
+            workspace={activeWorkspace}
+            remotePath={matchingRemotePath}
+            onResolved={(result, mergedTabCount) =>
+              void handleConflictResolved(result, mergedTabCount)
+            }
+          />
+        </Suspense>
+      )}
+    </>
   );
 };

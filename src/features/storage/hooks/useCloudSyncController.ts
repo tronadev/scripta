@@ -97,6 +97,7 @@ export function useCloudSyncController({
   const [localSnapshots, setLocalSnapshots] = useState<
     LocalWorkspaceSnapshot[]
   >([]);
+  const [isConflictResolverOpen, setIsConflictResolverOpen] = useState(false);
 
   const selectedProvider = useMemo<StorageProviderId>(() => {
     if (
@@ -173,6 +174,7 @@ export function useCloudSyncController({
   const selectProvider = useCallback((providerId: StorageProviderId) => {
     setUserSelectedProvider(providerId);
     setNotice(null);
+    setIsConflictResolverOpen(false);
   }, []);
 
   const loadLocalSnapshots = useCallback(async () => {
@@ -581,6 +583,42 @@ export function useCloudSyncController({
     [currentDescriptor],
   );
 
+  const openConflictResolver = useCallback(() => {
+    setNotice(null);
+    setIsConflictResolverOpen(true);
+  }, []);
+
+  const closeConflictResolver = useCallback(() => {
+    setIsConflictResolverOpen(false);
+  }, []);
+
+  const handleConflictResolved = useCallback(
+    async (_result: unknown, mergedTabCount: number) => {
+      const providerId = currentDescriptor.id;
+      const providerName = currentDescriptor.name;
+      const wsName = activeWorkspace?.name ?? "Workspace";
+      setIsConflictResolverOpen(false);
+      await Promise.all([refreshRemoteListRaw(), loadLocalSnapshots()]);
+      showSuccess(
+        providerId,
+        `Conflicts resolved for "${wsName}" (${mergedTabCount} ${mergedTabCount === 1 ? "tab" : "tabs"}) and synced to ${providerName}.`,
+      );
+    },
+    [
+      currentDescriptor.id,
+      currentDescriptor.name,
+      activeWorkspace?.name,
+      refreshRemoteListRaw,
+      loadLocalSnapshots,
+      showSuccess,
+    ],
+  );
+
+  const matchingRemotePath = useMemo(() => {
+    if (!activeWorkspace) return undefined;
+    return remoteFiles.find((f) => f.workspaceId === activeWorkspace.id)?.path;
+  }, [activeWorkspace, remoteFiles]);
+
   return {
     registeredProviders,
     providersStatus,
@@ -609,6 +647,11 @@ export function useCloudSyncController({
     isRefreshingList,
     restoringFileKey,
     deletingFileKey,
+    isConflictResolverOpen: isOpen && isConflictResolverOpen,
+    matchingRemotePath,
+    openConflictResolver,
+    closeConflictResolver,
+    handleConflictResolved,
     handleRefreshRemoteList,
     handleStartOAuth,
     handleUpload,

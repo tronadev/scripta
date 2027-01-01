@@ -6,6 +6,7 @@ import {
   Clock,
   CloudOff,
   Download,
+  GitMerge,
   KeyRound,
   Lock,
   LockOpen,
@@ -50,6 +51,7 @@ interface SyncUploadPanelProps {
   onUpload: (forceOverwrite?: boolean) => void;
   onUnlockWorkspace: () => void;
   onPullRemote: () => void;
+  onOpenConflictResolver: () => void;
   onRestoreSnapshot: (snapshotId: string) => void;
   onOpenSettings: () => void;
   onStartOAuth?: () => void;
@@ -72,6 +74,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
   onUpload,
   onUnlockWorkspace,
   onPullRemote,
+  onOpenConflictResolver,
   onRestoreSnapshot,
   onOpenSettings,
   onStartOAuth,
@@ -102,6 +105,7 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
       ? activeWorkspace.lastSyncedAt
       : undefined);
   const isUpToDate = workspaceSyncState.state === "synced";
+  const isConflict = workspaceSyncState.state === "conflict";
 
   return (
     <div className="space-y-5">
@@ -161,51 +165,53 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
             )}
           </div>
 
-          <div className="shrink-0">
-            {isWorkspaceLocked ? (
-              <button
-                type="button"
-                onClick={onUnlockWorkspace}
-                style={{
-                  backgroundColor:
-                    "color-mix(in srgb, var(--status-warning-text) 16%, transparent)",
-                  borderColor:
-                    "color-mix(in srgb, var(--status-warning-text) 55%, transparent)",
-                  color: "var(--status-warning-text)",
-                }}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-xs hover:brightness-110 transition-all cursor-pointer"
-              >
-                <KeyRound className="w-3.5 h-3.5 shrink-0" />
-                <span>Unlock Workspace</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onUpload(false)}
-                disabled={isUploading}
-                className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isUpToDate
-                    ? "bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)]"
-                    : "bg-[var(--accent)] hover:opacity-90 text-[var(--text-on-accent)] shadow-xs"
-                }`}
-              >
-                {isUploading ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : isUpToDate ? (
-                  <RefreshCw className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>
-                  {isUploading
-                    ? "Uploading..."
-                    : isUpToDate
-                      ? "Push again"
-                      : `Push to ${provider.name}`}
-                </span>
-              </button>
-            )}
-          </div>
+          {(isWorkspaceLocked || !isConflict) && (
+            <div className="shrink-0">
+              {isWorkspaceLocked ? (
+                <button
+                  type="button"
+                  onClick={onUnlockWorkspace}
+                  style={{
+                    backgroundColor:
+                      "color-mix(in srgb, var(--status-warning-text) 16%, transparent)",
+                    borderColor:
+                      "color-mix(in srgb, var(--status-warning-text) 55%, transparent)",
+                    color: "var(--status-warning-text)",
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-xs hover:brightness-110 transition-all cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                  <span>Unlock Workspace</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onUpload(false)}
+                  disabled={isUploading}
+                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    isUpToDate
+                      ? "bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] hover:bg-[var(--bg-tab-hover)]"
+                      : "bg-[var(--accent)] hover:opacity-90 text-[var(--text-on-accent)] shadow-xs"
+                  }`}
+                >
+                  {isUploading ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : isUpToDate ? (
+                    <RefreshCw className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>
+                    {isUploading
+                      ? "Uploading..."
+                      : isUpToDate
+                        ? "Push again"
+                        : `Push to ${provider.name}`}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -233,9 +239,18 @@ export const SyncUploadPanel: React.FC<SyncUploadPanelProps> = ({
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <button
               type="button"
+              onClick={onOpenConflictResolver}
+              disabled={isUploading || isWorkspaceLocked}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              <GitMerge className="w-3.5 h-3.5" />
+              <span>Resolve Conflicts…</span>
+            </button>
+            <button
+              type="button"
               onClick={onPullRemote}
               disabled={isUploading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--text-on-accent)] text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] text-[var(--text-main)] text-xs font-medium hover:bg-[var(--bg-tab-hover)] disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Pull Cloud Version</span>

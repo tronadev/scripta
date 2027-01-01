@@ -301,7 +301,7 @@ export const Toolbar: React.FC = () => {
                 >
                   <Bookmark className="w-3.5 h-3.5 text-[var(--accent)]" />
                   {bookmarkCount > 0 && (
-                    <span className="min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[0.625rem] font-bold rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] leading-none tabular-nums">
+                    <span className="text-[0.6875rem] font-medium text-[var(--text-muted)] leading-none tabular-nums">
                       {bookmarkCount}
                     </span>
                   )}
@@ -412,14 +412,14 @@ export const Toolbar: React.FC = () => {
             }
           >
             <DropdownMenu.Item
-              label="Editor Only"
+              label="Editor"
               icon={<FileCode className="w-3.5 h-3.5" />}
               selected={previewMode !== "preview-only"}
               closeOnSelect={true}
               onSelect={() => setPreviewMode("editor-only")}
             />
             <DropdownMenu.Item
-              label="Preview Only"
+              label="Preview"
               icon={<Eye className="w-3.5 h-3.5" />}
               selected={previewMode === "preview-only"}
               closeOnSelect={true}

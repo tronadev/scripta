@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   FilePlus,
@@ -42,8 +42,9 @@ import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import { MobilePopupSurface } from "../../../shared/components/dropdown/MobilePopupSurface";
 import { useDropdown } from "../../../shared/components/dropdownContext";
 import {
-  detectLanguageFromContent,
+  detectLanguageFromContentDetailed,
   formatLanguageDisplayName,
+  shouldSuggestLanguage,
 } from "../../../core/utils/fileDetection";
 import { getFileIconConfig } from "../../../core/constants/fileTypeIcons";
 import { useEditorCommands } from "../hooks/useEditorCommands";
@@ -166,9 +167,14 @@ export const Toolbar: React.FC = () => {
   const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId);
   const isWorkspaceLocked = useIsWorkspaceLocked(activeWorkspaceId ?? undefined);
 
-  const detected = activeTab?.content
-    ? detectLanguageFromContent(activeTab.content)
-    : null;
+  const contentDetection = useMemo(
+    () =>
+      activeTab?.content && activeTab.previewType !== "image"
+        ? detectLanguageFromContentDetailed(activeTab.content)
+        : null,
+    [activeTab],
+  );
+  const detected = contentDetection?.language ?? null;
   const suggestionKey =
     activeTab && detected ? `${activeTab.id}-${detected}` : null;
   const detectedLabel = detected ? formatLanguageDisplayName(detected) : "";
@@ -176,8 +182,13 @@ export const Toolbar: React.FC = () => {
     ? getFileIconConfig(detected, undefined, undefined, "accent").path
     : null;
   const hasSuggestion =
-    Boolean(detected) &&
-    detected !== activeTab?.language &&
+    Boolean(activeTab) &&
+    shouldSuggestLanguage({
+      filename: activeTab!.name,
+      currentLanguage: activeTab!.language,
+      previewType: activeTab!.previewType,
+      detection: contentDetection,
+    }) &&
     suggestionKey !== null &&
     !dismissedSuggestions.has(suggestionKey);
 

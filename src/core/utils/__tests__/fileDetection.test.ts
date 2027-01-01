@@ -7,6 +7,8 @@ import {
   formatByteSize,
   detectLineEnding,
   detectLanguageFromContent,
+  detectLanguageFromContentDetailed,
+  shouldSuggestLanguage,
 } from "../fileDetection";
 
 describe("fileDetection", () => {
@@ -42,8 +44,20 @@ describe("fileDetection", () => {
       });
     });
 
-    it("falls back to plaintext/text when there is no extension and other/none for unknown extensions", () => {
+    it("falls back to plaintext/text for missing extensions, dotfiles, and trailing dots, and other/none for unknown extensions", () => {
       expect(detectLanguageFromFilename("README")).toEqual({
+        language: "plaintext",
+        previewType: "text",
+      });
+      expect(detectLanguageFromFilename(".gitignore")).toEqual({
+        language: "plaintext",
+        previewType: "text",
+      });
+      expect(detectLanguageFromFilename(".env")).toEqual({
+        language: "plaintext",
+        previewType: "text",
+      });
+      expect(detectLanguageFromFilename("notes.")).toEqual({
         language: "plaintext",
         previewType: "text",
       });
@@ -100,6 +114,26 @@ describe("fileDetection", () => {
           '# Diagram\n\n<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>',
         ),
       ).toBe("markdown");
+      expect(
+        detectLanguageFromContent(
+          [
+            "# Showcase",
+            "",
+            "```python",
+            "def greet(name):",
+            "    print(name)",
+            "```",
+            "",
+            "```svg",
+            '<svg xmlns="http://www.w3.org/2000/svg"><circle r="10"/></svg>',
+            "```",
+            "",
+            "```html",
+            "<div><p>Hello</p></div>",
+            "```",
+          ].join("\n"),
+        ),
+      ).toBe("markdown");
       expect(detectLanguageFromContent("def greet(name):\n  print(name)")).toBe(
         "python",
       );
@@ -123,6 +157,175 @@ describe("fileDetection", () => {
 
     it("returns null for short content", () => {
       expect(detectLanguageFromContent("hi")).toBeNull();
+    });
+
+    it("keeps Markdown detection accurate with Unicode headings, inline HTML, prose mentioning Python, and fenced code blocks", () => {
+      expect(
+        detectLanguageFromContent(
+          [
+            "# Giới thiệu Scripta",
+            "",
+            "## 🚀 Welcome",
+            "",
+            '<div align="center"><h1>Title</h1></div>',
+            "",
+            "We import data regularly and mention `import os` and `print()` inline.",
+            "",
+            "- Mục một",
+            "- Mục hai",
+          ].join("\n"),
+        ),
+      ).toBe("markdown");
+    });
+
+    it("detects TSX/JSX and plain JavaScript accurately without falling into HTML", () => {
+      expect(
+        detectLanguageFromContent(
+          [
+            'import React from "react";',
+            "interface BadgeProps { label: string; }",
+            "export const Badge = ({ label }: BadgeProps) => (",
+            "  <div><span>{label}</span></div>",
+            ");",
+          ].join("\n"),
+        ),
+      ).toBe("typescript");
+
+      expect(
+        detectLanguageFromContent("function add(a, b) {\n  return a + b;\n}"),
+      ).toBe("javascript");
+    });
+
+    it("returns high confidence for anchored standalone SVG, LaTeX, and Mermaid documents", () => {
+      expect(
+        detectLanguageFromContentDetailed(
+          '<svg xmlns="http://www.w3.org/2000/svg"/>',
+        ),
+      ).toEqual({ language: "svg", confidence: "high" });
+
+      expect(
+        detectLanguageFromContentDetailed(
+          '<?xml version="1.0"?><svg viewBox="0 0 10 10"><circle r="5"/></svg>',
+        ),
+      ).toEqual({ language: "svg", confidence: "high" });
+
+      expect(
+        detectLanguageFromContentDetailed(
+          'Here is a snippet <svg xmlns="http://www.w3.org/2000/svg"></svg> inside prose.',
+        )?.language,
+      ).not.toBe("svg");
+
+      expect(
+        detectLanguageFromContentDetailed(
+          [
+            "\\documentclass{article}",
+            "\\begin{document}",
+            "a, b, c",
+            "d, e, f",
+            "g, h, i",
+            "\\end{document}",
+          ].join("\n"),
+        ),
+      ).toEqual({ language: "latex", confidence: "high" });
+
+      expect(
+        detectLanguageFromContentDetailed(
+          [
+            "%%{init: {'theme': 'dark'}}%%",
+            "%% comment line",
+            "flowchart TD",
+            "  A --> B",
+          ].join("\n"),
+        ),
+      ).toEqual({ language: "mermaid", confidence: "high" });
+    });
+
+    it("guards CSV detection against short text, prose, and semicolon code statements", () => {
+      expect(detectLanguageFromContent("a,b\n1,2")).toBeNull();
+      expect(
+        detectLanguageFromContent(
+          [
+            "In the morning, the sky was clear.",
+            "By afternoon, the wind picked up.",
+            "At night, the stars appeared.",
+          ].join("\n"),
+        ),
+      ).toBeNull();
+      expect(
+        detectLanguageFromContent("a = 1;\nb = 2;\nc = 3;"),
+      ).not.toBe("csv");
+      expect(
+        detectLanguageFromContent(
+          "name\tage\tcity\nAlice\t30\tHanoi\nBob\t25\tDN",
+        ),
+      ).toBe("csv");
+    });
+
+    it("handles large non-JSON payloads cleanly within sample bounds", () => {
+      const largeContent = "plain text line\n".repeat(20_000);
+      expect(largeContent.length).toBeGreaterThan(300_000);
+      expect(detectLanguageFromContentDetailed(largeContent)).toBeNull();
+    });
+  });
+
+  describe("shouldSuggestLanguage", () => {
+    it("allows medium-confidence suggestions on untitled/plaintext/unknown files", () => {
+      expect(
+        shouldSuggestLanguage({
+          filename: "notes.txt",
+          currentLanguage: "plaintext",
+          detection: { language: "markdown", confidence: "medium" },
+        }),
+      ).toBe(true);
+      expect(
+        shouldSuggestLanguage({
+          filename: "new 1",
+          currentLanguage: "plaintext",
+          detection: { language: "javascript", confidence: "medium" },
+        }),
+      ).toBe(true);
+    });
+
+    it("only overrides explicit matching extensions on high-confidence detections", () => {
+      expect(
+        shouldSuggestLanguage({
+          filename: "README.md",
+          currentLanguage: "markdown",
+          detection: { language: "html", confidence: "medium" },
+        }),
+      ).toBe(false);
+      expect(
+        shouldSuggestLanguage({
+          filename: "README.md",
+          currentLanguage: "markdown",
+          detection: { language: "json", confidence: "high" },
+        }),
+      ).toBe(true);
+      expect(
+        shouldSuggestLanguage({
+          filename: "README.md",
+          currentLanguage: "markdown",
+          detection: { language: "html", confidence: "high" },
+        }),
+      ).toBe(true);
+    });
+
+    it("suppresses suggestions for image tabs and matching languages", () => {
+      expect(
+        shouldSuggestLanguage({
+          filename: "photo.png",
+          currentLanguage: "plaintext",
+          previewType: "image",
+          detection: { language: "json", confidence: "high" },
+        }),
+      ).toBe(false);
+      expect(
+        shouldSuggestLanguage({
+          filename: "notes.md",
+          currentLanguage: "markdown",
+          detection: { language: "markdown", confidence: "medium" },
+        }),
+      ).toBe(false);
     });
   });
 });

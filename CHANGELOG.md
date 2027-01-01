@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Better Performance & Offline Caching:** Sped up initial startup by self-hosting fonts, loading large previews and dialogs only when needed, and keeping optional offline assets manageable in **Settings → Storage**.
 - **Consistent Theme & Dialog Polish:** Refined visual contrast, keyboard shortcut hints, collapsible animation smoothness, and confirmation dialogs across Preferences, Shortcut Mapper, Go To, About, Update, and Cloud Sync screens.
 - **Updated Brand & Domain:** Scripta is now maintained under TronaDev at `scripta.tronadev.com`.
+- **Refreshed App Icon:** Simplified and rounded the Scripta icon with symmetric binder rings, centered composition (fixing the slight left offset in PWA/favicons), and a crisp centered pencil.
 
 ### Fixed
 

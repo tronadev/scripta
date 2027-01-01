@@ -30,6 +30,7 @@ import {
   AlertCircle,
   Bookmark,
   RotateCcw,
+  SmilePlus,
 } from "lucide-react";
 import { useEditorStore } from "../../tabs/store";
 import { useSettingsStore } from "../../settings/store/settingsStore";
@@ -59,6 +60,7 @@ import {
 } from "../services/shareService";
 import { ShareMenuItems } from "./ShareMenuItems";
 import { ConvertCaseMenuItems } from "./ConvertCaseMenuItems";
+import { InsertMenuItems } from "./InsertMenuItems";
 
 export const Toolbar: React.FC = () => {
   const [isMobileBookmarksOpen, setIsMobileBookmarksOpen] = useState(false);
@@ -312,6 +314,31 @@ export const Toolbar: React.FC = () => {
               }
             >
               <BookmarkMenuItems controller={editorCmds} />
+            </DropdownMenu>
+          </div>
+        )}
+
+        {/* Insert Dropdown Button (Desktop) */}
+        {canUseBookmarks && (
+          <div className="hidden md:inline-flex">
+            <DropdownMenu
+              align="left"
+              trigger={
+                <button
+                  type="button"
+                  disabled={isWorkspaceLocked}
+                  className="toolbar-btn flex items-center gap-1 px-2 text-xs disabled:cursor-not-allowed"
+                  title="Insert Character, Emoticon, or Date Time"
+                  aria-label="Insert menu"
+                >
+                  <SmilePlus className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                  <span className="text-[0.5625rem] text-[var(--text-muted)]">
+                    ▾
+                  </span>
+                </button>
+              }
+            >
+              <InsertMenuItems editorCmds={editorCmds} />
             </DropdownMenu>
           </div>
         )}
@@ -760,6 +787,18 @@ export const Toolbar: React.FC = () => {
             >
               <ConvertCaseMenuItems editorCmds={editorCmds} />
             </DropdownMenu.Sub>
+
+            {/* Insert Submenu (Mobile Accordion) */}
+            {canUseBookmarks && (
+              <DropdownMenu.Sub
+                label="Insert"
+                icon={
+                  <SmilePlus className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
+                }
+              >
+                <InsertMenuItems editorCmds={editorCmds} />
+              </DropdownMenu.Sub>
+            )}
 
             {/* Bookmarks (opens its own bottom sheet on mobile) */}
             {canUseBookmarks && (

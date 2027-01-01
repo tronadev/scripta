@@ -2,6 +2,7 @@ import React from "react";
 import { useEditorStore } from "../../../features/tabs/store";
 import { useUiStore } from "../../store/uiStore";
 import { ConvertCaseMenuItems } from "../../../features/editor/components/ConvertCaseMenuItems";
+import { InsertMenuItems } from "../../../features/editor/components/InsertMenuItems";
 import { DropdownMenu } from "../../../shared/components/DropdownMenu";
 import type { useEditorCommands } from "../../../features/editor/hooks/useEditorCommands";
 
@@ -146,32 +147,7 @@ export const EditMenuItems: React.FC<EditMenuItemsProps> = ({
       <DropdownMenu.Separator />
 
       <DropdownMenu.Sub label="Insert">
-        <DropdownMenu.Item
-          label="Date Time (Short)"
-          commandId="edit.insertDateTimeShort"
-          onSelect={() => editorCmds.insertDateTime("short")}
-        />
-        <DropdownMenu.Item
-          label="Date Time (Long)"
-          commandId="edit.insertDateTimeLong"
-          onSelect={() => editorCmds.insertDateTime("long")}
-        />
-        <DropdownMenu.Separator />
-        <DropdownMenu.Item
-          label="Character..."
-          commandId="edit.insertCharacter"
-          onSelect={() => openModal("insertCharacter", { insertTab: "characters" })}
-        />
-        <DropdownMenu.Item
-          label="Emoticon..."
-          commandId="edit.insertEmoticon"
-          onSelect={() => openModal("insertCharacter", { insertTab: "emoticons" })}
-        />
-        <DropdownMenu.Item
-          label="Toggle Unicode Hex"
-          commandId="edit.toggleUnicodeHex"
-          onSelect={editorCmds.toggleUnicodeHex}
-        />
+        <InsertMenuItems editorCmds={editorCmds} />
       </DropdownMenu.Sub>
     </>
   );

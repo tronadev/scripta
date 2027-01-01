@@ -24,7 +24,7 @@
   </p>
 
   <p align="center">
-    <img src="public/og-preview.svg" alt="Scripta App Preview Banner" width="880" style="max-width: 100%; border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.4);" />
+    <img src="https://cdn.tronadev.com/apps/scripta/banner.webp" alt="Scripta v1.4.0 Banner" width="880" style="max-width: 100%; border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.4);" />
   </p>
 
 </div>
@@ -79,6 +79,7 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 - **HTML, CSS & Inline Color Swatches**: Interactive sandboxed iframe, tab-group CSS/HTML live linking, and inline color pickers for CSS, HTML, and SVG.
 - **Python WASM (Pyodide)**: Run Python scripts directly in-browser using WebAssembly with offline caching.
 - **Vector SVG & Image Viewer**: Inspect raw vector SVGs with element inspector & export options, or preview `.png`, `.jpg`, `.webp`, `.gif` with zoom & pan.
+- **Multi-Page WYSIWYG Print**: Print Markdown, LaTeX, Mermaid, images, CSS sandboxes, and full filtered CSV/JSON datasets cleanly in light-mode print tokens.
 
 ### ⚙️ Script Automation v2 & Adaptive Mobile UI
 
@@ -96,13 +97,21 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 
 ## 📸 Screenshots
 
-| Split Editor & Live Previews | Line Bookmarks & Navigation |
+| Split Editor & Live Previews | Side-by-Side Split Editor |
 | :---: | :---: |
-| ![Split Editor & Live Previews](https://cdn.tronadev.com/apps/scripta/split-editor-preview.webp) | ![Line Bookmarks & Navigation](https://cdn.tronadev.com/apps/scripta/bookmarks-menu.webp) |
+| ![Split Editor & Live Previews](https://cdn.tronadev.com/apps/scripta/split-editor-preview.webp) | ![Side-by-Side Split Editor](https://cdn.tronadev.com/apps/scripta/side-by-side-editor.webp) |
 
-| Dual-Zone Drag & Drop | Find & Replace |
+| Encrypted Vault & Cloud Sync v2 | Hybrid Drag & Drop |
 | :---: | :---: |
-| ![Dual-Zone Drag & Drop](https://cdn.tronadev.com/apps/scripta/dual-zone-drop.webp) | ![Find & Replace](https://cdn.tronadev.com/apps/scripta/find-replace.webp) |
+| ![Encrypted Vault & Cloud Sync v2](https://cdn.tronadev.com/apps/scripta/vault-cloud-sync.webp) | ![Hybrid Drag & Drop](https://cdn.tronadev.com/apps/scripta/dual-zone-drop.webp) |
+
+| User Scripts v2 & Live Test Run | Emoticon Picker & Insert Tools |
+| :---: | :---: |
+| ![User Scripts v2 & Live Test Run](https://cdn.tronadev.com/apps/scripta/user-scripts-v2.webp) | ![Emoticon Picker & Insert Tools](https://cdn.tronadev.com/apps/scripta/emoticon-picker.webp) |
+
+| Find & Replace | Line Bookmarks & Navigation |
+| :---: | :---: |
+| ![Find & Replace](https://cdn.tronadev.com/apps/scripta/find-replace.webp) | ![Line Bookmarks & Navigation](https://cdn.tronadev.com/apps/scripta/bookmarks-menu.webp) |
 
 | Interactive Shortcut Mapper | Preferences & Personalization |
 | :---: | :---: |
@@ -120,8 +129,12 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 | `Ctrl + Shift + S`    | Save As...                       |
 | `Alt + Shift + T`     | Reopen last closed tab           |
 | `Alt + W`             | Close active tab                 |
-| `Ctrl + F` / `Ctrl + H` | Find & Replace dialog          |
-| `Ctrl + F2`           | Toggle bookmark on current line  |
+| `Ctrl + F` / `Ctrl + H` | Find & Replace dialog / compact bar |
+| `Ctrl + G`            | Go to Line / Offset                  |
+| `Alt + I`             | Insert Character picker              |
+| `Alt + E`             | Insert Emoticon picker               |
+| `Alt + Shift + I`     | Tab Information & inline rename      |
+| `Ctrl + F2`           | Toggle bookmark on current line      |
 | `F2` / `Shift + F2`   | Jump to Next / Previous bookmark |
 | `Alt + D`             | Duplicate current line           |
 | `Alt + Shift + L`     | Delete line                      |
@@ -136,8 +149,10 @@ Whether you need a quick notepad, an offline markdown notebook, a diagram design
 - **Editor Engine**: [CodeMirror 6](https://codemirror.net/) (Dynamic Compartments for theme, font size, language & syntax highlighting)
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) + Semantic CSS Custom Properties
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand)
-- **Persistence Layer**: [idb](https://github.com/jakearchibald/idb) (IndexedDB Wrapper)
-- **Document Engines**: [Marked](https://marked.js.org/) + [Mermaid](https://mermaid.js.org/) + [DOMPurify](https://github.com/cure53/DOMPurify) + [Pyodide](https://pyodide.org/)
+- **Persistence & Packaging**: [idb](https://github.com/jakearchibald/idb) (IndexedDB) + [fflate](https://github.com/101arrowz/fflate) (ZIP export/import)
+- **Drag & Drop**: [dnd-kit](https://dndkit.com/)
+- **Document Engines**: [Marked](https://marked.js.org/) + [Mermaid](https://mermaid.js.org/) + [KaTeX](https://katex.org/) + [DOMPurify](https://github.com/cure53/DOMPurify) + [Pyodide](https://pyodide.org/)
+- **Security & Isolation**: Web Crypto API (`AES-256-GCM`) + sandboxed Web Workers
 - **Icons**: [Lucide React](https://lucide.dev/)
 - **PWA Runtime**: [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) + Workbox
 
